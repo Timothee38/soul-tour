@@ -91,6 +91,14 @@ def recompute_player_stats(player: _PlayerLike, upgrades_data: dict[str, Any]) -
     player.magnet_radius = player.base_magnet + magnet_bonus
     player.max_hp = player.base_max_hp + max_hp_bonus
 
+    if getattr(player, "god_mode", False):
+        player.max_hp = max(player.max_hp, 5000.0) + max_hp_bonus
+        player.damage_mult = round(damage_mult * 8.0, 4)
+        player.cooldown_mult = round(min(cooldown_mult, 0.35), 4)
+        player.speed = player.speed * 1.35
+        player.hp = min(player.max_hp, max(player.hp, player.max_hp if prev_max_hp < 4000.0 else player.hp))
+        return
+
     if player.max_hp > prev_max_hp:
         player.hp += player.max_hp - prev_max_hp
     player.hp = min(player.hp, player.max_hp)

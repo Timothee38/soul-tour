@@ -19,6 +19,7 @@ from .combat import (
     update_projectiles,
     update_slashes,
 )
+from .layouts import expand_world_obstacles
 from .leveling import (
     UpgradeCard,
     apply_upgrade_card,
@@ -69,6 +70,7 @@ class InputState:
     move_y: float = 0.0
     aim_x: float | None = None
     aim_y: float | None = None
+    dash: bool = False
 
 
 MAX_PLAYERS = 4
@@ -107,6 +109,12 @@ class PlayerState:
     invuln_timer: float = 0.0
     hurt_flash: float = 0.0
     walk_time: float = 0.0
+    dash_cooldown: float = 0.0
+    dash_cooldown_max: float = 4.0
+    dash_timer: float = 0.0
+    dash_dir_x: float = 1.0
+    dash_dir_y: float = 0.0
+    god_mode: bool = False
     weapons: dict[str, int] = field(default_factory=lambda: {"soul_bow": 1})
     passives: dict[str, int] = field(default_factory=dict)
     weapon_cooldowns: dict[str, float] = field(default_factory=lambda: {"soul_bow": 0.15})
@@ -138,6 +146,29 @@ class EnemyState:
     dash_dir_x: float = 1.0
     dash_dir_y: float = 0.0
     volley_cooldown: float = 2.6
+    steer_sign: int = 1
+    boss_phase: int = 1
+    multi_phase: bool = False
+    pillar_cooldown: float = 3.5
+    spin_timer: float = 0.0
+    spin_angle: float = 0.0
+    spin_fire_cd: float = 0.0
+    spin_cooldown: float = 7.0
+    summon_cooldown: float = 8.5
+
+
+@dataclass
+class HazardZone:
+    """Telegraphed ground attack (e.g. fire pillar) that erupts after `delay` seconds."""
+
+    id: int
+    x: float
+    y: float
+    radius: float
+    delay: float
+    damage: float
+    color: str = "#ff5d38"
+    age: float = 0.0
 
 
 @dataclass
@@ -187,11 +218,38 @@ class ObstacleEntity:
 
 
 def find_world_config(worlds_data: dict[str, Any], world_id: str) -> dict[str, Any]:
-    """Find a world entry by id in worlds.json."""
+    """Find a world entry by id in worlds.json, merging shared `world_defaults`."""
+    defaults = worlds_data.get("world_defaults") or {}
     for entry in worlds_data.get("worlds", []):
         if entry.get("id") == world_id:
-            return entry
+            merged: dict[str, Any] = dict(defaults)
+            merged.update(entry)
+            if isinstance(defaults.get("enemies"), dict) and isinstance(entry.get("enemies"), dict):
+                merged["enemies"] = {**defaults["enemies"], **entry["enemies"]}
+            if "boss" not in entry and isinstance(defaults.get("boss"), dict):
+                boss_cfg = dict(defaults["boss"])
+                if entry.get("boss_id"):
+                    boss_cfg["id"] = entry["boss_id"]
+                short = entry.get("short_name") or entry.get("name") or world_id
+                boss_cfg["name"] = f"Gardien de {short}"
+                merged["boss"] = boss_cfg
+            merged["obstacles"] = expand_world_obstacles(merged)
+            return merged
     raise KeyError(f"Unknown world_id: {world_id}")
+
+
+def _compute_world_tier(worlds_data: dict[str, Any], world_id: str) -> int:
+    """Return 0-based progression tier for a non-hidden city ordered by unlock_cost."""
+    cities = [
+        (int(w.get("unlock_cost", 0)), idx, str(w["id"]))
+        for idx, w in enumerate(worlds_data.get("worlds", []))
+        if not w.get("hidden") and not w.get("off_map")
+    ]
+    cities.sort(key=lambda item: (item[0], item[1]))
+    for tier, (_, _, cid) in enumerate(cities):
+        if cid == world_id:
+            return tier
+    return 0
 
 
 class WorldSim:
@@ -206,6 +264,8 @@ class WorldSim:
         corpse_record: CorpseRecord | None = None,
         seed: int | None = None,
         difficulty: str = "medium",
+        initial_passives: dict[str, int] | None = None,
+        dev_god_mode: bool = False,
     ) -> None:
         self.world_id = world_id
         self.worlds_data = worlds_data
@@ -220,6 +280,16 @@ class WorldSim:
         arena_size = self.world_cfg.get("arena_size", [1600, 1200])
         self.arena_w = float(arena_size[0])
         self.arena_h = float(arena_size[1])
+        self.tile_size: float = float(self.world_cfg.get("tile_size", 80.0))
+        self.border_tiles: int = max(0, int(self.world_cfg.get("border_tiles", 3)))
+        self.border_margin: float = self.tile_size * self.border_tiles
+        self.playable_area: dict[str, float] = {
+            "x": 0.0,
+            "y": 0.0,
+            "w": self.arena_w,
+            "h": self.arena_h,
+        }
+        self.decorations: list[dict[str, Any]] = list(self.world_cfg.get("decorations") or [])
         self.lake = self.world_cfg.get("lake")
 
         self.obstacles: list[ObstacleEntity] = []
@@ -253,6 +323,11 @@ class WorldSim:
                 self._starter_weapon = wid
                 break
 
+        self._initial_passives: dict[str, int] = {
+            str(k): max(1, int(v)) for k, v in (initial_passives or {}).items() if int(v) > 0
+        }
+        self.dev_god_mode: bool = bool(dev_god_mode)
+
         self.player = PlayerState(
             x=sx,
             y=sy,
@@ -260,10 +335,14 @@ class WorldSim:
             name="Passeur 1",
             color=PLAYER_COLORS[0],
             xp_next=xp_for_next_level(1),
+            god_mode=self.dev_god_mode,
+            dash_cooldown_max=1.0 if self.dev_god_mode else 4.0,
             weapons={self._starter_weapon: 1},
+            passives=dict(self._initial_passives),
             weapon_cooldowns={self._starter_weapon: 0.15},
         )
         recompute_player_stats(self.player, upgrades_data)
+        self.player.hp = self.player.max_hp
         self.players: dict[str, PlayerState] = {"p1": self.player}
         self._color_cursor = 1
 
@@ -272,6 +351,11 @@ class WorldSim:
         self.elapsed: float = 0.0
         self._accumulator: float = 0.0
 
+        self.boss_room: bool = bool(self.world_cfg.get("boss_room", False))
+        self.world_tier: int = 0 if self.boss_room else _compute_world_tier(worlds_data, world_id)
+        self.world_hp_mult: float = 1.0 + 0.18 * self.world_tier
+        self.world_dmg_mult: float = 1.0 + 0.08 * self.world_tier
+        self.world_speed_mult: float = min(1.45, 1.0 + 0.02 * self.world_tier)
         boss_levels = self.world_cfg.get("boss_levels") or {}
         self.boss_level: int = int(boss_levels.get(self.difficulty, self.diff_cfg["boss_level"]))
         self.boss_spawned: bool = False
@@ -282,10 +366,12 @@ class WorldSim:
         self._next_id: int = 1
         self._next_proj_id: int = 1
         self._next_chest_id: int = 1
+        self._next_hazard_id: int = 1
 
         self.enemies: list[EnemyState] = []
         self.soul_orbs: list[SoulOrb] = []
         self.chests: list[ChestEntity] = []
+        self.hazards: list[HazardZone] = []
         self.slashes: list[ScytheSlash] = []
         self.projectiles: list[Projectile] = []
         self.effects: list[VisualEffect] = []
@@ -304,9 +390,13 @@ class WorldSim:
 
         self.chest_cfg: dict[str, Any] = dict(self.world_cfg.get("chests") or {})
         self.chest_spawn_timer: float = float(self.chest_cfg.get("spawn_interval", 24.0))
-        initial_chests = int(self.chest_cfg.get("initial_count", 0))
-        for _ in range(initial_chests):
-            self.spawn_chest()
+        if not self.boss_room:
+            initial_chests = int(self.chest_cfg.get("initial_count", 0))
+            for _ in range(initial_chests):
+                self.spawn_chest()
+
+        if self.boss_room:
+            self.spawn_boss(at_pos=(self.arena_w * 0.72, self.arena_h * 0.5))
 
         self.victory_souls_reward: int = int(self.world_cfg.get("lantern_souls", 40))
 
@@ -338,15 +428,33 @@ class WorldSim:
             level=self.player.level,
             xp=self.player.xp,
             xp_next=self.player.xp_next,
+            god_mode=self.dev_god_mode,
+            dash_cooldown_max=1.0 if self.dev_god_mode else 4.0,
             weapons={self._starter_weapon: 1},
+            passives=dict(self._initial_passives),
             weapon_cooldowns={self._starter_weapon: 0.15},
         )
         recompute_player_stats(p, self.upgrades_data)
+        p.hp = p.max_hp
         self.players[player_id] = p
         if p.level > 1:
             p.pending_level_ups = p.level - 1
             self._open_level_up_for_player(p)
         return p
+
+    def set_god_mode(self, enabled: bool) -> None:
+        """Toggle dev god mode live for all players in the current run."""
+        self.dev_god_mode = bool(enabled)
+        for p in self.players.values():
+            p.god_mode = self.dev_god_mode
+            p.dash_cooldown_max = 1.0 if self.dev_god_mode else 4.0
+            if self.dev_god_mode:
+                p.dash_cooldown = min(p.dash_cooldown, 1.0)
+            recompute_player_stats(p, self.upgrades_data)
+            if self.dev_god_mode:
+                p.hp = p.max_hp
+            else:
+                p.hp = min(p.hp, p.max_hp)
 
     def remove_player(self, player_id: str) -> None:
         """Remove a disconnected player safely."""
@@ -577,9 +685,9 @@ class WorldSim:
             cfg = {"name": enemy_type, "hp": 20, "speed": 60, "damage": 8, "radius": 8, "xp": 10, "color": "#a78bfa"}
         radius = float(cfg.get("radius", 8.0))
         ex, ey = self._resolve_obstacles(x, y, radius)
-        hp = float(cfg.get("hp", 20.0)) * self.diff_cfg["hp_mult"]
-        speed = float(cfg.get("speed", 60.0)) * self.diff_cfg["speed_mult"]
-        damage = float(cfg.get("damage", 8.0)) * self.diff_cfg["damage_mult"]
+        hp = float(cfg.get("hp", 20.0)) * self.diff_cfg["hp_mult"] * self.world_hp_mult
+        speed = float(cfg.get("speed", 60.0)) * self.diff_cfg["speed_mult"] * self.world_speed_mult
+        damage = float(cfg.get("damage", 8.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
         enemy = EnemyState(
             id=self._alloc_enemy_id(),
             enemy_type=enemy_type,
@@ -597,20 +705,23 @@ class WorldSim:
         self.enemies.append(enemy)
         return enemy
 
-    def spawn_boss(self) -> EnemyState | None:
+    def spawn_boss(self, at_pos: tuple[float, float] | None = None) -> EnemyState | None:
         if self.boss_spawned:
             return None
         bcfg = self.world_cfg.get("boss")
         if not bcfg:
             return None
-        angle = self.rng.uniform(0.0, 2.0 * math.pi)
-        bx = self.player.x + math.cos(angle) * 195.0
-        by = self.player.y + math.sin(angle) * 195.0
+        if at_pos is not None:
+            bx, by = float(at_pos[0]), float(at_pos[1])
+        else:
+            angle = self.rng.uniform(0.0, 2.0 * math.pi)
+            bx = self.player.x + math.cos(angle) * 195.0
+            by = self.player.y + math.sin(angle) * 195.0
         radius = float(bcfg.get("radius", 18.0))
         bx, by = self._resolve_obstacles(bx, by, radius)
-        bhp = float(bcfg.get("hp", 900.0)) * self.diff_cfg["hp_mult"]
-        bspeed = float(bcfg.get("speed", 72.0)) * self.diff_cfg["speed_mult"]
-        bdamage = float(bcfg.get("damage", 20.0)) * self.diff_cfg["damage_mult"]
+        bhp = float(bcfg.get("hp", 900.0)) * self.diff_cfg["hp_mult"] * self.world_hp_mult
+        bspeed = float(bcfg.get("speed", 72.0)) * self.diff_cfg["speed_mult"] * self.world_speed_mult
+        bdamage = float(bcfg.get("damage", 20.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
 
         boss = EnemyState(
             id=self._alloc_enemy_id(),
@@ -626,8 +737,12 @@ class WorldSim:
             xp=int(bcfg.get("xp", 150)),
             color=str(bcfg.get("color", "#ff5d73")),
             is_boss=True,
+            multi_phase=bool(bcfg.get("multi_phase", self.boss_room)),
             dash_cooldown=float(bcfg.get("dash_cooldown", 4.2)),
             volley_cooldown=float(bcfg.get("volley_cooldown", 3.0)),
+            pillar_cooldown=float(bcfg.get("pillar_cooldown", 4.5)),
+            spin_cooldown=float(bcfg.get("spin_cooldown", 7.5)),
+            summon_cooldown=float(bcfg.get("summon_cooldown", 9.0)),
         )
         self.enemies.append(boss)
         self.boss_spawned = True
@@ -769,7 +884,7 @@ class WorldSim:
                 self.effects.append(
                     VisualEffect(kind="explosion", x=enemy.x, y=enemy.y, max_radius=95.0, duration=0.65, color="#fde68a")
                 )
-                self.set_toast("Gardien de Lyon vaincu !", duration=4.0)
+                self.set_toast(f"{enemy.name} vaincu !", duration=4.0)
                 self.emit_event("victory")
 
     def _damage_player(self, target_or_amount: PlayerState | float, amount: float | None = None) -> None:
@@ -932,6 +1047,90 @@ class WorldSim:
             self.grid.insert(enemy.id, enemy.x, enemy.y, enemy.radius)
         return enemy_by_id
 
+    def _spawn_fire_pillars(self, count: int, bcfg: dict[str, Any]) -> None:
+        delay = float(bcfg.get("pillar_delay", 2.0))
+        radius = float(bcfg.get("pillar_radius", 42.0))
+        dmg = float(bcfg.get("pillar_damage", 24.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
+        living = self._living_players()
+        if not living:
+            return
+        for i in range(count):
+            target = living[i % len(living)]
+            jitter = 0.0 if i == 0 else self.rng.uniform(35.0, 110.0)
+            ang = self.rng.uniform(0.0, 2.0 * math.pi)
+            hx = max(radius + 20.0, min(self.arena_w - radius - 20.0, target.x + math.cos(ang) * jitter))
+            hy = max(radius + 20.0, min(self.arena_h - radius - 20.0, target.y + math.sin(ang) * jitter))
+            hid = self._next_hazard_id
+            self._next_hazard_id += 1
+            self.hazards.append(
+                HazardZone(id=hid, x=hx, y=hy, radius=radius, delay=delay, damage=dmg, color="#ff5d38")
+            )
+
+    def _update_hazards(self, dt: float) -> None:
+        if not self.hazards:
+            return
+        kept: list[HazardZone] = []
+        living = self._living_players()
+        for hz in self.hazards:
+            hz.age += dt
+            if hz.age >= hz.delay:
+                self.effects.append(
+                    VisualEffect(kind="explosion", x=hz.x, y=hz.y, max_radius=hz.radius, duration=0.42, color=hz.color)
+                )
+                for p in living:
+                    dx = p.x - hz.x
+                    dy = p.y - hz.y
+                    reach = hz.radius + p.radius
+                    if dx * dx + dy * dy <= reach * reach:
+                        self._damage_player(p, hz.damage)
+                self.emit_event("hit")
+            else:
+                kept.append(hz)
+        self.hazards = kept
+
+    def _move_enemy_with_steering(self, enemy: EnemyState, move_vx: float, move_vy: float, dt: float) -> None:
+        """Move enemy and steer smoothly around obstacles instead of getting stuck."""
+        intended_dx = (move_vx + enemy.vx) * dt
+        intended_dy = (move_vy + enemy.vy) * dt
+        intended_dist = math.hypot(intended_dx, intended_dy)
+        cand_x, cand_y = self._resolve_obstacles(enemy.x + intended_dx, enemy.y + intended_dy, enemy.radius)
+        actual_dist = math.hypot(cand_x - enemy.x, cand_y - enemy.y)
+
+        if intended_dist > 1e-4 and actual_dist < intended_dist * 0.85:
+            base_ang = math.atan2(intended_dy, intended_dx)
+            best_x, best_y, best_dist = cand_x, cand_y, actual_dist
+            chosen_sign = enemy.steer_sign
+            for deg in (65.0, 95.0, 130.0):
+                ang = base_ang + math.radians(deg * enemy.steer_sign)
+                rx, ry = self._resolve_obstacles(
+                    enemy.x + math.cos(ang) * intended_dist,
+                    enemy.y + math.sin(ang) * intended_dist,
+                    enemy.radius,
+                )
+                d = math.hypot(rx - enemy.x, ry - enemy.y)
+                if d >= intended_dist * 0.75:
+                    best_x, best_y, best_dist = rx, ry, d
+                    chosen_sign = enemy.steer_sign
+                    break
+            else:
+                for deg in (65.0, 95.0, 130.0):
+                    ang = base_ang - math.radians(deg * enemy.steer_sign)
+                    rx, ry = self._resolve_obstacles(
+                        enemy.x + math.cos(ang) * intended_dist,
+                        enemy.y + math.sin(ang) * intended_dist,
+                        enemy.radius,
+                    )
+                    d = math.hypot(rx - enemy.x, ry - enemy.y)
+                    if d > best_dist + 0.05:
+                        best_x, best_y, best_dist = rx, ry, d
+                        chosen_sign = -enemy.steer_sign
+                        if d >= intended_dist * 0.75:
+                            break
+            enemy.steer_sign = chosen_sign
+            enemy.x, enemy.y = best_x, best_y
+        else:
+            enemy.x, enemy.y = cand_x, cand_y
+
     def _update_enemies(self, dt: float) -> None:
         bcfg = self.world_cfg.get("boss", {})
         alive: list[EnemyState] = []
@@ -954,54 +1153,130 @@ class WorldSim:
                 nx, ny = 0.0, 0.0
 
             if enemy.is_boss:
-                if enemy.dash_timer > 0.0:
+                # 3-phase transitions for multi-phase bosses (e.g. Le Maître des Reflets)
+                if enemy.multi_phase:
+                    hp_ratio = enemy.hp / max(1.0, enemy.max_hp)
+                    if enemy.boss_phase == 1 and hp_ratio <= 0.66:
+                        enemy.boss_phase = 2
+                        self.effects.append(
+                            VisualEffect(kind="corpse_burst", x=enemy.x, y=enemy.y, max_radius=88.0, duration=0.55, color="#ff5d73")
+                        )
+                        self.set_toast(f"{enemy.name} — PHASE 2 !", duration=3.0)
+                        self.emit_event("boss_spawn")
+                    elif enemy.boss_phase < 3 and hp_ratio <= 0.33:
+                        enemy.boss_phase = 3
+                        self.effects.append(
+                            VisualEffect(kind="corpse_burst", x=enemy.x, y=enemy.y, max_radius=110.0, duration=0.65, color="#fde047")
+                        )
+                        self.set_toast(f"{enemy.name} — PHASE 3 (DÉCHAÎNÉ) !", duration=3.5)
+                        self.emit_event("boss_spawn")
+
+                    # Attack 1: Telegraphed fire pillars (2.0 s warning)
+                    enemy.pillar_cooldown -= dt
+                    if enemy.pillar_cooldown <= 0.0:
+                        enemy.pillar_cooldown = max(2.8, float(bcfg.get("pillar_cooldown", 4.6)) - 0.5 * (enemy.boss_phase - 1))
+                        self._spawn_fire_pillars(1 + enemy.boss_phase, bcfg)
+
+                    # Attack 2 (Phase 2+): 3-second spinning spiral barrage
+                    if enemy.boss_phase >= 2:
+                        if enemy.spin_timer > 0.0:
+                            enemy.spin_timer -= dt
+                            enemy.spin_angle += 5.4 * dt
+                            enemy.spin_fire_cd -= dt
+                            if enemy.spin_fire_cd <= 0.0:
+                                enemy.spin_fire_cd = 0.13
+                                pspeed = float(bcfg.get("projectile_speed", 150.0))
+                                pdmg = float(bcfg.get("projectile_damage", 15.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
+                                arms = 4 if enemy.boss_phase >= 3 else 3
+                                for i in range(arms):
+                                    ang = enemy.spin_angle + (2.0 * math.pi * i) / arms
+                                    self.projectiles.append(
+                                        Projectile(
+                                            id=self._alloc_proj_id(),
+                                            x=enemy.x,
+                                            y=enemy.y,
+                                            vx=math.cos(ang) * pspeed,
+                                            vy=math.sin(ang) * pspeed,
+                                            radius=5.0,
+                                            damage=pdmg,
+                                            knockback=0.0,
+                                            lifetime=3.0,
+                                            kind="enemy_orb",
+                                            friendly=False,
+                                            color="#ff5d73",
+                                        )
+                                    )
+                        else:
+                            enemy.spin_cooldown -= dt
+                            if enemy.spin_cooldown <= 0.0:
+                                enemy.spin_timer = float(bcfg.get("spin_duration", 3.0))
+                                enemy.spin_cooldown = float(bcfg.get("spin_cooldown", 7.5))
+                                enemy.spin_fire_cd = 0.0
+
+                    # Attack 3 (Phase 3): Summon tough mirror elites with high HP
+                    if enemy.boss_phase >= 3:
+                        enemy.summon_cooldown -= dt
+                        if enemy.summon_cooldown <= 0.0:
+                            enemy.summon_cooldown = float(bcfg.get("summon_cooldown", 9.5))
+                            active_elites = sum(1 for e in self.enemies if not e.is_boss and e.hp > 0)
+                            if active_elites < 6:
+                                count = int(bcfg.get("summon_count", 2))
+                                for i in range(count):
+                                    ang = self.rng.uniform(0.0, 2.0 * math.pi)
+                                    self.spawn_enemy("mirror_elite", enemy.x + math.cos(ang) * 70.0, enemy.y + math.sin(ang) * 70.0)
+                                self.set_toast("Des Reflets d'Élite surgissent !", duration=2.5)
+
+                phase_speed_mult = 1.0 + 0.12 * (enemy.boss_phase - 1)
+                if enemy.spin_timer > 0.0:
+                    move_vx = nx * enemy.speed * 0.25
+                    move_vy = ny * enemy.speed * 0.25
+                elif enemy.dash_timer > 0.0:
                     enemy.dash_timer -= dt
-                    dash_speed = float(bcfg.get("dash_speed", 225.0))
+                    dash_speed = float(bcfg.get("dash_speed", 225.0)) * phase_speed_mult
                     move_vx = enemy.dash_dir_x * dash_speed
                     move_vy = enemy.dash_dir_y * dash_speed
                 else:
-                    move_vx = nx * enemy.speed
-                    move_vy = ny * enemy.speed
+                    move_vx = nx * enemy.speed * phase_speed_mult
+                    move_vy = ny * enemy.speed * phase_speed_mult
                     enemy.dash_cooldown -= dt
                     if enemy.dash_cooldown <= 0.0:
                         enemy.dash_timer = float(bcfg.get("dash_duration", 0.48))
-                        enemy.dash_cooldown = float(bcfg.get("dash_cooldown", 4.2))
+                        enemy.dash_cooldown = float(bcfg.get("dash_cooldown", 8.5))
                         enemy.dash_dir_x, enemy.dash_dir_y = nx, ny
 
-                enemy.volley_cooldown -= dt
-                if enemy.volley_cooldown <= 0.0:
-                    enemy.volley_cooldown = float(bcfg.get("volley_cooldown", 3.0))
-                    vcount = int(bcfg.get("volley_count", 8))
-                    pspeed = float(bcfg.get("projectile_speed", 135.0))
-                    pdmg = float(bcfg.get("projectile_damage", 12.0)) * self.diff_cfg["damage_mult"]
-                    base_ang = math.atan2(ny, nx)
-                    for i in range(vcount):
-                        ang = base_ang + (2.0 * math.pi * i) / max(1, vcount)
-                        self.projectiles.append(
-                            Projectile(
-                                id=self._alloc_proj_id(),
-                                x=enemy.x,
-                                y=enemy.y,
-                                vx=math.cos(ang) * pspeed,
-                                vy=math.sin(ang) * pspeed,
-                                radius=5.0,
-                                damage=pdmg,
-                                knockback=0.0,
-                                lifetime=3.2,
-                                kind="enemy_orb",
-                                friendly=False,
-                                color="#ff5d73",
+                if enemy.spin_timer <= 0.0:
+                    enemy.volley_cooldown -= dt
+                    if enemy.volley_cooldown <= 0.0:
+                        enemy.volley_cooldown = float(bcfg.get("volley_cooldown", 3.0))
+                        vcount = int(bcfg.get("volley_count", 8))
+                        pspeed = float(bcfg.get("projectile_speed", 135.0))
+                        pdmg = float(bcfg.get("projectile_damage", 12.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
+                        base_ang = math.atan2(ny, nx)
+                        for i in range(vcount):
+                            ang = base_ang + (2.0 * math.pi * i) / max(1, vcount)
+                            self.projectiles.append(
+                                Projectile(
+                                    id=self._alloc_proj_id(),
+                                    x=enemy.x,
+                                    y=enemy.y,
+                                    vx=math.cos(ang) * pspeed,
+                                    vy=math.sin(ang) * pspeed,
+                                    radius=5.0,
+                                    damage=pdmg,
+                                    knockback=0.0,
+                                    lifetime=3.2,
+                                    kind="enemy_orb",
+                                    friendly=False,
+                                    color="#ff5d73",
+                                )
                             )
-                        )
             else:
                 move_vx = nx * enemy.speed
                 move_vy = ny * enemy.speed
 
             enemy.vx *= math.pow(0.06, dt)
             enemy.vy *= math.pow(0.06, dt)
-            enemy.x += (move_vx + enemy.vx) * dt
-            enemy.y += (move_vy + enemy.vy) * dt
-            enemy.x, enemy.y = self._resolve_obstacles(enemy.x, enemy.y, enemy.radius)
+            self._move_enemy_with_steering(enemy, move_vx, move_vy, dt)
 
             # Soft contact damage check against every living player
             for p in living_players:
@@ -1108,6 +1383,10 @@ class WorldSim:
                 p.invuln_timer = max(0.0, p.invuln_timer - dt)
             if p.hurt_flash > 0.0:
                 p.hurt_flash = max(0.0, p.hurt_flash - dt)
+            if p.dash_cooldown > 0.0:
+                p.dash_cooldown = max(0.0, p.dash_cooldown - dt)
+            if p.dash_timer > 0.0:
+                p.dash_timer = max(0.0, p.dash_timer - dt)
 
             pinp = input_map.get(pid) or InputState()
             mx = float(pinp.move_x)
@@ -1124,8 +1403,28 @@ class WorldSim:
                 mx = 0.0
                 my = 0.0
 
-            nx = p.x + mx * p.speed * dt
-            ny = p.y + my * p.speed * dt
+            if pinp.dash and p.dash_cooldown <= 0.0 and p.dash_timer <= 0.0:
+                ddx, ddy = (mx, my) if mag > 1e-4 else (p.facing_x, p.facing_y)
+                dmag = math.hypot(ddx, ddy)
+                if dmag > 1e-4:
+                    p.dash_dir_x = ddx / dmag
+                    p.dash_dir_y = ddy / dmag
+                else:
+                    p.dash_dir_x, p.dash_dir_y = 1.0, 0.0
+                p.dash_timer = 0.22
+                p.dash_cooldown = p.dash_cooldown_max
+                p.invuln_timer = max(p.invuln_timer, 0.28)
+                self.effects.append(
+                    VisualEffect(kind="dash", x=p.x, y=p.y, max_radius=22.0, duration=0.22, color=p.color)
+                )
+                self.emit_event("dash")
+
+            if p.dash_timer > 0.0:
+                nx = p.x + p.dash_dir_x * (p.speed * 4.2) * dt
+                ny = p.y + p.dash_dir_y * (p.speed * 4.2) * dt
+            else:
+                nx = p.x + mx * p.speed * dt
+                ny = p.y + my * p.speed * dt
             p.x, p.y = self._resolve_obstacles(nx, ny, p.radius)
 
             # Mouse aim overrides facing direction when provided (world coordinates)
@@ -1179,15 +1478,16 @@ class WorldSim:
                     kept_chests.append(chest)
             self.chests = kept_chests
 
-        # Wave & boss spawning
-        wave = self._active_wave()
-        self.spawn_timer -= dt
-        if self.spawn_timer <= 0.0:
-            self._spawn_wave_batch()
-            self.spawn_timer = float(wave.get("spawn_interval", 1.0)) * self.diff_cfg["spawn_interval_mult"]
+        # Wave & boss spawning (disabled in dedicated boss rooms)
+        if not self.boss_room:
+            wave = self._active_wave()
+            self.spawn_timer -= dt
+            if self.spawn_timer <= 0.0:
+                self._spawn_wave_batch()
+                self.spawn_timer = float(wave.get("spawn_interval", 1.0)) * self.diff_cfg["spawn_interval_mult"]
 
-        if not self.boss_spawned and self.player.level >= self.boss_level:
-            self.spawn_boss()
+            if not self.boss_spawned and self.player.level >= self.boss_level:
+                self.spawn_boss()
 
         # Build spatial hash once for weapon/projectile queries
         enemy_by_id = self._rebuild_spatial_grid()
@@ -1238,8 +1538,9 @@ class WorldSim:
         )
         update_effects(dt, self.effects)
 
-        # Advance enemies & souls
+        # Advance enemies, telegraphed hazards & souls
         self._update_enemies(dt)
+        self._update_hazards(dt)
         self._update_souls(dt)
 
     def update(self, dt: float, inp: InputState) -> int:

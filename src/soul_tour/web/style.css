@@ -116,6 +116,12 @@ html, body {
   border-color: #647692;
 }
 .btn-secondary:hover { background: #344262; border-color: var(--cyan); }
+.btn-gold {
+  background: #6b4e16;
+  border-color: var(--gold);
+  color: var(--gold-soft);
+}
+.btn-gold:hover { background: #8c661c; }
 
 .btn-mini {
   padding: 5px 10px;
@@ -331,6 +337,13 @@ html, body {
   text-align: center;
 }
 .end-panel.defeat { border-color: var(--red); }
+.pause-panel { border-color: var(--gold); }
+#ui-pause {
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 12, 22, 0.72);
+  z-index: 38;
+}
 .end-panel h2 { font-size: 32px; margin: 0 0 18px; }
 .end-stats { font-size: 17px; line-height: 1.8; color: #e2e8f0; margin-bottom: 24px; }
 .end-actions { display: flex; justify-content: center; gap: 18px; }

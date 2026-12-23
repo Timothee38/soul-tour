@@ -13,8 +13,8 @@
       "stat": "cooldown_mult",
       "mode": "mult",
       "per_level": -0.10,
-      "min_value": 0.45,
-      "max_level": 5,
+      "min_value": 0.35,
+      "max_level": 10,
       "color": "#38bdf8"
     },
     "seal_reach": {
@@ -24,7 +24,7 @@
       "stat": "area_mult",
       "mode": "add",
       "per_level": 0.14,
-      "max_level": 5,
+      "max_level": 12,
       "color": "#a78bfa"
     },
     "seal_magnet": {
@@ -34,7 +34,7 @@
       "stat": "magnet_bonus",
       "mode": "add",
       "per_level": 22.0,
-      "max_level": 5,
+      "max_level": 12,
       "color": "#5eead4"
     },
     "seal_vitality": {
@@ -44,7 +44,7 @@
       "stat": "max_hp_bonus",
       "mode": "add",
       "per_level": 20.0,
-      "max_level": 5,
+      "max_level": 15,
       "color": "#4ade80"
     },
     "seal_swiftness": {
@@ -54,7 +54,7 @@
       "stat": "speed_mult",
       "mode": "add",
       "per_level": 0.10,
-      "max_level": 5,
+      "max_level": 10,
       "color": "#facc15"
     },
     "seal_might": {
@@ -64,7 +64,7 @@
       "stat": "damage_mult",
       "mode": "add",
       "per_level": 0.15,
-      "max_level": 5,
+      "max_level": 15,
       "color": "#fb7185"
     }
   }

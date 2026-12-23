@@ -48,6 +48,8 @@ class SoulTourClient {
     this.mouseX = 0;
     this.mouseY = 0;
     this.hoverWorld = null;
+    this.selectedLockedWorld = null;
+    this.pauseModalOpen = false;
     this.listeningAction = null;
     this.lastRenderedCardsKey = "";
 
@@ -139,12 +141,14 @@ class SoulTourClient {
       this.audio.playMusic(targetMusic);
 
       if (prevScreen === "WORLD_MAP" && pkt.screen === "RUN") {
+        document.activeElement?.blur?.();
         const focus = this._worldNodeScreenPos(pkt.run?.world_id || "lyon");
         this.transition.start("map_zoom", () => { this.localScreen = pkt.screen; this._updateOverlays(); }, { focus, sourceCanvas: this.canvas });
       } else if (prevScreen === "RUN" && pkt.screen !== "RUN") {
         const focus = this._myPlayerScreenPos();
         this.transition.start("iris", () => { this.localScreen = pkt.screen; this._updateOverlays(); }, { focus });
       } else {
+        if (pkt.screen === "RUN") document.activeElement?.blur?.();
         this.transition.start("fade", () => { this.localScreen = pkt.screen; this._updateOverlays(); });
       }
     } else {
@@ -159,6 +163,13 @@ class SoulTourClient {
     document.getElementById("lobby-count").textContent = `${pkt.lobby.length}/${pkt.max_players}`;
     document.getElementById("role-badge").textContent = pkt.is_host ? "Hôte" : "Invité";
     document.getElementById("btn-copy-lan").dataset.url = pkt.lan_url || location.origin;
+    document.getElementById("btn-dev-unlock").classList.toggle("hidden", !(pkt.save.dev_mode && pkt.is_host));
+    const godBtn = document.getElementById("btn-dev-god");
+    godBtn.classList.toggle("hidden", !(pkt.save.dev_mode && pkt.is_host));
+    const godOn = Boolean(pkt.save.dev_god_mode);
+    godBtn.textContent = godOn ? "[DEV] Mode Dieu : ON" : "[DEV] Mode Dieu : OFF";
+    godBtn.style.borderColor = godOn ? "#4ade80" : "#fb7185";
+    godBtn.style.color = godOn ? "#86efac" : "#fda4af";
 
     // Update save counters & difficulty
     document.getElementById("hub-souls").textContent = pkt.save.lantern_souls;
@@ -191,10 +202,24 @@ class SoulTourClient {
     document.getElementById("ui-map").classList.toggle("hidden", s !== "WORLD_MAP");
     document.getElementById("ui-settings").classList.toggle("hidden", s !== "SETTINGS");
     if (s !== "RUN") {
+      this.pauseModalOpen = false;
+      document.getElementById("ui-pause").classList.add("hidden");
       document.getElementById("ui-cards").classList.add("hidden");
       document.getElementById("ui-end").classList.add("hidden");
       document.getElementById("ui-respawn").classList.add("hidden");
       document.body.style.cursor = "default";
+    }
+  }
+
+  _setPauseModal(open) {
+    this.pauseModalOpen = Boolean(open);
+    const modal = document.getElementById("ui-pause");
+    modal.classList.toggle("hidden", !this.pauseModalOpen);
+    const isHost = Boolean(this.state?.is_host);
+    document.getElementById("btn-pause-quit").disabled = !isHost;
+    document.getElementById("pause-guest-note").classList.toggle("hidden", isHost);
+    if (isHost) {
+      this._send({ type: "action", action: "set_pause", paused: this.pauseModalOpen });
     }
   }
 
@@ -221,11 +246,10 @@ class SoulTourClient {
       div.className = "card";
       div.style.borderColor = card.color || "#5a7294";
       const iconId = (card.kind === "new_weapon" || card.kind === "weapon_upgrade") ? card.item_id : "seal";
-      const iconCanvas = this.assets.iconCanvas(iconId, card.color);
-      const dataUrl = iconCanvas instanceof HTMLCanvasElement ? iconCanvas.toDataURL() : iconCanvas.src;
+      const { url, fallbackDataUrl } = this.assets.iconSrcWithFallback(iconId, card.color);
       div.innerHTML = `
         <div class="card-key">[${idx + 1}]</div>
-        <img class="card-icon" src="${dataUrl}" alt="" />
+        <img class="card-icon" src="${url}" onerror="this.onerror=null;this.src='${fallbackDataUrl}'" alt="" />
         <div class="card-title">${card.title}</div>
         <div class="card-sub" style="color:${card.color}">${card.subtitle}</div>
         <div class="card-desc">${card.description}</div>
@@ -233,6 +257,11 @@ class SoulTourClient {
       div.onclick = () => this._send({ type: "select_card", index: idx });
       list.appendChild(div);
     });
+  }
+
+  _worldDisplayName(worldId) {
+    const wld = (this.boot?.worlds?.worlds || []).find((x) => x.id === worldId);
+    return wld?.short_name || wld?.name || worldId;
   }
 
   _updateEndOverlay() {
@@ -243,11 +272,16 @@ class SoulTourClient {
       return;
     }
     el.classList.remove("hidden");
+    if (this.pauseModalOpen) this._setPauseModal(false);
     const victory = run.status === "VICTORY";
+    const cityName = this._worldDisplayName(run.world_id);
     const panel = document.getElementById("end-panel");
     panel.classList.toggle("defeat", !victory);
-    document.getElementById("end-title").textContent = victory ? "VICTOIRE — LYON PURIFIÉ" : "ÉQUIPE TOMBÉE";
+    document.getElementById("end-title").textContent = victory
+      ? `VICTOIRE — ${cityName.toUpperCase()} PURIFIÉ`
+      : "ÉQUIPE TOMBÉE";
     document.getElementById("end-title").style.color = victory ? "#4ade80" : "#ff5d73";
+    document.getElementById("btn-end-replay").textContent = `Rejouer ${cityName}`;
     const mm = String(Math.floor(run.elapsed / 60)).padStart(2, "0");
     const ss = String(Math.floor(run.elapsed % 60)).padStart(2, "0");
     document.getElementById("end-stats").innerHTML =
@@ -255,7 +289,7 @@ class SoulTourClient {
       `Ennemis vaincus : <strong>${run.team_kills}</strong> &nbsp;•&nbsp; Âmes : <strong>${run.team_souls}</strong><br>` +
       (victory
         ? `+${run.victory_souls_reward} âmes ajoutées à la Lanterne !`
-        : "Votre dépouille attend sur Lyon (1–2 objets récupérables).");
+        : `Votre dépouille attend sur ${cityName} (1–2 objets récupérables).`);
   }
 
   _updateRespawnBanner() {
@@ -366,12 +400,22 @@ class SoulTourClient {
         }
       } else if (this.localScreen === "RUN" && this.state?.run) {
         const cards = this.state.run.you_cards || [];
+        const isEnd = this.state.run.status === "VICTORY" || this.state.run.status === "DEFEAT";
+        if (e.code === "Escape" && !isEnd && !(cards.length > 0 && !this.state.run.is_multi)) {
+          this._setPauseModal(!this.pauseModalOpen);
+          return;
+        }
+        if (this.pauseModalOpen) return;
+        if ((e.code === "Space" || e.key === " ") && !isEnd && this.state.run.status === "PLAYING") {
+          e.preventDefault();
+          this.dashQueued = true;
+          this._send({ type: "dash" });
+          return;
+        }
         if (cards.length > 0) {
           if (e.code === "Digit1" || e.code === "Numpad1") this._send({ type: "select_card", index: 0 });
           if (e.code === "Digit2" || e.code === "Numpad2") this._send({ type: "select_card", index: 1 });
           if (e.code === "Digit3" || e.code === "Numpad3") this._send({ type: "select_card", index: 2 });
-        } else if (e.code === "Escape" && this.state.is_host) {
-          this._send({ type: "action", action: "exit_run" });
         }
       }
     });
@@ -384,7 +428,7 @@ class SoulTourClient {
     });
 
     this.canvas.addEventListener("click", (e) => {
-      if (this.localScreen !== "WORLD_MAP" || !this.state?.is_host || this.transition.blocking) return;
+      if (this.localScreen !== "WORLD_MAP" || this.transition.blocking) return;
       const worlds = (this.boot?.worlds?.worlds || []).filter((x) => {
         const unlocked = this.state?.save?.unlocked_worlds?.includes(x.id);
         return !(x.hidden || x.off_map) || unlocked;
@@ -392,12 +436,17 @@ class SoulTourClient {
       for (const wld of worlds) {
         const pos = this._worldNodeScreenPos(wld.id);
         if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= 26) {
-          if (wld.playable && this.state.save.unlocked_worlds.includes(wld.id)) {
-            this._send({ type: "action", action: "start_run", world_id: wld.id });
+          const unlocked = this.state?.save?.unlocked_worlds?.includes(wld.id);
+          if (wld.playable && unlocked) {
+            this.selectedLockedWorld = null;
+            if (this.state?.is_host) this._send({ type: "action", action: "start_run", world_id: wld.id });
+          } else {
+            this.selectedLockedWorld = wld;
           }
-          break;
+          return;
         }
       }
+      this.selectedLockedWorld = null;
     });
 
     // Buttons
@@ -425,12 +474,32 @@ class SoulTourClient {
     };
     document.getElementById("btn-end-replay").onclick = () => this._send({ type: "action", action: "replay" });
     document.getElementById("btn-end-map").onclick = () => this._send({ type: "action", action: "exit_run" });
+    document.getElementById("btn-pause-resume").onclick = () => this._setPauseModal(false);
+    document.getElementById("btn-pause-quit").onclick = () => {
+      if (!this.state?.is_host) return;
+      this._setPauseModal(false);
+      this._send({ type: "action", action: "exit_run" });
+    };
+    document.getElementById("btn-buy-world").onclick = () => {
+      const target = this.selectedLockedWorld;
+      if (!target || !this.state?.is_host) return;
+      this._send({ type: "action", action: "buy_world", world_id: target.id });
+      this.selectedLockedWorld = null;
+    };
 
     document.getElementById("btn-copy-lan").onclick = (e) => {
       const url = e.target.dataset.url || location.origin;
       navigator.clipboard?.writeText(url).catch(() => {});
       e.target.textContent = "Copié !";
       setTimeout(() => { e.target.textContent = "Copier lien LAN"; }, 1400);
+    };
+    document.getElementById("btn-dev-unlock").onclick = (e) => {
+      e.target.blur();
+      this._send({ type: "action", action: "dev_unlock_all" });
+    };
+    document.getElementById("btn-dev-god").onclick = (e) => {
+      e.target.blur();
+      this._send({ type: "action", action: "dev_toggle_god" });
     };
 
     document.getElementById("player-name-input").onchange = (e) => {
@@ -512,7 +581,9 @@ class SoulTourClient {
 
     const aimX = this.camX + this.mouseX / Math.max(0.5, this.zoom);
     const aimY = this.camY + this.mouseY / Math.max(0.5, this.zoom);
-    this._send({ type: "input", move_x: mx, move_y: my, aim_x: aimX, aim_y: aimY });
+    const dash = Boolean(this.dashQueued);
+    this.dashQueued = false;
+    this._send({ type: "input", move_x: mx, move_y: my, aim_x: aimX, aim_y: aimY, dash });
   }
 
   _loop(now) {
@@ -614,77 +685,158 @@ class SoulTourClient {
       }
     }
 
-    const worlds = (this.boot?.worlds?.worlds || []).filter((x) => {
-      const unlocked = this.state?.save?.unlocked_worlds?.includes(x.id);
-      return !(x.hidden || x.off_map) || unlocked;
-    });
-    const lyon = this._worldNodeScreenPos("lyon");
-    ctx.strokeStyle = "rgba(88,114,142,0.55)";
-    ctx.lineWidth = 1.5;
-    for (const wld of worlds) {
-      if (wld.id === "lyon") continue;
-      const p = this._worldNodeScreenPos(wld.id);
-      ctx.beginPath(); ctx.moveTo(lyon.x, lyon.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    const allWorlds = this.boot?.worlds?.worlds || [];
+    const unlockedSet = new Set(this.state?.save?.unlocked_worlds || []);
+    const nextUnlockId = this.state?.save?.next_unlock_world || null;
+    const reqClearId = this.state?.save?.next_unlock_requires_clear || null;
+    const reqClearWorld = reqClearId ? allWorlds.find((x) => x.id === reqClearId) : null;
+    const nextUnlockWorld = nextUnlockId ? allWorlds.find((x) => x.id === nextUnlockId) : null;
+
+    // Ordered journey path across the 20 main cities sorted by unlock_cost
+    const route = allWorlds
+      .filter((x) => !(x.hidden || x.off_map))
+      .sort((a, b) => Number(a.unlock_cost || 0) - Number(b.unlock_cost || 0));
+
+    const worlds = allWorlds.filter((x) => !(x.hidden || x.off_map) || unlockedSet.has(x.id));
+
+    // Draw sequential journey segments
+    ctx.save();
+    for (let i = 0; i < route.length - 1; i++) {
+      const a = route[i];
+      const b = route[i + 1];
+      const pa = this._worldNodeScreenPos(a.id);
+      const pb = this._worldNodeScreenPos(b.id);
+      const bothUnlocked = unlockedSet.has(a.id) && unlockedSet.has(b.id);
+      const isNextLeg = b.id === nextUnlockId;
+
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      if (bothUnlocked) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#5ad49a";
+        ctx.lineWidth = 3;
+      } else if (isNextLeg) {
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = -this.timeS * 26;
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2.5;
+      } else {
+        ctx.setLineDash([4, 6]);
+        ctx.lineDashOffset = 0;
+        ctx.strokeStyle = "rgba(148,163,184,0.30)";
+        ctx.lineWidth = 1.5;
+      }
+      ctx.stroke();
     }
+
+    // Secret finale link from last city to L'Ossuaire des Miroirs once unlocked
+    if (unlockedSet.has("mirror_ossuary") && route.length > 0) {
+      const pLast = this._worldNodeScreenPos(route[route.length - 1].id);
+      const pSec = this._worldNodeScreenPos("mirror_ossuary");
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = -this.timeS * 20;
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(pLast.x, pLast.y); ctx.lineTo(pSec.x, pSec.y); ctx.stroke();
+    }
+    ctx.restore();
 
     let hovered = null;
     for (const wld of worlds) {
       const p = this._worldNodeScreenPos(wld.id);
       const isHov = Math.hypot(this.mouseX - p.x, this.mouseY - p.y) <= 26;
       if (isHov) hovered = wld;
-      const unlocked = this.state?.save?.unlocked_worlds?.includes(wld.id);
+      const unlocked = unlockedSet.has(wld.id);
+      const isNext = wld.id === nextUnlockId;
       const completed = this.state?.save?.completed_worlds?.includes(wld.id);
       const hasCorpse = this.state?.save?.corpses?.includes(wld.id);
       const active = wld.playable && unlocked;
+      const isSecret = Boolean(wld.off_map || wld.hidden);
 
       if (active) {
-        const pulse = 20 + Math.sin(this.timeS * 4.5) * 6;
-        ctx.strokeStyle = isHov ? "#ffffff" : (wld.theme_color || "#5ad49a");
-        ctx.lineWidth = 3;
+        const pulse = 18 + Math.sin(this.timeS * 4.5) * 5;
+        ctx.strokeStyle = isHov ? "#ffffff" : (isSecret ? "#ff3b5c" : (wld.theme_color || "#5ad49a"));
+        ctx.lineWidth = isSecret ? 3.5 : 2.5;
         ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = wld.theme_color || "#5ad49a";
-        ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isSecret ? "#e2e8f0" : (wld.theme_color || "#5ad49a");
+        ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill();
         if (completed) {
           ctx.fillStyle = "#fde047";
-          ctx.beginPath(); ctx.arc(p.x + 15, p.y - 15, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x + 14, p.y - 14, 5, 0, Math.PI * 2); ctx.fill();
         }
         if (hasCorpse) {
           ctx.fillStyle = "#c4b5fd";
-          ctx.fillRect(p.x - 20, p.y - 20, 9, 9);
+          ctx.fillRect(p.x - 19, p.y - 19, 9, 9);
         }
+      } else if (isNext) {
+        const pulse = 16 + Math.sin(this.timeS * 5.0) * 5;
+        ctx.strokeStyle = isHov ? "#ffffff" : "#facc15";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill();
       } else {
-        const dotCol = isHov ? (wld.theme_color || "#cbd5e1") : (unlocked ? "#94a3b8" : "#475569");
+        const dotCol = isHov ? (wld.theme_color || "#cbd5e1") : "#475569";
         ctx.fillStyle = dotCol;
-        ctx.beginPath(); ctx.arc(p.x, p.y, isHov ? 8 : 6, 0, Math.PI * 2); ctx.fill();
-        if (isHov && Array.isArray(wld.palette) && wld.palette[1]) {
-          ctx.strokeStyle = wld.palette[1];
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.stroke();
-        }
+        ctx.beginPath(); ctx.arc(p.x, p.y, isHov ? 8 : 5.5, 0, Math.PI * 2); ctx.fill();
       }
-      if (active || unlocked || isHov) {
-        ctx.font = "700 14px 'Segoe UI', sans-serif";
+      if (active || isNext || isHov) {
+        ctx.font = "700 13px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillStyle = active || isHov ? "#f8fafc" : "#94a3b8";
+        ctx.fillStyle = isNext ? "#fde047" : (active || isHov ? "#f8fafc" : "#94a3b8");
         ctx.fillText(wld.short_name || wld.id, p.x, p.y + 28);
       }
     }
 
+    const buyBtn = document.getElementById("btn-buy-world");
+    if (this.selectedLockedWorld && unlockedSet.has(this.selectedLockedWorld.id)) {
+      this.selectedLockedWorld = null;
+    }
+    const focusWorld = hovered || this.selectedLockedWorld;
     const info = document.getElementById("map-info");
-    if (hovered) {
-      const actTag = hovered.act ? `Acte ${hovered.act}` : "";
-      const country = hovered.country ? `${hovered.country} — ` : "";
-      if (hovered.playable && this.state?.save?.unlocked_worlds?.includes(hovered.id)) {
-        const extra = this.state?.save?.corpses?.includes(hovered.id) ? " • Dépouille présente !" : "";
-        info.textContent = `${actTag} • ${country}${hovered.name}${extra} — Cliquer pour jouer`;
+    if (focusWorld) {
+      const actTag = focusWorld.act ? `Acte ${focusWorld.act}` : "";
+      const country = focusWorld.country ? `${focusWorld.country} — ` : "";
+      if (focusWorld.playable && unlockedSet.has(focusWorld.id)) {
+        const extra = this.state?.save?.corpses?.includes(focusWorld.id) ? " • Dépouille présente !" : "";
+        info.textContent = `${actTag} • ${country}${focusWorld.name}${extra} — Cliquer pour jouer`;
+      } else if (focusWorld.id === nextUnlockId) {
+        const cost = Number(focusWorld.unlock_cost || 0);
+        if (reqClearWorld) {
+          info.textContent = `Bats d'abord ${reqClearWorld.short_name || reqClearWorld.name} pour débloquer ${focusWorld.short_name || focusWorld.name} (${cost} âmes)`;
+        } else {
+          const biome = focusWorld.biome_hint ? ` • ${focusWorld.biome_hint}` : "";
+          info.textContent = `Prochaine étape : ${country}${focusWorld.name} (${cost} âmes)${biome}`;
+        }
+      } else if (nextUnlockWorld) {
+        info.textContent = `${actTag} • ${country}${focusWorld.name} — Débloque d'abord ${nextUnlockWorld.short_name || nextUnlockWorld.name} (${nextUnlockWorld.unlock_cost} âmes)`;
       } else {
-        const biome = hovered.biome_hint ? ` • ${hovered.biome_hint}` : "";
-        info.textContent = `${actTag} • ${country}${hovered.name} (verrouillé)${biome}`;
+        info.textContent = `${actTag} • ${country}${focusWorld.name}`;
       }
+    } else if (nextUnlockWorld) {
+      info.textContent = this.state?.is_host
+        ? (reqClearWorld
+            ? `Bats d'abord ${reqClearWorld.short_name || reqClearWorld.name} pour ouvrir ${nextUnlockWorld.short_name || nextUnlockWorld.name}.`
+            : `Prochaine étape du périple : ${nextUnlockWorld.short_name || nextUnlockWorld.name} (${nextUnlockWorld.unlock_cost} âmes). Clique dessus pour la débloquer.`)
+        : "En attente de l'hôte pour lancer la partie…";
     } else {
       info.textContent = this.state?.is_host
-        ? "Clique sur Lyon (ou Entrée) pour lancer la récolte d'âmes."
+        ? "Toutes les villes sont ouvertes ! Clique sur une ville (ou l'Ossuaire) pour jouer."
         : "En attente de l'hôte pour lancer la partie…";
+    }
+
+    const canBuySelected = this.selectedLockedWorld && this.selectedLockedWorld.id === nextUnlockId;
+    if (canBuySelected) {
+      const cost = Number(this.selectedLockedWorld.unlock_cost || 0);
+      const canAfford = (this.state?.save?.lantern_souls || 0) >= cost;
+      buyBtn.classList.remove("hidden");
+      buyBtn.textContent = reqClearWorld
+        ? `Battez ${reqClearWorld.short_name || reqClearWorld.name}`
+        : `Débloquer (${cost} âmes)`;
+      buyBtn.disabled = !this.state?.is_host || !canAfford || Boolean(reqClearWorld);
+    } else {
+      buyBtn.classList.add("hidden");
     }
   }
 
@@ -696,40 +848,84 @@ class SoulTourClient {
 
     const me = run.players.find((p) => p.id === this.state.you_id) || run.players[0];
     const focus = (me && me.alive) ? me : (run.players.find((p) => p.alive) || me);
-    const camX = viewW >= run.arena_w ? (run.arena_w - viewW) / 2 : Math.max(0, Math.min(run.arena_w - viewW, focus.x - viewW / 2));
-    const camY = viewH >= run.arena_h ? (run.arena_h - viewH) / 2 : Math.max(0, Math.min(run.arena_h - viewH, focus.y - viewH / 2));
+    const tileSize = Number(run.tile_size || 80);
+    const margin = Number(run.border_margin ?? tileSize * 3);
+    const totalMinX = -margin;
+    const totalMaxX = run.arena_w + margin;
+    const totalMinY = -margin;
+    const totalMaxY = run.arena_h + margin;
+    const totalW = totalMaxX - totalMinX;
+    const totalH = totalMaxY - totalMinY;
+
+    const camX = viewW >= totalW
+      ? totalMinX + (totalW - viewW) / 2
+      : Math.max(totalMinX, Math.min(totalMaxX - viewW, focus.x - viewW / 2));
+    const camY = viewH >= totalH
+      ? totalMinY + (totalH - viewH) / 2
+      : Math.max(totalMinY, Math.min(totalMaxY - viewH, focus.y - viewH / 2));
     this.camX = camX;
     this.camY = camY;
 
     const toS = (wx, wy) => [(wx - camX) * zoom, (wy - camY) * zoom];
 
-    // Arena background
-    ctx.fillStyle = "#122018";
+    // Arena background (uses per-world palette fallback when PNG absent)
+    const pal = run.palette || ["#224434", "#5ad49a", "#3a4250", "#fde68a"];
+    ctx.fillStyle = run.world_id === "mirror_ossuary" ? "#030306" : "#0b1116";
     ctx.fillRect(0, 0, w, h);
     const arenaBg = this.assets.background(`${run.world_id}_arena`);
     if (arenaBg) {
-      const [ax, ay] = toS(0, 0);
-      ctx.drawImage(arenaBg, ax, ay, run.arena_w * zoom, run.arena_h * zoom);
+      // Full background covers playable_area + decorative outer tiles
+      const [ox0, oy0] = toS(totalMinX, totalMinY);
+      ctx.drawImage(arenaBg, ox0, oy0, totalW * zoom, totalH * zoom);
     } else {
-      // Minimalist fallback grid + avenues + lake
+      // Outer decorative band (border_tiles around playable_area)
+      if (margin > 0) {
+        const [ox0, oy0] = toS(totalMinX, totalMinY);
+        ctx.fillStyle = run.world_id === "mirror_ossuary" ? "#0a0812" : "#121a20";
+        ctx.fillRect(ox0, oy0, totalW * zoom, totalH * zoom);
+        ctx.strokeStyle = "rgba(202, 166, 86, 0.16)";
+        ctx.lineWidth = 1;
+        for (let gx = totalMinX; gx <= totalMaxX; gx += tileSize) {
+          const [sx] = toS(gx, 0);
+          ctx.beginPath(); ctx.moveTo(sx, oy0); ctx.lineTo(sx, oy0 + totalH * zoom); ctx.stroke();
+        }
+        for (let gy = totalMinY; gy <= totalMaxY; gy += tileSize) {
+          const [, sy] = toS(0, gy);
+          ctx.beginPath(); ctx.moveTo(ox0, sy); ctx.lineTo(ox0 + totalW * zoom, sy); ctx.stroke();
+        }
+      }
+
       const [ax, ay] = toS(0, 0);
-      ctx.fillStyle = "#224434";
+      ctx.fillStyle = pal[0] || "#224434";
       ctx.fillRect(ax, ay, run.arena_w * zoom, run.arena_h * zoom);
-      ctx.strokeStyle = "#2c5240";
+      ctx.strokeStyle = run.world_id === "mirror_ossuary" ? "rgba(226,232,240,0.18)" : "rgba(255,255,255,0.08)";
       ctx.lineWidth = 1;
-      for (let gx = 0; gx <= run.arena_w; gx += 80) {
+      for (let gx = 0; gx <= run.arena_w; gx += tileSize) {
         const [sx] = toS(gx, 0);
         ctx.beginPath(); ctx.moveTo(sx, ay); ctx.lineTo(sx, ay + run.arena_h * zoom); ctx.stroke();
       }
-      for (let gy = 0; gy <= run.arena_h; gy += 80) {
+      for (let gy = 0; gy <= run.arena_h; gy += tileSize) {
         const [, sy] = toS(0, gy);
         ctx.beginPath(); ctx.moveTo(ax, sy); ctx.lineTo(ax + run.arena_w * zoom, sy); ctx.stroke();
       }
-      ctx.fillStyle = "#3a4250";
-      const [, ry] = toS(0, 598);
-      ctx.fillRect(ax, ry, run.arena_w * zoom, 44 * zoom);
-      const [rx] = toS(492, 0);
-      ctx.fillRect(rx, ay, 44 * zoom, run.arena_h * zoom);
+      if (run.world_id === "mirror_ossuary") {
+        // Black-glass reflective lantern pools
+        for (const [lx, ly] of [[420, 360], [1180, 360], [420, 840], [1180, 840], [800, 600]]) {
+          const [px, py] = toS(lx, ly);
+          const g = ctx.createRadialGradient(px, py, 6, px, py, 95 * zoom);
+          g.addColorStop(0, "rgba(255, 59, 92, 0.22)");
+          g.addColorStop(0.5, "rgba(226, 232, 240, 0.08)");
+          g.addColorStop(1, "rgba(7, 7, 12, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(px, py, 95 * zoom, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = pal[2] || "#3a4250";
+        const [, ry] = toS(0, 598);
+        ctx.fillRect(ax, ry, run.arena_w * zoom, 44 * zoom);
+        const [rx] = toS(492, 0);
+        ctx.fillRect(rx, ay, 44 * zoom, run.arena_h * zoom);
+      }
       if (run.lake) {
         const [lx, ly] = toS(run.lake.x, run.lake.y);
         ctx.strokeStyle = "#705c44";
@@ -740,6 +936,15 @@ class SoulTourClient {
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(lx, ly, run.lake.rx * zoom, run.lake.ry * zoom, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
+    }
+
+    // Optional outer-border decorations (non-colliding sprites placed in the 3-tile margin)
+    for (const dec of (run.decorations || [])) {
+      const dw = Number(dec.w || tileSize);
+      const dh = Number(dec.h || tileSize);
+      const [dx, dy] = toS(dec.x, dec.y);
+      const spr = this.assets.obstacle(dec.sprite || "tree", dec.shape || "rect", dw * 2, dh * 2, dec.color || "#64748b");
+      ctx.drawImage(spr, dx, dy, dw * zoom, dh * zoom);
     }
 
     // LoL-style arena border
@@ -755,7 +960,9 @@ class SoulTourClient {
 
     // Helper for obstacles
     const drawObs = (o) => {
-      const spr = this.assets.obstacle(o.sprite, o.shape, o.shape === "circle" ? o.r * 4 : o.w * 2, o.shape === "circle" ? o.r * 4 : o.h * 2, o.color);
+      const baseW = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? o.rx * 4 : o.w * 2;
+      const baseH = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? o.ry * 4 : o.h * 2;
+      const spr = this.assets.obstacle(o.sprite, o.shape, baseW, baseH, o.color);
       if (o.shape === "circle") {
         const [ox, oy] = toS(o.x - o.r, o.y - o.r);
         const sz = o.r * 2 * zoom;
@@ -780,12 +987,36 @@ class SoulTourClient {
 
     for (const o of run.obstacles) if (!o.blocks_projectiles) drawObs(o);
 
+    // Telegraphed ground hazards (e.g. fire pillars filling over 2s before erupting)
+    for (const hz of (run.hazards || [])) {
+      const [hx, hy] = toS(hz.x, hz.y);
+      const r = Math.max(8, hz.radius * zoom);
+      const p = Math.max(0, Math.min(1, hz.progress || 0));
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 93, 56, ${0.14 + 0.28 * p})`;
+      ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.24 + 0.36 * p})`;
+      ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, r * p), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = p > 0.78 ? "#fef08a" : (hz.color || "#ff5d38");
+      ctx.lineWidth = p > 0.78 ? 3.5 : 2;
+      ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     // Visual effects
     for (const fx of run.effects) {
       const [fxX, fxY] = toS(fx.x, fx.y);
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = fx.kind === "explosion" ? 5 : 3;
+      ctx.save();
+      if (fx.kind === "dash") {
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.85;
+      } else {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = fx.kind === "explosion" ? 5 : 3;
+      }
       ctx.beginPath(); ctx.arc(fxX, fxY, Math.max(3, fx.radius * zoom), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
 
     // Chests
@@ -823,22 +1054,46 @@ class SoulTourClient {
       const [ex, ey] = toS(e.x, e.y);
       if (ex < -160 || ex > w + 160 || ey < -160 || ey > h + 160) continue;
       const dim = e.is_boss ? 42 * zoom : Math.max(14, e.radius * 2.4) * zoom;
-      const name = e.is_boss ? "boss_lyon" : e.type;
-      const spr = this.assets.sprite(name, e.is_boss ? 160 : 96, e.is_boss ? 160 : 96, e.is_boss ? "#ff5d73" : "#a78bfa");
+      const frameIdx = Math.floor((e.anim_time || 0) * 6) % 2;
+      const name = e.is_boss ? `boss_${run.world_id}` : e.type;
+      const spr = this.assets.sprite(name, e.is_boss ? 160 : 96, e.is_boss ? 160 : 96, e.is_boss ? "#ff5d73" : "#a78bfa", frameIdx);
       ctx.save();
       if (e.hit_flash) ctx.filter = "brightness(2.4)";
       ctx.drawImage(spr, ex - dim / 2, ey - dim / 2, dim, dim);
       ctx.restore();
+
+      // Health bar above any non-boss enemy that took damage without being one-shot
+      if (!e.is_boss && e.max_hp > 0 && e.hp < e.max_hp) {
+        const ratio = Math.max(0, Math.min(1, e.hp / e.max_hp));
+        const bw = Math.max(28, Math.min(64, dim * 0.9));
+        const bh = 5;
+        const bx = ex - bw / 2;
+        const by = ey - dim / 2 - 9;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        ctx.fillStyle = e.type === "mirror_elite" ? "#e2e8f0" : "#ef4444";
+        ctx.fillRect(bx, by, bw * ratio, bh);
+      }
     }
 
     // Players
-    const pSpr = this.assets.sprite("player", 96, 112, "#7dd3fc");
     for (const p of run.players) {
+      const frameIdx = Math.floor((p.walk_time || 0) * 8) % 2;
+      const pSpr = this.assets.sprite("player", 96, 112, "#7dd3fc", frameIdx);
       const [px, py] = toS(p.x, p.y);
       const pw = 20 * zoom, ph = 24 * zoom;
       ctx.save();
       if (!p.alive) ctx.globalAlpha = 0.3;
       else if (p.hurt_flash) ctx.filter = "brightness(2.2) saturate(2)";
+      else if (p.dashing) {
+        ctx.save();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(px, py, 16 * zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.filter = "brightness(1.7) drop-shadow(0 0 8px #38bdf8)";
+      }
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(px, py + 7 * zoom, 10 * zoom, 5 * zoom, 0, 0, Math.PI * 2); ctx.stroke();
@@ -916,7 +1171,7 @@ class SoulTourClient {
     this._drawRunHud(ctx, w, h, run, me, camX, camY, zoom);
 
     // Spectral reticle during active play
-    const showCrosshair = run.status === "PLAYING" && !(run.you_cards?.length > 0 && !run.is_multi);
+    const showCrosshair = run.status === "PLAYING" && !this.pauseModalOpen && !(run.you_cards?.length > 0 && !run.is_multi);
     document.body.style.cursor = showCrosshair ? "none" : "default";
     if (showCrosshair) {
       ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 2;
@@ -943,6 +1198,40 @@ class SoulTourClient {
     ctx.font = "600 12px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff0f0";
     ctx.fillText(`${Math.ceil(me?.hp || 0)} / ${Math.round(me?.max_hp || 100)} PV`, 184, 102);
 
+    // Dash cooldown bar [ESPACE]
+    const dashCd = Math.max(0, me?.dash_cd || 0);
+    const dashMax = Math.max(0.1, me?.dash_cd_max || 4.0);
+    const dashReady = dashCd <= 0.01;
+    const dashRatio = dashReady ? 1 : Math.max(0, 1 - dashCd / dashMax);
+    ctx.fillStyle = "rgba(14,20,38,0.88)"; ctx.strokeStyle = dashReady ? "#38bdf8" : "#475569"; ctx.lineWidth = 1.5;
+    ctx.fillRect(16, 118, 260, 24); ctx.strokeRect(16, 118, 260, 24);
+    ctx.fillStyle = dashReady ? "rgba(56,189,248,0.32)" : "rgba(148,163,184,0.22)";
+    ctx.fillRect(18, 120, 256 * dashRatio, 20);
+    ctx.font = "700 12px 'Segoe UI', sans-serif"; ctx.textAlign = "left";
+    ctx.fillStyle = dashReady ? "#7dd3fc" : "#cbd5e1";
+    ctx.fillText("DASH [ESPACE]", 26, 134);
+    ctx.textAlign = "right";
+    ctx.fillStyle = dashReady ? "#4ade80" : "#fde68a";
+    ctx.fillText(dashReady ? "PRÊT" : `${dashCd.toFixed(1)}s`, 266, 134);
+
+    // Compact stacked seals / god mode pill
+    const totalSeals = me?.passives ? Object.values(me.passives).reduce((a, b) => a + b, 0) : 0;
+    if (totalSeals > 0 || me?.god_mode) {
+      ctx.fillStyle = "rgba(14,20,38,0.86)";
+      ctx.strokeStyle = me?.god_mode ? "#4ade80" : "#52627e";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(16, 148, 260, 22);
+      ctx.strokeRect(16, 148, 260, 22);
+      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = me?.god_mode ? "#86efac" : "#fde68a";
+      const dmgMult = (me?.damage_mult || 1).toFixed(2);
+      const label = me?.god_mode
+        ? `⚡ MODE DIEU • ATQ ×${dmgMult} • SCEAUX : ${totalSeals}`
+        : `SCEAUX : ${totalSeals} • ATQ ×${dmgMult}`;
+      ctx.fillText(label, 146, 163);
+    }
+
     // Center timer / Boss level target
     const mm = String(Math.floor(run.elapsed / 60)).padStart(2, "0");
     const ss = String(Math.floor(run.elapsed % 60)).padStart(2, "0");
@@ -967,7 +1256,8 @@ class SoulTourClient {
       ctx.fillStyle = "#ff5d73"; ctx.fillRect(bx, by, bw * Math.max(0, run.boss.hp / Math.max(1, run.boss.max_hp)), 16);
       ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2; ctx.strokeRect(bx - 2, by - 2, bw + 4, 20);
       ctx.font = "700 13px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fef08a";
-      ctx.fillText(run.boss.name.toUpperCase(), w / 2, by + 32);
+      const phaseTag = run.boss.phase && run.boss.phase > 1 ? ` — PHASE ${run.boss.phase}` : "";
+      ctx.fillText(`${run.boss.name.toUpperCase()}${phaseTag}`, w / 2, by + 32);
     }
 
     // Bottom-left weapon chips

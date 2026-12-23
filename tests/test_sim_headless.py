@@ -394,8 +394,10 @@ def test_worlds_json_has_20_cities_plus_hidden_finale() -> None:
     assert [w["id"] for w in unlocked] == ["lyon"]
 
     off_map = [w for w in worlds if w.get("off_map")]
-    assert [w["id"] for w in off_map] == ["sanctuary_underworld"]
+    assert [w["id"] for w in off_map] == ["mirror_ossuary"]
+    assert off_map[0]["name"] == "L'Ossuaire des Miroirs"
     assert off_map[0]["hidden"] is True
+    assert off_map[0]["unlock_condition"] == "unlock_all_cities"
     assert off_map[0]["lantern_distortion"] == 1.0
 
     # Verify 4 acts x 5 cities
@@ -403,7 +405,7 @@ def test_worlds_json_has_20_cities_plus_hidden_finale() -> None:
         assert len([w for w in worlds if w["act"] == act]) == 5
 
     hex_re = re.compile(r"^#[0-9a-fA-F]{6}$")
-    required = ("id", "name", "country", "act", "unlocked", "map_coords", "palette", "biome_hint", "boss_id", "lantern_distortion")
+    required = ("id", "name", "country", "act", "unlocked", "unlock_cost", "map_coords", "palette", "biome_hint", "boss_id", "lantern_distortion")
     prev_dist = -1.0
     for w in worlds:
         for key in required:
@@ -416,6 +418,262 @@ def test_worlds_json_has_20_cities_plus_hidden_finale() -> None:
         assert 0.0 <= dist <= 1.0
         assert dist >= prev_dist
         prev_dist = dist
+
+
+def test_world_purchase_and_mirror_ossuary_auto_unlock(tmp_path: Path) -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    ordered_cities = sorted(
+        [w for w in worlds_data["worlds"] if not w.get("hidden") and not w.get("off_map")],
+        key=lambda w: int(w.get("unlock_cost", 0)),
+    )
+    city_ids = [w["id"] for w in ordered_cities]
+    assert len(city_ids) == 20
+    assert city_ids[0] == "lyon" and city_ids[1] == "nyc"
+
+    save_file = tmp_path / "save.json"
+    save = load_save(save_file)
+    save.lantern_souls = 20
+
+    # Strict order: skipping straight to Tokyo must fail
+    assert save.next_purchasable_world(city_ids) == "nyc"
+    bought, secret = save.purchase_world("tokyo", 100, city_ids)
+    assert bought is False and secret is False
+
+    # Cannot buy NYC before beating Lyon
+    save.lantern_souls = 10000
+    assert save.required_completed_world("nyc", city_ids) == "lyon"
+    bought, secret = save.purchase_world("nyc", 30, city_ids)
+    assert bought is False and secret is False
+
+    # Beat Lyon, then insufficient souls still refuses purchase
+    save.mark_world_completed("lyon", 0)
+    save.lantern_souls = 20
+    bought, secret = save.purchase_world("nyc", 30, city_ids)
+    assert bought is False and secret is False
+    assert "nyc" not in save.unlocked_worlds
+    assert save.lantern_souls == 20
+
+    # Valid sequential purchase deducts souls and advances next_purchasable_world
+    save.lantern_souls = 10000
+    bought, secret = save.purchase_world("nyc", 30, city_ids)
+    assert bought is True and secret is False
+    assert "nyc" in save.unlocked_worlds
+    assert save.next_purchasable_world(city_ids) == "london"
+    assert "mirror_ossuary" not in save.unlocked_worlds
+    assert save.lantern_souls == 9970
+
+    # Purchased city is immediately playable via world_defaults without duplicated JSON
+    sim_tokyo = WorldSim("tokyo", worlds_data, weapons_data, upgrades_data, seed=3)
+    assert sim_tokyo.world_cfg["boss"]["name"] == "Gardien de Tokyo"
+    assert len(sim_tokyo.world_cfg["waves"]) == 4
+    assert len(sim_tokyo.obstacles) >= 4
+
+    # Unlocking and beating the remaining cities in order unlocks L'Ossuaire des Miroirs
+    last_city = city_ids[-1]
+    for prev_cid, cid in zip(city_ids[:-1], city_ids[1:]):
+        save.mark_world_completed(prev_cid, 0)
+        if cid not in save.unlocked_worlds:
+            save.purchase_world(cid, 10, city_ids)
+    assert "mirror_ossuary" not in save.unlocked_worlds
+    assert save.check_secret_unlocks(city_ids) is False
+    save.mark_world_completed(last_city, 0)
+    assert save.check_secret_unlocks(city_ids) is True
+    assert "mirror_ossuary" in save.unlocked_worlds
+
+    # Dev helper unlocks everything in one shot
+    dev_save = load_save(tmp_path / "dev_save.json")
+    dev_save.unlock_all_dev(city_ids)
+    assert all(cid in dev_save.unlocked_worlds for cid in city_ids)
+    assert "mirror_ossuary" in dev_save.unlocked_worlds
+    assert dev_save.lantern_souls >= 99999
+
+    # Cairo features pyramids
+    sim_cairo = WorldSim("cairo", worlds_data, weapons_data, upgrades_data, seed=2)
+    cairo_sprites = {o.sprite for o in sim_cairo.obstacles}
+    assert {"great_pyramid", "pyramid"} <= cairo_sprites
+
+    # Secret world is a compact boss room with Le Maître des Reflets spawned immediately
+    sim_ossuary = WorldSim("mirror_ossuary", worlds_data, weapons_data, upgrades_data, seed=7)
+    boss = sim_ossuary.get_boss()
+    assert boss is not None
+    assert boss.name == "Le Maître des Reflets"
+    assert any(o.sprite == "mirror_pillar" for o in sim_ossuary.obstacles)
+
+
+def test_each_city_has_distinct_obstacles_clear_of_spawn() -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    sprite_sets = set()
+    for w in worlds_data["worlds"]:
+        obs_list = w.get("obstacles", [])
+        assert len(obs_list) >= 3, f"{w['id']} should define its own obstacles"
+        sprite_sets.add(tuple(sorted(o["sprite"] for o in obs_list)))
+        sim = WorldSim(w["id"], worlds_data, weapons_data, upgrades_data, seed=1)
+        min_obs = 4 if w.get("boss_room") else 10
+        assert len(sim.obstacles) >= min_obs, f"{w['id']} only has {len(sim.obstacles)} obstacles"
+        assert not sim.point_blocked_by_obstacle(sim.player.x, sim.player.y, sim.player.radius), (
+            f"Spawn blocked on {w['id']}"
+        )
+    assert len(sprite_sets) >= 15
+
+
+def test_playable_area_and_outer_decorative_border() -> None:
+    sim = _make_sim()
+    assert sim.tile_size == 80.0
+    assert sim.border_tiles == 3
+    assert sim.border_margin == 240.0
+    assert sim.playable_area == {"x": 0.0, "y": 0.0, "w": 1600.0, "h": 1200.0}
+
+    # Player remains strictly confined inside playable_area even when pushing into the decorative band
+    rx, ry = sim._resolve_obstacles(-120.0, 1450.0, sim.player.radius)
+    assert rx >= sim.player.radius
+    assert ry <= sim.arena_h - sim.player.radius
+
+
+def test_mirror_ossuary_boss_room_phases_and_mob_steering() -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    sim = WorldSim("mirror_ossuary", worlds_data, weapons_data, upgrades_data, seed=11)
+    assert sim.boss_room is True
+    assert sim.arena_w == 960.0 and sim.arena_h == 720.0
+    boss = sim.get_boss()
+    assert boss is not None and boss.boss_phase == 1
+
+    # Trigger Phase 1 fire pillars (2.0 s telegraph)
+    boss.pillar_cooldown = 0.0
+    sim.step_fixed(InputState())
+    assert len(sim.hazards) >= 2
+    assert sim.hazards[0].delay == 2.0
+
+    # Drop HP to Phase 2 -> spinning spiral attack for 3.0 s
+    boss.hp = boss.max_hp * 0.60
+    boss.spin_cooldown = 0.0
+    sim.step_fixed(InputState())
+    assert boss.boss_phase == 2
+    assert boss.spin_timer > 2.5
+
+    # Drop HP to Phase 3 -> summons tough mirror_elite mobs
+    boss.hp = boss.max_hp * 0.25
+    boss.summon_cooldown = 0.0
+    sim.step_fixed(InputState())
+    assert boss.boss_phase == 3
+    elites = [e for e in sim.enemies if e.enemy_type == "mirror_elite"]
+    assert len(elites) >= 1
+    assert elites[0].max_hp >= 150.0
+
+    # Steering test: enemy facing a solid building steers around instead of staying stuck
+    sim_lyon = _make_sim(seed=3)
+    sim_lyon.enemies.clear()
+    bldg = next(o for o in sim_lyon.obstacles if o.shape == "rect" and o.blocks_projectiles)
+    sim_lyon.player.x = bldg.x + bldg.w * 0.5
+    sim_lyon.player.y = bldg.y - 30.0
+    mob = sim_lyon.spawn_enemy("shade_runner", bldg.x + bldg.w * 0.5, bldg.y + bldg.h + 12.0)
+    start_x = mob.x
+    for _ in range(45):
+        sim_lyon.step_fixed(InputState())
+    assert abs(mob.x - start_x) > 15.0
+    assert float(sim.world_cfg["boss"]["dash_cooldown"]) >= 8.0
+
+
+def test_player_dash_moves_fast_grants_iframes_and_4s_cooldown() -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    sim = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1)
+    start_x = sim.player.x
+
+    # Trigger dash to the right
+    sim.step_fixed(InputState(move_x=1.0, move_y=0.0, dash=True), FIXED_DT)
+    assert sim.player.dash_timer > 0.0
+    assert sim.player.invuln_timer > 0.0
+    assert 3.9 <= sim.player.dash_cooldown <= 4.0
+
+    # Advance during dash duration (~0.22s)
+    for _ in range(15):
+        sim.step_fixed(InputState(move_x=1.0, move_y=0.0, dash=False), FIXED_DT)
+    dashed_dist = sim.player.x - start_x
+    assert dashed_dist > 80.0, f"Expected fast dash burst, moved only {dashed_dist:.1f}px"
+
+    # Trying to dash again while on cooldown must not trigger
+    prev_cd = sim.player.dash_cooldown
+    sim.step_fixed(InputState(move_x=1.0, move_y=0.0, dash=True), FIXED_DT)
+    assert sim.player.dash_timer == 0.0
+    assert sim.player.dash_cooldown < prev_cd
+
+    # After 4.0s total, dash is ready again
+    for _ in range(int(4.0 / FIXED_DT) + 2):
+        sim.step_fixed(InputState(), FIXED_DT)
+    assert sim.player.dash_cooldown == 0.0
+
+
+def test_permanent_passives_persist_and_stack_across_worlds() -> None:
+    from soul_tour.sim.save_state import SaveState
+
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    save = SaveState()
+    save.merge_passives({"seal_might": 2, "seal_vitality": 3})
+    save.merge_passives({"seal_might": 1, "seal_vitality": 4, "seal_haste": 1})
+    assert save.permanent_passives == {"seal_might": 2, "seal_vitality": 4, "seal_haste": 1}
+
+    restored = SaveState.from_dict(save.to_dict())
+    assert restored.permanent_passives == {"seal_might": 2, "seal_vitality": 4, "seal_haste": 1}
+
+    # Backward compatibility: old saves without permanent_passives default to {}
+    old_save = SaveState.from_dict({"unlocked_worlds": ["lyon"]})
+    assert old_save.permanent_passives == {}
+
+    sim_base = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1)
+    sim_stacked = WorldSim(
+        "tokyo",
+        worlds_data,
+        weapons_data,
+        upgrades_data,
+        seed=1,
+        initial_passives=restored.permanent_passives,
+    )
+    assert sim_stacked.player.max_hp == sim_base.player.max_hp + 4 * 20.0
+    assert sim_stacked.player.hp == sim_stacked.player.max_hp
+    assert sim_stacked.player.damage_mult > sim_base.player.damage_mult
+    assert sim_stacked.player.cooldown_mult < sim_base.player.cooldown_mult
+
+
+def test_world_tier_scaling_and_dev_god_mode() -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    sim_lyon = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1)
+    sim_tokyo = WorldSim("tokyo", worlds_data, weapons_data, upgrades_data, seed=1)
+    sim_mexico = WorldSim("mexico_city", worlds_data, weapons_data, upgrades_data, seed=1)
+
+    assert sim_lyon.world_tier == 0
+    assert sim_tokyo.world_tier > sim_lyon.world_tier
+    assert sim_mexico.world_tier > sim_tokyo.world_tier
+
+    e_lyon = sim_lyon.spawn_enemy("wisp", 200.0, 200.0)
+    e_tokyo = sim_tokyo.spawn_enemy("wisp", 200.0, 200.0)
+    e_mexico = sim_mexico.spawn_enemy("wisp", 200.0, 200.0)
+    assert e_tokyo.max_hp > e_lyon.max_hp
+    assert e_mexico.max_hp > e_tokyo.max_hp
+    assert e_tokyo.damage > e_lyon.damage
+    assert e_mexico.damage > e_tokyo.damage
+
+    # Dev god mode at init
+    sim_god = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1, dev_god_mode=True)
+    assert sim_god.player.max_hp >= 5000.0
+    assert sim_god.player.hp == sim_god.player.max_hp
+    assert sim_god.player.damage_mult >= 8.0
+    assert sim_god.player.dash_cooldown_max == 1.0
+
+    # Dev god mode toggled live
+    sim_lyon.set_god_mode(True)
+    assert sim_lyon.player.max_hp >= 5000.0
+    assert sim_lyon.player.hp == sim_lyon.player.max_hp
+    assert sim_lyon.player.damage_mult >= 8.0
+    assert sim_lyon.player.dash_cooldown_max == 1.0
+
+    sim_lyon.set_god_mode(False)
+    assert sim_lyon.player.max_hp == 100.0
+    assert sim_lyon.player.hp <= sim_lyon.player.max_hp
+    assert sim_lyon.player.damage_mult == 1.0
+    assert sim_lyon.player.dash_cooldown_max == 4.0
+
+
+
+
 
 
 

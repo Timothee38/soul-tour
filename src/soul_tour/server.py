@@ -57,14 +57,22 @@ class SoulTourServer:
         persist_save: bool = True,
         data_dir: Path | None = None,
         assets_dir: Path | None = None,
+        dev_mode: bool = False,
+        dev_unlock_all: bool = False,
+        dev_god_mode: bool = False,
     ) -> None:
         self.worlds_data, self.weapons_data, self.upgrades_data = load_all_game_data(data_dir or DATA_DIR)
         self.assets_dir = assets_dir or ASSETS_DIR
         self.save_path = Path(save_path)
         self.persist_save = persist_save
+        self.dev_mode: bool = bool(dev_mode or dev_unlock_all or dev_god_mode)
+        self.dev_god_mode: bool = bool(dev_god_mode)
         self.save: SaveState = load_save(self.save_path) if persist_save else SaveState()
+        if dev_unlock_all:
+            self.save.unlock_all_dev(self._all_city_ids())
 
         self.state: str = "HUB"  # "HUB" | "WORLD_MAP" | "SETTINGS" | "RUN"
+        self.paused: bool = False
         self.sim: WorldSim | None = None
         self.run_outcome_saved: bool = False
         self.active_world_id: str = "lyon"
@@ -91,11 +99,19 @@ class SoulTourServer:
         return f"p{self._next_pid_num}"
 
     def _save_summary(self) -> dict[str, Any]:
+        ordered = self._all_city_ids()
+        next_world = self.save.next_purchasable_world(ordered)
+        req_clear = self.save.required_completed_world(next_world, ordered) if next_world else None
         return {
             "lantern_souls": self.save.lantern_souls,
             "unlocked_worlds": list(self.save.unlocked_worlds),
             "completed_worlds": list(self.save.completed_worlds),
             "corpses": list(self.save.corpses.keys()),
+            "next_unlock_world": next_world,
+            "next_unlock_requires_clear": req_clear,
+            "dev_mode": self.dev_mode,
+            "dev_god_mode": self.dev_god_mode,
+            "permanent_passives": dict(self.save.permanent_passives),
             "total_runs": self.save.total_runs,
             "total_kills": self.save.total_kills,
             "settings": self.save.settings.to_dict(),
@@ -121,6 +137,8 @@ class SoulTourServer:
             upgrades_data=self.upgrades_data,
             corpse_record=corpse,
             difficulty=self.save.settings.difficulty,
+            initial_passives=self.save.permanent_passives,
+            dev_god_mode=self.dev_god_mode,
         )
         # Attach connected co-op clients to the new simulation
         ordered = sorted(self.clients.values(), key=lambda c: (0 if c.player_id == self.host_id else 1, c.player_id))
@@ -139,21 +157,35 @@ class SoulTourServer:
                 self.sim.add_player(extra.player_id, extra.name)
 
         self.run_outcome_saved = False
+        self.paused = False
         self.state = "RUN"
         self.save.total_runs += 1
         self._save_if_enabled()
+
+    def _all_city_ids(self) -> list[str]:
+        cities = [
+            (int(w.get("unlock_cost", 0)), idx, str(w["id"]))
+            for idx, w in enumerate(self.worlds_data.get("worlds", []))
+            if not w.get("hidden") and not w.get("off_map")
+        ]
+        cities.sort(key=lambda item: (item[0], item[1]))
+        return [cid for _, _, cid in cities]
 
     def _persist_run_outcome(self) -> None:
         if self.sim is None or self.run_outcome_saved:
             return
         if self.sim.status == RunStatus.VICTORY:
-            unlocks = self.sim.world_cfg.get("unlocks_next")
-            self.save.mark_world_completed(self.sim.world_id, self.sim.victory_souls_reward, unlocks)
+            reward = self.sim.victory_souls_reward + max(0, self.sim.player.souls)
+            self.save.mark_world_completed(self.sim.world_id, reward, unlocks_next=None)
+            self.save.merge_passives(self.sim.player.passives)
+            self.save.check_secret_unlocks(self._all_city_ids())
             self.save.corpses.pop(self.sim.world_id, None)
             self.save.total_kills += sum(p.kills for p in self.sim.players.values())
             self._save_if_enabled()
             self.run_outcome_saved = True
         elif self.sim.status == RunStatus.DEFEAT:
+            self.save.lantern_souls += max(0, self.sim.player.souls // 2)
+            self.save.merge_passives(self.sim.player.passives)
             self.save.corpses[self.sim.world_id] = self.sim.build_corpse_record()
             self.save.total_kills += sum(p.kills for p in self.sim.players.values())
             self._save_if_enabled()
@@ -183,11 +215,18 @@ class SoulTourServer:
                 "elapsed": round(sim.elapsed, 2),
                 "arena_w": sim.arena_w,
                 "arena_h": sim.arena_h,
+                "tile_size": sim.tile_size,
+                "border_tiles": sim.border_tiles,
+                "border_margin": sim.border_margin,
+                "playable_area": sim.playable_area,
+                "decorations": sim.decorations,
+                "palette": list(sim.world_cfg.get("palette") or ["#224434", "#5ad49a", "#3a4250", "#fde68a"]),
                 "lake": sim.lake,
                 "boss_level": sim.boss_level,
                 "boss_spawned": sim.boss_spawned,
                 "boss_defeated": sim.boss_defeated,
                 "victory_souls_reward": sim.victory_souls_reward,
+                "world_tier": sim.world_tier,
                 "difficulty": sim.difficulty,
                 "is_multi": len(sim.players) > 1,
                 "team_level": sim.player.level,
@@ -203,10 +242,22 @@ class SoulTourServer:
                         "name": boss.name,
                         "hp": round(boss.hp, 1),
                         "max_hp": round(boss.max_hp, 1),
+                        "phase": boss.boss_phase,
                     }
                     if boss is not None
                     else None
                 ),
+                "hazards": [
+                    {
+                        "id": hz.id,
+                        "x": round(hz.x, 1),
+                        "y": round(hz.y, 1),
+                        "radius": round(hz.radius, 1),
+                        "progress": round(min(1.0, hz.age / max(0.05, hz.delay)), 3),
+                        "color": hz.color,
+                    }
+                    for hz in sim.hazards
+                ],
                 "players": [
                     {
                         "id": p.player_id,
@@ -223,6 +274,12 @@ class SoulTourServer:
                         "respawn_timer": round(p.respawn_timer, 1),
                         "hurt_flash": p.hurt_flash > 0.0,
                         "invuln": p.invuln_timer > 0.0,
+                        "dash_cd": round(p.dash_cooldown, 2),
+                        "dash_cd_max": round(p.dash_cooldown_max, 2),
+                        "dashing": p.dash_timer > 0.0,
+                        "damage_mult": round(p.damage_mult, 2),
+                        "passives": dict(p.passives),
+                        "god_mode": p.god_mode,
                         "walk_time": round(p.walk_time, 2),
                         "weapons": dict(p.weapons),
                     }
@@ -235,6 +292,8 @@ class SoulTourServer:
                         "x": round(e.x, 1),
                         "y": round(e.y, 1),
                         "radius": e.radius,
+                        "hp": round(e.hp, 1),
+                        "max_hp": round(e.max_hp, 1),
                         "is_boss": e.is_boss,
                         "hit_flash": e.hit_flash > 0.0,
                         "anim_time": round(e.anim_time, 2),
@@ -356,12 +415,17 @@ class SoulTourServer:
                 bcast_acc += dt
 
                 if self.state == "RUN" and self.sim is not None:
-                    inputs = {pid: c.inp for pid, c in self.clients.items()}
-                    while acc >= FIXED_DT:
-                        self.sim.step_fixed(inputs, FIXED_DT)
-                        acc -= FIXED_DT
-                    pending_events.extend(self.sim.consume_events())
-                    self._persist_run_outcome()
+                    if self.paused and len(self.clients) <= 1:
+                        acc = 0.0
+                    else:
+                        inputs = {pid: c.inp for pid, c in self.clients.items()}
+                        while acc >= FIXED_DT:
+                            self.sim.step_fixed(inputs, FIXED_DT)
+                            for c in self.clients.values():
+                                c.inp.dash = False
+                            acc -= FIXED_DT
+                        pending_events.extend(self.sim.consume_events())
+                        self._persist_run_outcome()
                 else:
                     acc = 0.0
 
@@ -392,12 +456,17 @@ class SoulTourServer:
             await self.broadcast()
             return
 
+        if mtype == "dash":
+            client.inp.dash = True
+            return
+
         if mtype == "input":
             client.inp = InputState(
                 move_x=float(msg.get("move_x", 0.0)),
                 move_y=float(msg.get("move_y", 0.0)),
                 aim_x=float(msg["aim_x"]) if msg.get("aim_x") is not None else None,
                 aim_y=float(msg["aim_y"]) if msg.get("aim_y") is not None else None,
+                dash=bool(msg.get("dash", False)) or client.inp.dash,
             )
             return
 
@@ -413,11 +482,40 @@ class SoulTourServer:
             if action == "set_screen":
                 target = str(msg.get("screen", "HUB"))
                 if target in ("HUB", "WORLD_MAP", "SETTINGS"):
+                    self.paused = False
                     self.state = target
+            elif action == "set_pause":
+                if self.state == "RUN":
+                    self.paused = bool(msg.get("paused", False))
             elif action == "start_run":
                 world_id = str(msg.get("world_id", "lyon"))
-                self._start_run(world_id)
+                if world_id in self.save.unlocked_worlds:
+                    self._start_run(world_id)
+            elif action == "buy_world":
+                world_id = str(msg.get("world_id", ""))
+                target_cfg = next((w for w in self.worlds_data.get("worlds", []) if w.get("id") == world_id), None)
+                if target_cfg and target_cfg.get("unlock_condition") != "unlock_all_cities":
+                    cost = int(target_cfg.get("unlock_cost", 0))
+                    purchased, secret_unlocked = self.save.purchase_world(world_id, cost, self._all_city_ids())
+                    if purchased:
+                        self._save_if_enabled()
+                        await self.broadcast(["level_up" if secret_unlocked else "card_select"])
+                        return
+            elif action == "dev_unlock_all" and self.dev_mode:
+                self.save.unlock_all_dev(self._all_city_ids())
+                await self.broadcast(["level_up"])
+                return
+            elif action == "dev_toggle_god" and self.dev_mode:
+                self.dev_god_mode = not self.dev_god_mode
+                if self.sim is not None:
+                    self.sim.set_god_mode(self.dev_god_mode)
+                await self.broadcast(["level_up" if self.dev_god_mode else "card_select"])
+                return
             elif action == "exit_run":
+                if self.sim is not None:
+                    self.save.merge_passives(self.sim.player.passives)
+                    self._save_if_enabled()
+                self.paused = False
                 self.state = "WORLD_MAP"
             elif action == "replay":
                 self._start_run(self.active_world_id)
@@ -503,7 +601,14 @@ class SoulTourServer:
                 await client.ws.close()
 
     def build_app(self) -> web.Application:
-        app = web.Application()
+        @web.middleware
+        async def no_cache_assets(request: web.Request, handler):
+            resp = await handler(request)
+            if request.path == "/" or request.path.startswith(("/assets/", "/static/")):
+                resp.headers["Cache-Control"] = "no-store, max-age=0"
+            return resp
+
+        app = web.Application(middlewares=[no_cache_assets])
         app.router.add_get("/", self.handle_index)
         app.router.add_get("/api/bootstrap", self.handle_bootstrap)
         app.router.add_get("/ws", self.handle_ws)

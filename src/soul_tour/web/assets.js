@@ -1,6 +1,8 @@
-// PNG asset library with minimalist NO PNG placeholders matching our Python spec.
+// PNG asset library with minimalist NO PNG placeholders, cache-busting, and _0/_1 frame pairs.
 
 function makePlaceholder(label, w, h, accent = "#e879f9", shape = "rect") {
+  w = Math.max(32, Math.round(Number(w) || 64));
+  h = Math.max(32, Math.round(Number(h) || 64));
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -61,6 +63,19 @@ export class AssetBank {
   constructor() {
     this.cache = new Map();
     this.pending = new Set();
+    this.pairState = new Map();
+    this.version = Date.now();
+  }
+
+  reloadAll() {
+    this.version = Date.now();
+    this.cache.clear();
+    this.pending.clear();
+    this.pairState.clear();
+  }
+
+  _withVersion(url) {
+    return `${url}?v=${this.version}`;
   }
 
   _loadImage(url, fallbackFactory) {
@@ -77,15 +92,46 @@ export class AssetBank {
       img.onerror = () => {
         this.pending.delete(url);
       };
-      img.src = url;
+      img.src = this._withVersion(url);
     }
     return ph;
   }
 
-  sprite(name, w = 96, h = 96, accent = "#7dd3fc") {
-    return this._loadImage(`/assets/sprites/${name}.png`, () =>
-      makePlaceholder(name, w, h, accent, "rect")
-    );
+  _loadSpriteCandidates(name, w, h, accent) {
+    if (this.pairState.has(name)) return this.pairState.get(name);
+    const ph = makePlaceholder(name, w, h, accent, "rect");
+    const entry = { frames: [ph, ph], loadedSingle: false, loadedPair: false };
+    this.pairState.set(name, entry);
+
+    const tryImg = (url) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = this._withVersion(url);
+    });
+
+    // Prefer animated pair <name>_0.png / <name>_1.png, then single <name>.png
+    Promise.all([
+      tryImg(`/assets/sprites/${name}_0.png`),
+      tryImg(`/assets/sprites/${name}_1.png`),
+    ]).then(async ([f0, f1]) => {
+      if (f0 && f1) {
+        entry.frames = [f0, f1];
+        entry.loadedPair = true;
+        return;
+      }
+      const single = f0 || f1 || (await tryImg(`/assets/sprites/${name}.png`));
+      if (single) {
+        entry.frames = [single, single];
+        entry.loadedSingle = true;
+      }
+    });
+    return entry;
+  }
+
+  sprite(name, w = 96, h = 96, accent = "#7dd3fc", frameIdx = 0) {
+    const entry = this._loadSpriteCandidates(name, w, h, accent);
+    return entry.frames[frameIdx % 2];
   }
 
   obstacle(name, shape = "rect", w = 96, h = 96, accent = "#94a3b8") {
@@ -102,7 +148,15 @@ export class AssetBank {
   }
 
   iconUrl(itemId) {
-    return `/assets/icons/${itemId}.png`;
+    return this._withVersion(`/assets/icons/${itemId}.png`);
+  }
+
+  iconSrcWithFallback(itemId, accent = "#5eead4") {
+    const ph = makePlaceholder(itemId, 64, 64, accent, "rect");
+    return {
+      url: this.iconUrl(itemId),
+      fallbackDataUrl: ph.toDataURL(),
+    };
   }
 
   iconCanvas(itemId, accent = "#5eead4") {

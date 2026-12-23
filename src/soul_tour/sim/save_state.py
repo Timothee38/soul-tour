@@ -114,6 +114,7 @@ class SaveState:
     unlocked_worlds: list[str] = field(default_factory=lambda: ["lyon"])
     completed_worlds: list[str] = field(default_factory=list)
     corpses: dict[str, CorpseRecord] = field(default_factory=dict)
+    permanent_passives: dict[str, int] = field(default_factory=dict)
     total_runs: int = 0
     total_kills: int = 0
     settings: UserSettings = field(default_factory=UserSettings)
@@ -126,6 +127,7 @@ class SaveState:
             "unlocked_worlds": list(dict.fromkeys(self.unlocked_worlds)),
             "completed_worlds": list(dict.fromkeys(self.completed_worlds)),
             "corpses": {world_id: rec.to_dict() for world_id, rec in self.corpses.items()},
+            "permanent_passives": {str(k): int(v) for k, v in self.permanent_passives.items() if int(v) > 0},
             "total_runs": int(self.total_runs),
             "total_kills": int(self.total_kills),
             "settings": self.settings.to_dict(),
@@ -143,6 +145,16 @@ class SaveState:
             for world_id, rec in corpses_raw.items():
                 if isinstance(rec, dict):
                     corpses[str(world_id)] = CorpseRecord.from_dict(rec)
+        perm_raw = raw.get("permanent_passives") or {}
+        permanent_passives: dict[str, int] = {}
+        if isinstance(perm_raw, dict):
+            for pid, lv in perm_raw.items():
+                try:
+                    ilv = int(lv)
+                except (TypeError, ValueError):
+                    continue
+                if ilv > 0:
+                    permanent_passives[str(pid)] = ilv
         settings_raw = raw.get("settings")
         settings = UserSettings.from_dict(settings_raw) if isinstance(settings_raw, dict) else UserSettings()
         return cls(
@@ -150,6 +162,7 @@ class SaveState:
             unlocked_worlds=list(dict.fromkeys(unlocked)),
             completed_worlds=list(dict.fromkeys(completed)),
             corpses=corpses,
+            permanent_passives=permanent_passives,
             total_runs=max(0, int(raw.get("total_runs", 0))),
             total_kills=max(0, int(raw.get("total_kills", 0))),
             settings=settings,
@@ -162,6 +175,86 @@ class SaveState:
             self.completed_worlds.append(world_id)
         if unlocks_next and unlocks_next not in self.unlocked_worlds:
             self.unlocked_worlds.append(unlocks_next)
+
+    def merge_passives(self, passives: dict[str, int]) -> None:
+        """Persist the highest rank reached for each passive seal across runs."""
+        for pid, lv in passives.items():
+            ilv = int(lv)
+            if ilv > 0:
+                key = str(pid)
+                self.permanent_passives[key] = max(self.permanent_passives.get(key, 0), ilv)
+
+    def check_secret_unlocks(
+        self,
+        all_city_ids: list[str],
+        secret_world_id: str = "mirror_ossuary",
+    ) -> bool:
+        """Unlock the secret finale automatically once every city is unlocked and beaten."""
+        if not all_city_ids or secret_world_id in self.unlocked_worlds:
+            return False
+        if all(cid in self.unlocked_worlds and cid in self.completed_worlds for cid in all_city_ids):
+            self.unlocked_worlds.append(secret_world_id)
+            return True
+        return False
+
+    def next_purchasable_world(self, ordered_city_ids: list[str]) -> str | None:
+        """Return the next locked city strictly following `ordered_city_ids`."""
+        for cid in ordered_city_ids:
+            if cid not in self.unlocked_worlds:
+                return cid
+        return None
+
+    def required_completed_world(self, world_id: str, ordered_city_ids: list[str]) -> str | None:
+        """Return the previous city that must be beaten before buying `world_id`, or None."""
+        if world_id not in ordered_city_ids:
+            return None
+        idx = ordered_city_ids.index(world_id)
+        if idx > 0:
+            prev_id = ordered_city_ids[idx - 1]
+            if prev_id not in self.completed_worlds:
+                return prev_id
+        return None
+
+    def unlock_all_dev(
+        self,
+        all_city_ids: list[str],
+        secret_world_id: str = "mirror_ossuary",
+        bonus_souls: int = 99999,
+    ) -> None:
+        """Dev helper: unlock every city, mark them cleared, and open the secret finale."""
+        for cid in all_city_ids:
+            if cid not in self.unlocked_worlds:
+                self.unlocked_worlds.append(cid)
+            if cid not in self.completed_worlds:
+                self.completed_worlds.append(cid)
+        if secret_world_id not in self.unlocked_worlds:
+            self.unlocked_worlds.append(secret_world_id)
+        self.lantern_souls = max(self.lantern_souls, int(bonus_souls))
+
+    def purchase_world(
+        self,
+        world_id: str,
+        cost: int,
+        all_city_ids: list[str],
+        secret_world_id: str = "mirror_ossuary",
+        enforce_order: bool = True,
+    ) -> tuple[bool, bool]:
+        """Spend lantern souls to unlock `world_id`. Returns (purchased, secret_unlocked)."""
+        if world_id in self.unlocked_worlds:
+            return (False, self.check_secret_unlocks(all_city_ids, secret_world_id))
+        if enforce_order:
+            expected_next = self.next_purchasable_world(all_city_ids)
+            if expected_next is not None and world_id != expected_next:
+                return (False, False)
+            if self.required_completed_world(world_id, all_city_ids) is not None:
+                return (False, False)
+        price = max(0, int(cost))
+        if self.lantern_souls < price:
+            return (False, False)
+        self.lantern_souls -= price
+        self.unlocked_worlds.append(world_id)
+        secret_unlocked = self.check_secret_unlocks(all_city_ids, secret_world_id)
+        return (True, secret_unlocked)
 
 
 def load_save(path: Path | str = DEFAULT_SAVE_PATH) -> SaveState:

@@ -1,18 +1,146 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "hub": {
     "id": "hub",
     "name": "Antichambre de la Mort",
     "speaker": "La Mort",
     "intro_lines": [
       "Lève-toi, Passeur. La Lanterne a faim d'âmes errantes.",
-      "Commence par Lyon. Son grand parc retient trop de spectres.",
+      "Commence par Lyon. Utilise les âmes récoltées pour ouvrir les autres villes.",
       "Si tu tombes, reviens vers ta dépouille pour reprendre ce qu'il te reste."
     ]
+  },
+  "world_defaults": {
+    "arena_size": [1600, 1200],
+    "tile_size": 80,
+    "border_tiles": 3,
+    "decorations": [],
+    "spawn_pos": [520, 620],
+    "boss_levels": {
+      "easy": 10,
+      "medium": 20,
+      "hard": 30
+    },
+    "lantern_souls": 40,
+    "obstacles": [
+      { "id": "def_bldg_nw", "shape": "rect", "sprite": "building", "x": 160, "y": 190, "w": 220, "h": 92, "blocks_projectiles": true, "color": "#64748b" },
+      { "id": "def_bldg_ne", "shape": "rect", "sprite": "building", "x": 1220, "y": 210, "w": 200, "h": 92, "blocks_projectiles": true, "color": "#64748b" },
+      { "id": "def_river_se", "shape": "rect", "sprite": "river", "x": 1060, "y": 870, "w": 330, "h": 72, "blocks_projectiles": false, "color": "#38bdf8" },
+      { "id": "def_tree_1", "shape": "circle", "sprite": "tree", "x": 260, "y": 420, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+      { "id": "def_tree_2", "shape": "circle", "sprite": "tree", "x": 290, "y": 860, "r": 30, "blocks_projectiles": true, "color": "#4ade80" },
+      { "id": "def_tree_3", "shape": "circle", "sprite": "tree", "x": 760, "y": 260, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+      { "id": "def_tree_4", "shape": "circle", "sprite": "tree", "x": 790, "y": 930, "r": 28, "blocks_projectiles": true, "color": "#4ade80" }
+    ],
+    "ambush_wave": {
+      "count": 7,
+      "enemy_type": "shade_runner",
+      "radius": 95
+    },
+    "chests": {
+      "initial_count": 3,
+      "max_active": 5,
+      "spawn_interval": 24.0,
+      "heal_chance": 0.55,
+      "heal_amount": 35,
+      "ambush_min": 3,
+      "ambush_max": 4,
+      "ambush_radius": 75,
+      "ambush_enemy_types": ["wisp", "shade_runner", "bell_stalker"]
+    },
+    "enemies": {
+      "wisp": {
+        "name": "Feu-follet errant",
+        "hp": 18,
+        "speed": 58,
+        "damage": 7,
+        "radius": 7,
+        "xp": 10,
+        "color": "#7ee8fa"
+      },
+      "shade_runner": {
+        "name": "Ombre rapide",
+        "hp": 26,
+        "speed": 88,
+        "damage": 10,
+        "radius": 8,
+        "xp": 14,
+        "color": "#a78bfa"
+      },
+      "bell_stalker": {
+        "name": "Sonneur brumeux",
+        "hp": 48,
+        "speed": 64,
+        "damage": 13,
+        "radius": 9,
+        "xp": 22,
+        "color": "#fbbf24"
+      },
+      "lantern_brute": {
+        "name": "Colosse de fonte",
+        "hp": 96,
+        "speed": 46,
+        "damage": 18,
+        "radius": 12,
+        "xp": 36,
+        "color": "#f87171"
+      }
+    },
+    "waves": [
+      {
+        "start_time": 0.0,
+        "end_time": 28.0,
+        "spawn_interval": 1.05,
+        "batch_size": 2,
+        "max_enemies": 28,
+        "weights": { "wisp": 80, "shade_runner": 20 }
+      },
+      {
+        "start_time": 28.0,
+        "end_time": 60.0,
+        "spawn_interval": 0.85,
+        "batch_size": 3,
+        "max_enemies": 48,
+        "weights": { "wisp": 45, "shade_runner": 40, "bell_stalker": 15 }
+      },
+      {
+        "start_time": 60.0,
+        "end_time": 92.0,
+        "spawn_interval": 0.72,
+        "batch_size": 4,
+        "max_enemies": 68,
+        "weights": { "wisp": 20, "shade_runner": 40, "bell_stalker": 25, "lantern_brute": 15 }
+      },
+      {
+        "start_time": 92.0,
+        "end_time": 9999.0,
+        "spawn_interval": 0.65,
+        "batch_size": 4,
+        "max_enemies": 85,
+        "weights": { "shade_runner": 35, "bell_stalker": 35, "lantern_brute": 30 }
+      }
+    ],
+    "boss": {
+      "id": "city_guardian",
+      "name": "Gardien des Âmes",
+      "hp": 920,
+      "speed": 72,
+      "damage": 20,
+      "radius": 18,
+      "xp": 150,
+      "color": "#ff5d73",
+      "dash_cooldown": 8.5,
+      "dash_duration": 0.45,
+      "dash_speed": 205,
+      "volley_cooldown": 3.0,
+      "volley_count": 8,
+      "projectile_speed": 135,
+      "projectile_damage": 12
+    }
   },
   "worlds": [
     {
       "id": "lyon",
+      "layout_style": "park_alleys",
       "name": "Lyon — Parc de la Tête d'Or",
       "short_name": "Lyon",
       "country": "France",
@@ -22,6 +150,7 @@
       "unlocked": true,
       "playable": true,
       "unlocked_by_default": true,
+      "unlock_cost": 0,
       "map_coords": [0.51, 0.36],
       "map_pos": [245, 97],
       "theme_color": "#5ad49a",
@@ -29,21 +158,9 @@
       "biome_hint": "Grand parc urbain, allées goudronnées, sentiers en terre et plan d'eau central",
       "boss_id": "lyon_guardian",
       "lantern_distortion": 0.0,
-      "arena_size": [1600, 1200],
-      "spawn_pos": [520, 620],
-      "boss_levels": {
-        "easy": 10,
-        "medium": 20,
-        "hard": 30
-      },
       "unlocks_next": "nyc",
       "lantern_souls": 40,
-      "lake": {
-        "x": 960,
-        "y": 560,
-        "rx": 180,
-        "ry": 120
-      },
+      "lake": { "x": 960, "y": 560, "rx": 180, "ry": 120 },
       "obstacles": [
         { "id": "bldg_nw", "shape": "rect", "sprite": "building", "x": 150, "y": 180, "w": 220, "h": 95, "blocks_projectiles": true, "color": "#64748b" },
         { "id": "bldg_ne", "shape": "rect", "sprite": "building", "x": 1240, "y": 210, "w": 190, "h": 90, "blocks_projectiles": true, "color": "#64748b" },
@@ -52,110 +169,6 @@
         { "id": "tree_2", "shape": "circle", "sprite": "tree", "x": 290, "y": 860, "r": 30, "blocks_projectiles": true, "color": "#4ade80" },
         { "id": "tree_3", "shape": "circle", "sprite": "tree", "x": 760, "y": 260, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
         { "id": "tree_4", "shape": "circle", "sprite": "tree", "x": 790, "y": 930, "r": 28, "blocks_projectiles": true, "color": "#4ade80" }
-      ],
-      "ambush_wave": {
-        "count": 7,
-        "enemy_type": "shade_runner",
-        "radius": 95
-      },
-      "chests": {
-        "initial_count": 3,
-        "max_active": 5,
-        "spawn_interval": 24.0,
-        "heal_chance": 0.55,
-        "heal_amount": 35,
-        "ambush_min": 3,
-        "ambush_max": 4,
-        "ambush_radius": 75,
-        "ambush_enemy_types": ["wisp", "shade_runner", "bell_stalker"]
-      },
-      "enemies": {
-        "wisp": {
-          "name": "Feu-follet du Rhône",
-          "hp": 18,
-          "speed": 58,
-          "damage": 7,
-          "radius": 7,
-          "xp": 10,
-          "color": "#7ee8fa"
-        },
-        "shade_runner": {
-          "name": "Ombre de l'Allée",
-          "hp": 26,
-          "speed": 88,
-          "damage": 10,
-          "radius": 8,
-          "xp": 14,
-          "color": "#a78bfa"
-        },
-        "bell_stalker": {
-          "name": "Sonneur Brumeux",
-          "hp": 48,
-          "speed": 64,
-          "damage": 13,
-          "radius": 9,
-          "xp": 22,
-          "color": "#fbbf24"
-        },
-        "lantern_brute": {
-          "name": "Colosse de Fonte",
-          "hp": 96,
-          "speed": 46,
-          "damage": 18,
-          "radius": 12,
-          "xp": 36,
-          "color": "#f87171"
-        }
-      },
-      "waves": [
-        {
-          "start_time": 0.0,
-          "end_time": 28.0,
-          "spawn_interval": 1.05,
-          "batch_size": 2,
-          "max_enemies": 28,
-          "weights": {
-            "wisp": 80,
-            "shade_runner": 20
-          }
-        },
-        {
-          "start_time": 28.0,
-          "end_time": 60.0,
-          "spawn_interval": 0.85,
-          "batch_size": 3,
-          "max_enemies": 48,
-          "weights": {
-            "wisp": 45,
-            "shade_runner": 40,
-            "bell_stalker": 15
-          }
-        },
-        {
-          "start_time": 60.0,
-          "end_time": 92.0,
-          "spawn_interval": 0.72,
-          "batch_size": 4,
-          "max_enemies": 68,
-          "weights": {
-            "wisp": 20,
-            "shade_runner": 40,
-            "bell_stalker": 25,
-            "lantern_brute": 15
-          }
-        },
-        {
-          "start_time": 92.0,
-          "end_time": 9999.0,
-          "spawn_interval": 0.65,
-          "batch_size": 4,
-          "max_enemies": 85,
-          "weights": {
-            "shade_runner": 35,
-            "bell_stalker": 35,
-            "lantern_brute": 30
-          }
-        }
       ],
       "boss": {
         "id": "lyon_guardian",
@@ -177,6 +190,7 @@
     },
     {
       "id": "nyc",
+      "layout_style": "city_grid",
       "name": "New York — Brume de Néon",
       "short_name": "New York",
       "country": "États-Unis",
@@ -184,8 +198,10 @@
       "act": 1,
       "act_name": "L'illusion",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 30,
+      "lantern_souls": 45,
       "map_coords": [0.27, 0.37],
       "map_pos": [130, 100],
       "theme_color": "#60a5fa",
@@ -193,10 +209,16 @@
       "biome_hint": "Gratte-ciels art déco, avenues quadrillées, vapeurs de métro et parc central nocturne",
       "boss_id": "nyc_clockwork_sentinel",
       "lantern_distortion": 0.04,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "nyc_sky_1", "shape": "rect", "sprite": "skyscraper", "x": 160, "y": 170, "w": 220, "h": 110, "blocks_projectiles": true, "color": "#60a5fa" },
+        { "id": "nyc_sky_2", "shape": "rect", "sprite": "skyscraper", "x": 1190, "y": 800, "w": 230, "h": 110, "blocks_projectiles": true, "color": "#60a5fa" },
+        { "id": "nyc_vent_1", "shape": "circle", "sprite": "subway_vent", "x": 860, "y": 290, "r": 32, "blocks_projectiles": false, "color": "#94a3b8" },
+        { "id": "nyc_fountain", "shape": "ellipse", "sprite": "fountain", "x": 1030, "y": 540, "rx": 90, "ry": 64, "blocks_projectiles": false, "color": "#38bdf8" }
+      ]
     },
     {
       "id": "london",
+      "layout_style": "city_grid",
       "name": "Londres — Quais de la Tamise",
       "short_name": "Londres",
       "country": "Royaume-Uni",
@@ -204,8 +226,10 @@
       "act": 1,
       "act_name": "L'illusion",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 45,
+      "lantern_souls": 50,
       "map_coords": [0.47, 0.31],
       "map_pos": [226, 84],
       "theme_color": "#93c5fd",
@@ -213,10 +237,16 @@
       "biome_hint": "Ruelles pavées brumeuses, ponts victoriens, réverbères à gaz et quais fluviaux",
       "boss_id": "london_fog_bellringer",
       "lantern_distortion": 0.08,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "ldn_thames", "shape": "rect", "sprite": "thames_canal", "x": 80, "y": 900, "w": 520, "h": 76, "blocks_projectiles": false, "color": "#475569" },
+        { "id": "ldn_tower", "shape": "rect", "sprite": "clock_tower", "x": 1220, "y": 170, "w": 120, "h": 140, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ldn_bridge", "shape": "rect", "sprite": "bridge", "x": 920, "y": 780, "w": 260, "h": 74, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "ldn_lamp_1", "shape": "circle", "sprite": "street_lamp", "x": 280, "y": 320, "r": 24, "blocks_projectiles": true, "color": "#fde68a" }
+      ]
     },
     {
       "id": "venice",
+      "layout_style": "canals_bridges",
       "name": "Venise — Lagune des Masques",
       "short_name": "Venise",
       "country": "Italie",
@@ -224,8 +254,10 @@
       "act": 1,
       "act_name": "L'illusion",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 60,
+      "lantern_souls": 55,
       "map_coords": [0.54, 0.39],
       "map_pos": [259, 105],
       "theme_color": "#f472b6",
@@ -233,10 +265,16 @@
       "biome_hint": "Places en marbre, canaux étroits, passerelles arquées et lanternes de carnaval",
       "boss_id": "venice_masked_doge",
       "lantern_distortion": 0.12,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "ven_canal_n", "shape": "rect", "sprite": "canal", "x": 120, "y": 210, "w": 460, "h": 68, "blocks_projectiles": false, "color": "#22d3ee" },
+        { "id": "ven_canal_s", "shape": "rect", "sprite": "canal", "x": 880, "y": 870, "w": 520, "h": 72, "blocks_projectiles": false, "color": "#22d3ee" },
+        { "id": "ven_palazzo", "shape": "rect", "sprite": "palazzo", "x": 1150, "y": 200, "w": 240, "h": 130, "blocks_projectiles": true, "color": "#be185d" },
+        { "id": "ven_pier", "shape": "circle", "sprite": "gondola_pier", "x": 270, "y": 860, "r": 36, "blocks_projectiles": true, "color": "#fbbf24" }
+      ]
     },
     {
       "id": "barcelona",
+      "layout_style": "park_alleys",
       "name": "Barcelone — Mosaïques du Crépuscule",
       "short_name": "Barcelone",
       "country": "Espagne",
@@ -244,8 +282,10 @@
       "act": 1,
       "act_name": "L'illusion",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 75,
+      "lantern_souls": 60,
       "map_coords": [0.47, 0.42],
       "map_pos": [226, 113],
       "theme_color": "#fb923c",
@@ -253,10 +293,17 @@
       "biome_hint": "Esplanades en céramique colorée, arcades modernistes et collines méditerranéennes",
       "boss_id": "barcelona_mosaic_colossus",
       "lantern_distortion": 0.16,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "bcn_arch_1", "shape": "rect", "sprite": "mosaic_arch", "x": 900, "y": 230, "w": 260, "h": 80, "blocks_projectiles": true, "color": "#fb923c" },
+        { "id": "bcn_fountain", "shape": "ellipse", "sprite": "fountain", "x": 1060, "y": 720, "rx": 120, "ry": 76, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "bcn_cypress_1", "shape": "circle", "sprite": "cypress", "x": 240, "y": 300, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_cypress_2", "shape": "circle", "sprite": "cypress", "x": 250, "y": 900, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_cypress_3", "shape": "circle", "sprite": "cypress", "x": 1360, "y": 460, "r": 26, "blocks_projectiles": true, "color": "#4ade80" }
+      ]
     },
     {
       "id": "tokyo",
+      "layout_style": "city_grid",
       "name": "Tokyo — Sanctuaire Électrique",
       "short_name": "Tokyo",
       "country": "Japon",
@@ -264,8 +311,10 @@
       "act": 2,
       "act_name": "Le dépaysement",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 100,
+      "lantern_souls": 70,
       "map_coords": [0.85, 0.44],
       "map_pos": [408, 119],
       "theme_color": "#ff6b9d",
@@ -273,10 +322,16 @@
       "biome_hint": "Torii vermillon mêlés aux néons, ruelles humides et sanctuaire surplombant la métropole",
       "boss_id": "tokyo_cyber_tengu",
       "lantern_distortion": 0.24,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "tky_torii_1", "shape": "rect", "sprite": "torii", "x": 860, "y": 240, "w": 170, "h": 54, "blocks_projectiles": true, "color": "#ff5d73" },
+        { "id": "tky_tower", "shape": "rect", "sprite": "neon_tower", "x": 1240, "y": 720, "w": 170, "h": 140, "blocks_projectiles": true, "color": "#22d3ee" },
+        { "id": "tky_koi", "shape": "ellipse", "sprite": "koi_pond", "x": 280, "y": 870, "rx": 120, "ry": 74, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "tky_torii_2", "shape": "circle", "sprite": "lantern_stone", "x": 270, "y": 290, "r": 28, "blocks_projectiles": true, "color": "#fde047" }
+      ]
     },
     {
       "id": "seoul",
+      "layout_style": "city_grid",
       "name": "Séoul — Palais des Lanternes",
       "short_name": "Séoul",
       "country": "Corée du Sud",
@@ -284,8 +339,10 @@
       "act": 2,
       "act_name": "Le dépaysement",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 120,
+      "lantern_souls": 75,
       "map_coords": [0.80, 0.41],
       "map_pos": [384, 111],
       "theme_color": "#38bdf8",
@@ -293,10 +350,16 @@
       "biome_hint": "Cours de palais hanok, murailles à toits recourbés et allées de lanternes de papier",
       "boss_id": "seoul_haetae_warden",
       "lantern_distortion": 0.29,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "seo_wall_n", "shape": "rect", "sprite": "hanok_wall", "x": 180, "y": 190, "w": 360, "h": 68, "blocks_projectiles": true, "color": "#0d9488" },
+        { "id": "seo_gate", "shape": "rect", "sprite": "lantern_gate", "x": 1160, "y": 220, "w": 190, "h": 92, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "seo_lotus", "shape": "ellipse", "sprite": "lotus_pond", "x": 1080, "y": 780, "rx": 145, "ry": 95, "blocks_projectiles": false, "color": "#5eead4" },
+        { "id": "seo_statue", "shape": "circle", "sprite": "haetae_statue", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#fde68a" }
+      ]
     },
     {
       "id": "bali_ubud",
+      "layout_style": "park_alleys",
       "name": "Bali (Ubud) — Rizières d'Émeraude",
       "short_name": "Bali",
       "country": "Indonésie",
@@ -304,8 +367,10 @@
       "act": 2,
       "act_name": "Le dépaysement",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 140,
+      "lantern_souls": 80,
       "map_coords": [0.78, 0.65],
       "map_pos": [374, 176],
       "theme_color": "#34d399",
@@ -313,10 +378,16 @@
       "biome_hint": "Terrasses inondées, temples de pierre moussue, ponts de bambou et jungle nocturne",
       "boss_id": "bali_barong_spirit",
       "lantern_distortion": 0.34,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "bal_rice_1", "shape": "ellipse", "sprite": "rice_terrace", "x": 1090, "y": 330, "rx": 150, "ry": 78, "blocks_projectiles": false, "color": "#34d399" },
+        { "id": "bal_temple", "shape": "rect", "sprite": "stone_temple", "x": 180, "y": 210, "w": 170, "h": 130, "blocks_projectiles": true, "color": "#a16207" },
+        { "id": "bal_bamboo_1", "shape": "circle", "sprite": "bamboo_grove", "x": 280, "y": 890, "r": 36, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "bal_bamboo_2", "shape": "circle", "sprite": "bamboo_grove", "x": 1290, "y": 860, "r": 36, "blocks_projectiles": true, "color": "#22c55e" }
+      ]
     },
     {
       "id": "bangkok",
+      "layout_style": "city_grid",
       "name": "Bangkok — Flèche des Canaux",
       "short_name": "Bangkok",
       "country": "Thaïlande",
@@ -324,8 +395,10 @@
       "act": 2,
       "act_name": "Le dépaysement",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 160,
+      "lantern_souls": 85,
       "map_coords": [0.74, 0.56],
       "map_pos": [355, 151],
       "theme_color": "#facc15",
@@ -333,10 +406,16 @@
       "biome_hint": "Marchés flottants éclairés, stupas dorés, passerelles en bois et brume de mousson",
       "boss_id": "bangkok_yaksha_guardian",
       "lantern_distortion": 0.39,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "bkk_canal", "shape": "rect", "sprite": "floating_canal", "x": 960, "y": 460, "w": 460, "h": 84, "blocks_projectiles": false, "color": "#5eead4" },
+        { "id": "bkk_stupa_1", "shape": "circle", "sprite": "golden_stupa", "x": 260, "y": 270, "r": 42, "blocks_projectiles": true, "color": "#facc15" },
+        { "id": "bkk_stall_1", "shape": "rect", "sprite": "market_stall", "x": 200, "y": 860, "w": 220, "h": 76, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stupa_2", "shape": "circle", "sprite": "golden_stupa", "x": 1220, "y": 870, "r": 38, "blocks_projectiles": true, "color": "#facc15" }
+      ]
     },
     {
       "id": "varanasi",
+      "layout_style": "canals_bridges",
       "name": "Varanasi — Ghats de Cendres",
       "short_name": "Varanasi",
       "country": "Inde",
@@ -344,8 +423,10 @@
       "act": 2,
       "act_name": "Le dépaysement",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 180,
+      "lantern_souls": 95,
       "map_coords": [0.69, 0.50],
       "map_pos": [331, 135],
       "theme_color": "#f97316",
@@ -353,10 +434,16 @@
       "biome_hint": "Escaliers de pierre au bord du fleuve, offrandes flottantes et braises rituelles",
       "boss_id": "varanasi_ghat_ascetic",
       "lantern_distortion": 0.44,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "var_river", "shape": "rect", "sprite": "ghat_river", "x": 1180, "y": 120, "w": 180, "h": 920, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "var_shrine", "shape": "rect", "sprite": "stone_shrine", "x": 180, "y": 210, "w": 160, "h": 110, "blocks_projectiles": true, "color": "#f97316" },
+        { "id": "var_brazier_1", "shape": "circle", "sprite": "brazier", "x": 850, "y": 330, "r": 26, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_2", "shape": "circle", "sprite": "brazier", "x": 850, "y": 870, "r": 26, "blocks_projectiles": true, "color": "#fde047" }
+      ]
     },
     {
       "id": "mexico_city",
+      "layout_style": "ruins_courtyard",
       "name": "Mexico — Place des Bougies",
       "short_name": "Mexico",
       "country": "Mexique",
@@ -364,8 +451,10 @@
       "act": 3,
       "act_name": "Les terres de légende",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 220,
+      "lantern_souls": 110,
       "map_coords": [0.22, 0.53],
       "map_pos": [106, 143],
       "theme_color": "#f59e0b",
@@ -373,10 +462,16 @@
       "biome_hint": "Autels fleuris de souci, arches coloniales, pétales luminescents et places animées",
       "boss_id": "mexico_obsidian_catrina",
       "lantern_distortion": 0.52,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "mex_altar", "shape": "rect", "sprite": "candle_altar", "x": 960, "y": 210, "w": 220, "h": 110, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "mex_arch", "shape": "rect", "sprite": "colonial_arch", "x": 160, "y": 840, "w": 260, "h": 76, "blocks_projectiles": true, "color": "#ec4899" },
+        { "id": "mex_fountain", "shape": "circle", "sprite": "fountain", "x": 1060, "y": 760, "r": 58, "blocks_projectiles": false, "color": "#fef3c7" },
+        { "id": "mex_candle", "shape": "circle", "sprite": "candle_altar", "x": 260, "y": 290, "r": 28, "blocks_projectiles": true, "color": "#fbbf24" }
+      ]
     },
     {
       "id": "rio",
+      "layout_style": "park_alleys",
       "name": "Rio de Janeiro — Sommet de Brume",
       "short_name": "Rio",
       "country": "Brésil",
@@ -384,8 +479,10 @@
       "act": 3,
       "act_name": "Les terres de légende",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 250,
+      "lantern_souls": 120,
       "map_coords": [0.33, 0.74],
       "map_pos": [158, 200],
       "theme_color": "#22c55e",
@@ -393,10 +490,16 @@
       "biome_hint": "Terrasses côtières en mosaïque, forêt tropicale dense et crêtes rocheuses baignées de nuages",
       "boss_id": "rio_samba_phantom",
       "lantern_distortion": 0.57,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "rio_cliff", "shape": "ellipse", "sprite": "cliff_rock", "x": 1240, "y": 320, "rx": 115, "ry": 88, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "rio_bay", "shape": "ellipse", "sprite": "tidal_pool", "x": 1090, "y": 870, "rx": 150, "ry": 74, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "rio_palm_1", "shape": "circle", "sprite": "palm_tree", "x": 240, "y": 300, "r": 30, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "rio_palm_2", "shape": "circle", "sprite": "palm_tree", "x": 260, "y": 900, "r": 30, "blocks_projectiles": true, "color": "#22c55e" }
+      ]
     },
     {
       "id": "cusco",
+      "layout_style": "ruins_courtyard",
       "name": "Cusco — Citadelle des Nuages",
       "short_name": "Cusco",
       "country": "Pérou",
@@ -404,8 +507,10 @@
       "act": 3,
       "act_name": "Les terres de légende",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 280,
+      "lantern_souls": 130,
       "map_coords": [0.27, 0.69],
       "map_pos": [130, 186],
       "theme_color": "#eab308",
@@ -413,30 +518,45 @@
       "biome_hint": "Murs cyclopéens andins, terrasses d'altitude, autels solaires et vent glacé des crêtes",
       "boss_id": "cusco_condor_sovereign",
       "lantern_distortion": 0.62,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "cus_wall_1", "shape": "rect", "sprite": "inca_wall", "x": 140, "y": 190, "w": 300, "h": 72, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_wall_2", "shape": "rect", "sprite": "inca_wall", "x": 1120, "y": 870, "w": 300, "h": 72, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_altar", "shape": "circle", "sprite": "sun_altar", "x": 1060, "y": 420, "r": 46, "blocks_projectiles": true, "color": "#eab308" },
+        { "id": "cus_boulder", "shape": "circle", "sprite": "boulder", "x": 270, "y": 860, "r": 34, "blocks_projectiles": true, "color": "#a8a29e" }
+      ]
     },
     {
       "id": "cairo",
-      "name": "Le Caire — Dunes des Obélisques",
+      "layout_style": "ruins_courtyard",
+      "name": "Le Caire — Pyramides de Gizeh",
       "short_name": "Le Caire",
       "country": "Égypte",
       "region": "Afrique du Nord",
       "act": 3,
       "act_name": "Les terres de légende",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 310,
+      "lantern_souls": 140,
       "map_coords": [0.57, 0.51],
       "map_pos": [274, 138],
       "theme_color": "#fbbf24",
       "palette": ["#78350f", "#d97706", "#fbbf24", "#1d4ed8"],
-      "biome_hint": "Colonnes de grès doré, dalles fissurées, canaux du Nil et obélisques sous les étoiles",
+      "biome_hint": "Pyramides de Gizeh, colonnes de grès doré, canaux du Nil et obélisques sous les étoiles",
       "boss_id": "cairo_anubis_judge",
       "lantern_distortion": 0.67,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "cai_great_pyramid", "shape": "rect", "sprite": "great_pyramid", "x": 1120, "y": 150, "w": 220, "h": 200, "blocks_projectiles": true, "color": "#fbbf24" },
+        { "id": "cai_pyramid_nw", "shape": "rect", "sprite": "pyramid", "x": 150, "y": 170, "w": 160, "h": 150, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "cai_pyramid_sw", "shape": "rect", "sprite": "pyramid", "x": 170, "y": 830, "w": 150, "h": 140, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "cai_nile", "shape": "rect", "sprite": "nile_canal", "x": 780, "y": 890, "w": 640, "h": 76, "blocks_projectiles": false, "color": "#1d4ed8" },
+        { "id": "cai_obelisk", "shape": "circle", "sprite": "obelisk", "x": 920, "y": 310, "r": 28, "blocks_projectiles": true, "color": "#fde68a" }
+      ]
     },
     {
       "id": "marrakech",
+      "layout_style": "ruins_courtyard",
       "name": "Marrakech — Souk d'Ocre",
       "short_name": "Marrakech",
       "country": "Maroc",
@@ -444,8 +564,10 @@
       "act": 3,
       "act_name": "Les terres de légende",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 340,
+      "lantern_souls": 150,
       "map_coords": [0.46, 0.49],
       "map_pos": [221, 132],
       "theme_color": "#ef4444",
@@ -453,10 +575,16 @@
       "biome_hint": "Riads en terre cuite, cours à bassins géométriques, tapis suspendus et ruelles couvertes",
       "boss_id": "marrakech_djinni_smith",
       "lantern_distortion": 0.72,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "mar_riad_1", "shape": "rect", "sprite": "riad_wall", "x": 150, "y": 190, "w": 240, "h": 92, "blocks_projectiles": true, "color": "#ea580c" },
+        { "id": "mar_riad_2", "shape": "rect", "sprite": "riad_wall", "x": 1190, "y": 820, "w": 240, "h": 92, "blocks_projectiles": true, "color": "#ea580c" },
+        { "id": "mar_basin", "shape": "rect", "sprite": "courtyard_basin", "x": 960, "y": 380, "w": 180, "h": 110, "blocks_projectiles": false, "color": "#0f766e" },
+        { "id": "mar_palm", "shape": "circle", "sprite": "palm_tree", "x": 270, "y": 880, "r": 30, "blocks_projectiles": true, "color": "#fbbf24" }
+      ]
     },
     {
       "id": "cape_town",
+      "layout_style": "mirror_hall",
       "name": "Le Cap — Falaises des Deux Océans",
       "short_name": "Le Cap",
       "country": "Afrique du Sud",
@@ -464,8 +592,10 @@
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 400,
+      "lantern_souls": 170,
       "map_coords": [0.54, 0.80],
       "map_pos": [259, 216],
       "theme_color": "#2dd4bf",
@@ -473,10 +603,16 @@
       "biome_hint": "Promontoires balayés par les vagues, phares de pierre, végétation rase et écume rougeoyante",
       "boss_id": "capetown_tempest_keeper",
       "lantern_distortion": 0.78,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "cpt_lighthouse", "shape": "circle", "sprite": "lighthouse", "x": 1280, "y": 280, "r": 42, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "cpt_cliff", "shape": "rect", "sprite": "sea_cliff", "x": 140, "y": 170, "w": 260, "h": 110, "blocks_projectiles": true, "color": "#475569" },
+        { "id": "cpt_pool", "shape": "ellipse", "sprite": "tidal_pool", "x": 1020, "y": 840, "rx": 140, "ry": 82, "blocks_projectiles": false, "color": "#2dd4bf" },
+        { "id": "cpt_rock", "shape": "circle", "sprite": "boulder", "x": 280, "y": 890, "r": 32, "blocks_projectiles": true, "color": "#94a3b8" }
+      ]
     },
     {
       "id": "sydney",
+      "layout_style": "canals_bridges",
       "name": "Sydney — Baie des Voiles",
       "short_name": "Sydney",
       "country": "Australie",
@@ -484,8 +620,10 @@
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 440,
+      "lantern_souls": 185,
       "map_coords": [0.87, 0.80],
       "map_pos": [418, 216],
       "theme_color": "#38bdf8",
@@ -493,10 +631,16 @@
       "biome_hint": "Esplanades portuaires blanches, arches maritimes et falaises de grès teintées par l'éclipse",
       "boss_id": "sydney_harbor_leviathan",
       "lantern_distortion": 0.82,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "syd_water", "shape": "ellipse", "sprite": "harbor_water", "x": 1120, "y": 540, "rx": 160, "ry": 98, "blocks_projectiles": false, "color": "#0284c7" },
+        { "id": "syd_sail_1", "shape": "rect", "sprite": "opera_sail", "x": 180, "y": 210, "w": 220, "h": 92, "blocks_projectiles": true, "color": "#f8fafc" },
+        { "id": "syd_pier_1", "shape": "circle", "sprite": "pier_post", "x": 280, "y": 880, "r": 26, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "syd_pier_2", "shape": "circle", "sprite": "pier_post", "x": 1340, "y": 900, "r": 26, "blocks_projectiles": true, "color": "#fb7185" }
+      ]
     },
     {
       "id": "reykjavik",
+      "layout_style": "mirror_hall",
       "name": "Reykjavik — Fjord des Aurores",
       "short_name": "Reykjavik",
       "country": "Islande",
@@ -504,8 +648,10 @@
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 480,
+      "lantern_souls": 200,
       "map_coords": [0.43, 0.23],
       "map_pos": [206, 62],
       "theme_color": "#67e8f9",
@@ -513,10 +659,16 @@
       "biome_hint": "Basalte noir volcanique, sources fumantes, givre bleuté et aurores fracturées",
       "boss_id": "reykjavik_aurora_wraith",
       "lantern_distortion": 0.86,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "rek_basalt_1", "shape": "rect", "sprite": "basalt_pillar", "x": 190, "y": 210, "w": 110, "h": 110, "blocks_projectiles": true, "color": "#334155" },
+        { "id": "rek_ice", "shape": "rect", "sprite": "ice_spire", "x": 1220, "y": 780, "w": 130, "h": 120, "blocks_projectiles": true, "color": "#67e8f9" },
+        { "id": "rek_spring", "shape": "ellipse", "sprite": "hot_spring", "x": 1030, "y": 330, "rx": 125, "ry": 74, "blocks_projectiles": false, "color": "#a855f7" },
+        { "id": "rek_basalt_2", "shape": "circle", "sprite": "basalt_pillar", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#f1f5f9" }
+      ]
     },
     {
       "id": "athens",
+      "layout_style": "ruins_courtyard",
       "name": "Athènes — Acropole Fendue",
       "short_name": "Athènes",
       "country": "Grèce",
@@ -524,8 +676,10 @@
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 520,
+      "lantern_souls": 220,
       "map_coords": [0.57, 0.43],
       "map_pos": [274, 116],
       "theme_color": "#e2e8f0",
@@ -533,10 +687,16 @@
       "biome_hint": "Colonnes doriques brisées, marbre fissuré par des lueurs pourpres et oliviers cendrés",
       "boss_id": "athens_marble_oracle",
       "lantern_distortion": 0.90,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "ath_col_1", "shape": "circle", "sprite": "marble_column", "x": 240, "y": 260, "r": 30, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_2", "shape": "circle", "sprite": "marble_column", "x": 1240, "y": 260, "r": 30, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_wall", "shape": "rect", "sprite": "broken_wall", "x": 960, "y": 840, "w": 320, "h": 68, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_olive", "shape": "circle", "sprite": "olive_tree", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#64748b" }
+      ]
     },
     {
       "id": "istanbul",
+      "layout_style": "canals_bridges",
       "name": "Istanbul — Détroit des Coupoles",
       "short_name": "Istanbul",
       "country": "Turquie",
@@ -544,8 +704,10 @@
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
+      "unlock_cost": 560,
+      "lantern_souls": 240,
       "map_coords": [0.60, 0.40],
       "map_pos": [288, 108],
       "theme_color": "#c084fc",
@@ -553,29 +715,84 @@
       "biome_hint": "Citernes souterraines, grandes coupoles crépusculaires et pont reliant deux rives d'ombre",
       "boss_id": "istanbul_bosphorus_archon",
       "lantern_distortion": 0.94,
-      "coming_soon_note": "Bientôt disponible (V2)"
+      "obstacles": [
+        { "id": "ist_bosphorus", "shape": "rect", "sprite": "bosphorus_channel", "x": 1000, "y": 140, "w": 140, "h": 920, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "ist_dome", "shape": "circle", "sprite": "dome_cistern", "x": 250, "y": 290, "r": 46, "blocks_projectiles": true, "color": "#c084fc" },
+        { "id": "ist_minaret", "shape": "circle", "sprite": "minaret_base", "x": 270, "y": 870, "r": 30, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ist_wall", "shape": "rect", "sprite": "dome_cistern", "x": 1240, "y": 540, "w": 180, "h": 110, "blocks_projectiles": true, "color": "#ef4444" }
+      ]
     },
     {
-      "id": "sanctuary_underworld",
-      "name": "Le Sanctuaire / Les Enfers",
-      "short_name": "Sanctuaire",
+      "id": "mirror_ossuary",
+      "layout_style": "boss_room",
+      "boss_room": true,
+      "arena_size": [960, 720],
+      "spawn_pos": [220, 360],
+      "name": "L'Ossuaire des Miroirs",
+      "short_name": "Ossuaire",
       "country": "Hors du monde",
       "region": "Au-delà",
       "act": 5,
-      "act_name": "Le Twist",
+      "act_name": "L'Écho des Âmes",
       "unlocked": false,
-      "playable": false,
+      "playable": true,
       "unlocked_by_default": false,
       "hidden": true,
       "off_map": true,
+      "unlock_condition": "unlock_all_cities",
+      "unlock_cost": 0,
+      "lantern_souls": 500,
       "map_coords": [0.5, 0.5],
       "map_pos": [240, 135],
-      "theme_color": "#ff3b5c",
-      "palette": ["#09050a", "#7f1d1d", "#ff3b5c", "#fde047"],
-      "biome_hint": "Antichambre démasquée, dalles d'obsidienne fissurées de lave et trône de la fausse Mort",
-      "boss_id": "master_devil",
+      "theme_color": "#e2e8f0",
+      "palette": ["#07070c", "#1e1b2e", "#e2e8f0", "#ff3b5c"],
+      "biome_hint": "Une ville faite de verre noir et de lanternes où chaque reflet te montre ce que tu as tué à Lyon, Tokyo, NYC…",
+      "boss_id": "master_mirror_devil",
       "lantern_distortion": 1.0,
-      "coming_soon_note": "Niveau final caché (hors-carte)"
+      "coming_soon_note": "Se débloque quand toutes les villes sont débloquées",
+      "obstacles": [
+        { "id": "mirror_nw", "shape": "rect", "sprite": "mirror_pillar", "x": 160, "y": 140, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "mirror_ne", "shape": "rect", "sprite": "mirror_pillar", "x": 716, "y": 140, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "mirror_sw", "shape": "rect", "sprite": "mirror_pillar", "x": 160, "y": 496, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "mirror_se", "shape": "rect", "sprite": "mirror_pillar", "x": 716, "y": 496, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" }
+      ],
+      "enemies": {
+        "mirror_elite": {
+          "name": "Reflet d'Élite",
+          "hp": 180,
+          "speed": 62,
+          "damage": 16,
+          "radius": 13,
+          "xp": 45,
+          "color": "#e2e8f0"
+        }
+      },
+      "boss": {
+        "id": "master_mirror_devil",
+        "name": "Le Maître des Reflets",
+        "multi_phase": true,
+        "hp": 1850,
+        "speed": 80,
+        "damage": 24,
+        "radius": 22,
+        "xp": 300,
+        "color": "#ff3b5c",
+        "dash_cooldown": 8.5,
+        "dash_duration": 0.45,
+        "dash_speed": 215,
+        "volley_cooldown": 2.6,
+        "volley_count": 10,
+        "projectile_speed": 150,
+        "projectile_damage": 15,
+        "pillar_cooldown": 4.6,
+        "pillar_delay": 2.0,
+        "pillar_radius": 42,
+        "pillar_damage": 24,
+        "spin_cooldown": 7.5,
+        "spin_duration": 3.0,
+        "summon_cooldown": 9.5,
+        "summon_count": 2
+      }
     }
   ]
 }

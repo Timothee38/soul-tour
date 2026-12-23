@@ -14,6 +14,8 @@
     <span id="lobby-count" class="badge">1/4</span>
     <span id="role-badge" class="badge badge-gold">Hôte</span>
     <button id="btn-copy-lan" class="btn-mini" title="Copier l'URL pour tes amis en LAN">Copier lien LAN</button>
+    <button id="btn-dev-unlock" class="btn-mini hidden" style="border-color:#facc15;color:#fde047;">[DEV] Tout débloquer</button>
+    <button id="btn-dev-god" class="btn-mini hidden" style="border-color:#fb7185;color:#fda4af;">[DEV] Mode Dieu : OFF</button>
     <input id="player-name-input" class="name-input" type="text" maxlength="16" placeholder="Ton pseudo" />
   </div>
 
@@ -45,6 +47,7 @@
     <div class="map-footer">
       <button id="btn-map-back" class="btn btn-secondary btn-sm">◀ Antichambre</button>
       <div class="map-info" id="map-info">Clique sur Lyon (ou Entrée) pour lancer la récolte d'âmes.</div>
+      <button id="btn-buy-world" class="btn btn-gold btn-sm hidden">Débloquer</button>
       <button id="btn-map-settings" class="btn btn-secondary btn-sm">Paramètres</button>
     </div>
   </div>
@@ -118,6 +121,19 @@
         <button id="btn-end-map" class="btn btn-secondary">Carte du monde</button>
       </div>
       <div id="end-guest-note" class="guest-note hidden">L'hôte choisit la suite…</div>
+    </div>
+  </div>
+
+  <!-- Escape / Pause confirmation modal -->
+  <div id="ui-pause" class="overlay hidden">
+    <div class="end-panel pause-panel">
+      <h2>PAUSE</h2>
+      <div class="end-stats">Veux-tu vraiment quitter la partie en cours ?</div>
+      <div class="end-actions">
+        <button id="btn-pause-resume" class="btn btn-primary">Reprendre</button>
+        <button id="btn-pause-quit" class="btn btn-secondary">Quitter vers la carte</button>
+      </div>
+      <div id="pause-guest-note" class="guest-note hidden">En multijoueur, seul l'hôte peut fermer la partie pour l'équipe.</div>
     </div>
   </div>
 

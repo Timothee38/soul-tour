@@ -71,9 +71,13 @@ Optionnels — tant qu'ils sont absents, un cadre ornemental doré/fer forgé mi
 
 Optionnels — si présents, ils remplacent le fond dessiné par défaut.
 
+* **Zone jouable (`playable_area`)** : `1600×1200` monde (`20×15` cases de `80 px`).
+* **Bande décorative extérieure (`border_tiles: 3`)** : **3 cases (`240 px`) tout autour**, soit une surface totale visible de **`2080×1680`** monde. La caméra déborde sur cette bande quand le joueur approche des bords, mais il reste bloqué dans `playable_area`.
+* Tu peux aussi placer des sprites purement décoratifs (sans collision) dans `"decorations"` de `data/worlds.json` (coordonnées pouvant être négatives, ex. `x: -160, y: -80, w: 80, h: 80, sprite: "tree"`).
+
 | Fichier | Rôle | Taille conseillée |
 | :--- | :--- | :--- |
-| `lyon_arena.png` | Carte complète de Lyon (`1600×1200` monde, soit ratio `4:3`) | `3200×2400` |
+| `lyon_arena.png` *(ou `<world_id>_arena.png`)* | Carte complète incluant les 3 cases décoratives autour (`2080×1680` monde) | `4160×3360` (ou `2080×1680`) |
 | `hub_bg.png` | Antichambre de la Mort (`HUB`) | `1920×1080` ou `3840×2160` |
 | `world_map_bg.png` | Fond de la Carte du Monde (`WORLD_MAP`) | `1920×1080` ou `3840×2160` |
 

@@ -46,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="0.0.0.0", help="Interface réseau (défaut: 0.0.0.0 pour LAN)")
     parser.add_argument("--port", type=int, default=8000, help="Port HTTP/WebSocket (défaut: 8000)")
     parser.add_argument("--no-browser", action="store_true", help="Ne pas ouvrir automatiquement le navigateur")
+    parser.add_argument("--dev", action="store_true", help="Active les contrôles dev (bouton Tout débloquer)")
+    parser.add_argument("--dev-unlock-all", action="store_true", help="Débloque toutes les villes + Ossuaire (sans écraser save_state.json)")
+    parser.add_argument("--dev-god", action="store_true", help="Active le mode dev avec Mode Dieu (5000 PV, dégâts x8, dash 1s)")
     parser.add_argument("--smoke-test", action="store_true", help="Exécute un test serveur/WS éphémère et quitte")
     args = parser.parse_args(argv)
 
@@ -56,7 +59,13 @@ def main(argv: list[str] | None = None) -> int:
     local_url = f"http://localhost:{args.port}"
     lan_url = f"http://{lan_ip}:{args.port}"
 
-    server = SoulTourServer(persist_save=True)
+    persist = not args.dev_unlock_all
+    server = SoulTourServer(
+        persist_save=persist,
+        dev_mode=args.dev or args.dev_unlock_all or args.dev_god,
+        dev_unlock_all=args.dev_unlock_all,
+        dev_god_mode=args.dev_god,
+    )
     server.lan_url = lan_url
     app = server.build_app()
 
@@ -64,6 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     print("  Soul Tour — Serveur Web Multijoueur LAN (1 à 4 joueurs)")
     print(f"  Hôte (ce PC) : {local_url}")
     print(f"  Lien LAN     : {lan_url}")
+    if args.dev_unlock_all:
+        print("  MODE DEV     : Tout débloqué + 99 999 âmes (sauvegarde non écrasée)")
+    elif args.dev or args.dev_god:
+        print("  MODE DEV     : Boutons [DEV] actifs (Tout débloquer / Mode Dieu)")
+    if args.dev_god:
+        print("  MODE DIEU    : ACTIF (5000 PV, dégâts x8, dash 1s)")
     print("  Ctrl+C pour arrêter le serveur.")
     print("=" * 60)
 
