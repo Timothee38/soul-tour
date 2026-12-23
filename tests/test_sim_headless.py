@@ -582,7 +582,7 @@ def test_player_dash_moves_fast_grants_iframes_and_4s_cooldown() -> None:
     sim.step_fixed(InputState(move_x=1.0, move_y=0.0, dash=True), FIXED_DT)
     assert sim.player.dash_timer > 0.0
     assert sim.player.invuln_timer > 0.0
-    assert 3.9 <= sim.player.dash_cooldown <= 4.0
+    assert sim.player.dash_cooldown_max - 0.1 <= sim.player.dash_cooldown <= sim.player.dash_cooldown_max
 
     # Advance during dash duration (~0.22s)
     for _ in range(15):
@@ -596,8 +596,8 @@ def test_player_dash_moves_fast_grants_iframes_and_4s_cooldown() -> None:
     assert sim.player.dash_timer == 0.0
     assert sim.player.dash_cooldown < prev_cd
 
-    # After 4.0s total, dash is ready again
-    for _ in range(int(4.0 / FIXED_DT) + 2):
+    # After full cooldown total, dash is ready again
+    for _ in range(int(sim.player.dash_cooldown_max / FIXED_DT) + 2):
         sim.step_fixed(InputState(), FIXED_DT)
     assert sim.player.dash_cooldown == 0.0
 
@@ -666,10 +666,69 @@ def test_world_tier_scaling_and_dev_god_mode() -> None:
     assert sim_lyon.player.dash_cooldown_max == 1.0
 
     sim_lyon.set_god_mode(False)
-    assert sim_lyon.player.max_hp == 100.0
+    assert sim_lyon.player.max_hp == sim_lyon.player.base_max_hp
     assert sim_lyon.player.hp <= sim_lyon.player.max_hp
-    assert sim_lyon.player.damage_mult == 1.0
-    assert sim_lyon.player.dash_cooldown_max == 4.0
+    assert sim_lyon.player.damage_mult == sim_lyon.player.base_damage_mult
+    assert sim_lyon.player.dash_cooldown_max == 3.4
+
+
+def test_three_classes_stats_starters_and_exclusive_weapon_pools() -> None:
+    from soul_tour.sim import load_classes_data
+    from soul_tour.sim.leveling import roll_upgrade_cards
+    from soul_tour.sim.save_state import SaveState
+
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    classes_data = load_classes_data()
+    assert set(classes_data["classes"].keys()) == {"archer", "brawler", "mage"}
+
+    sims = {
+        cid: WorldSim(
+            "lyon",
+            worlds_data,
+            weapons_data,
+            upgrades_data,
+            seed=42,
+            classes_data=classes_data,
+            player_class=cid,
+        )
+        for cid in ("archer", "brawler", "mage")
+    }
+
+    # Distinct base stats & starter weapons
+    assert sims["brawler"].player.max_hp > sims["archer"].player.max_hp > sims["mage"].player.max_hp
+    assert sims["archer"].player.base_speed > sims["mage"].player.base_speed > sims["brawler"].player.base_speed
+    assert set(sims["archer"].player.weapons.keys()) == {"soul_bow"}
+    assert set(sims["brawler"].player.weapons.keys()) == {"spectral_scythe"}
+    assert set(sims["mage"].player.weapons.keys()) == {"ofuda"}
+
+    # Upgrade rolls NEVER offer a weapon outside the class pool
+    for cid, sim in sims.items():
+        allowed = set(classes_data["classes"][cid]["weapons"])
+        assert allowed == set(sim.player.allowed_weapons)
+        for seed in range(25):
+            import random
+
+            cards = roll_upgrade_cards(
+                sim.player.weapons,
+                sim.player.passives,
+                weapons_data,
+                upgrades_data,
+                rng=random.Random(seed),
+                count=3,
+                allowed_weapons=sim.player.allowed_weapons,
+            )
+            for c in cards:
+                if c.kind in ("new_weapon", "weapon_upgrade"):
+                    assert c.item_id in allowed, f"{cid} rolled foreign weapon {c.item_id}"
+
+    # SaveState selected_class defaults to None and round-trips cleanly
+    save = SaveState()
+    assert save.selected_class is None
+    save.selected_class = "mage"
+    restored = SaveState.from_dict(save.to_dict())
+    assert restored.selected_class == "mage"
+    # Invalid class falls back to None safely
+    assert SaveState.from_dict({"selected_class": "paladin"}).selected_class is None
 
 
 

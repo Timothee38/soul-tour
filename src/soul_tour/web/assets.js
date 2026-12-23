@@ -164,4 +164,13 @@ export class AssetBank {
       makePlaceholder(itemId, 64, 64, accent, "rect")
     );
   }
+
+  spriteSrcWithFallback(name, w = 96, h = 112, accent = "#7dd3fc") {
+    const ph = makePlaceholder(name, w, h, accent, "rect");
+    return {
+      primaryUrl: this._withVersion(`/assets/sprites/${name}_0.png`),
+      singleUrl: this._withVersion(`/assets/sprites/${name}.png`),
+      fallbackDataUrl: ph.toDataURL(),
+    };
+  }
 }

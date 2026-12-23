@@ -11,6 +11,7 @@ SAVE_SCHEMA_VERSION = 1
 DEFAULT_SAVE_PATH = Path("save_state.json")
 
 VALID_DIFFICULTIES = ("easy", "medium", "hard")
+VALID_CLASSES = ("archer", "brawler", "mage")
 
 DEFAULT_KEYBINDS: dict[str, str] = {
     "up": "z",
@@ -115,6 +116,7 @@ class SaveState:
     completed_worlds: list[str] = field(default_factory=list)
     corpses: dict[str, CorpseRecord] = field(default_factory=dict)
     permanent_passives: dict[str, int] = field(default_factory=dict)
+    selected_class: str | None = None
     total_runs: int = 0
     total_kills: int = 0
     settings: UserSettings = field(default_factory=UserSettings)
@@ -128,6 +130,7 @@ class SaveState:
             "completed_worlds": list(dict.fromkeys(self.completed_worlds)),
             "corpses": {world_id: rec.to_dict() for world_id, rec in self.corpses.items()},
             "permanent_passives": {str(k): int(v) for k, v in self.permanent_passives.items() if int(v) > 0},
+            "selected_class": self.selected_class if self.selected_class in VALID_CLASSES else None,
             "total_runs": int(self.total_runs),
             "total_kills": int(self.total_kills),
             "settings": self.settings.to_dict(),
@@ -155,6 +158,8 @@ class SaveState:
                     continue
                 if ilv > 0:
                     permanent_passives[str(pid)] = ilv
+        raw_class = raw.get("selected_class")
+        selected_class = str(raw_class).lower() if isinstance(raw_class, str) and str(raw_class).lower() in VALID_CLASSES else None
         settings_raw = raw.get("settings")
         settings = UserSettings.from_dict(settings_raw) if isinstance(settings_raw, dict) else UserSettings()
         return cls(
@@ -163,6 +168,7 @@ class SaveState:
             completed_worlds=list(dict.fromkeys(completed)),
             corpses=corpses,
             permanent_passives=permanent_passives,
+            selected_class=selected_class,
             total_runs=max(0, int(raw.get("total_runs", 0))),
             total_kills=max(0, int(raw.get("total_kills", 0))),
             settings=settings,

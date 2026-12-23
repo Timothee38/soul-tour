@@ -12,10 +12,11 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data
+from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data, load_classes_data
 from soul_tour.sim.save_state import (
     DEFAULT_KEYBINDS,
     DEFAULT_SAVE_PATH,
+    VALID_CLASSES,
     VALID_DIFFICULTIES,
     SaveState,
     load_save,
@@ -45,6 +46,7 @@ class ClientSession:
         self.player_id = player_id
         self.name = name
         self.ws = ws
+        self.class_id: str | None = None
         self.inp = InputState()
 
 
@@ -62,6 +64,7 @@ class SoulTourServer:
         dev_god_mode: bool = False,
     ) -> None:
         self.worlds_data, self.weapons_data, self.upgrades_data = load_all_game_data(data_dir or DATA_DIR)
+        self.classes_data = load_classes_data(data_dir or DATA_DIR)
         self.assets_dir = assets_dir or ASSETS_DIR
         self.save_path = Path(save_path)
         self.persist_save = persist_save
@@ -112,6 +115,7 @@ class SoulTourServer:
             "dev_mode": self.dev_mode,
             "dev_god_mode": self.dev_god_mode,
             "permanent_passives": dict(self.save.permanent_passives),
+            "selected_class": self.save.selected_class,
             "total_runs": self.save.total_runs,
             "total_kills": self.save.total_kills,
             "settings": self.save.settings.to_dict(),
@@ -122,6 +126,7 @@ class SoulTourServer:
             {
                 "id": c.player_id,
                 "name": c.name,
+                "class_id": c.class_id,
                 "is_host": c.player_id == self.host_id,
             }
             for c in self.clients.values()
@@ -130,6 +135,8 @@ class SoulTourServer:
     def _start_run(self, world_id: str = "lyon") -> None:
         corpse = self.save.corpses.get(world_id)
         self.active_world_id = world_id
+        ordered = sorted(self.clients.values(), key=lambda c: (0 if c.player_id == self.host_id else 1, c.player_id))
+        host_class = (ordered[0].class_id if ordered else None) or self.save.selected_class or "archer"
         self.sim = WorldSim(
             world_id=world_id,
             worlds_data=self.worlds_data,
@@ -139,9 +146,10 @@ class SoulTourServer:
             difficulty=self.save.settings.difficulty,
             initial_passives=self.save.permanent_passives,
             dev_god_mode=self.dev_god_mode,
+            classes_data=self.classes_data,
+            player_class=host_class,
         )
         # Attach connected co-op clients to the new simulation
-        ordered = sorted(self.clients.values(), key=lambda c: (0 if c.player_id == self.host_id else 1, c.player_id))
         if ordered:
             host_client = ordered[0]
             # Map first client to default p1
@@ -154,7 +162,7 @@ class SoulTourServer:
             else:
                 self.sim.player.name = host_client.name
             for extra in ordered[1:]:
-                self.sim.add_player(extra.player_id, extra.name)
+                self.sim.add_player(extra.player_id, extra.name, class_id=extra.class_id or "archer")
 
         self.run_outcome_saved = False
         self.paused = False
@@ -196,6 +204,7 @@ class SoulTourServer:
             "type": "state",
             "screen": self.state,
             "you_id": client.player_id,
+            "you_class": client.class_id,
             "is_host": client.player_id == self.host_id,
             "lan_url": self.lan_url,
             "max_players": MAX_PLAYERS,
@@ -262,6 +271,7 @@ class SoulTourServer:
                     {
                         "id": p.player_id,
                         "name": p.name,
+                        "class_id": p.class_id,
                         "color": p.color,
                         "x": round(p.x, 1),
                         "y": round(p.y, 1),
@@ -456,6 +466,16 @@ class SoulTourServer:
             await self.broadcast()
             return
 
+        if mtype == "select_class":
+            cid = str(msg.get("class_id", "")).lower()
+            if cid in VALID_CLASSES:
+                client.class_id = cid
+                if is_host:
+                    self.save.selected_class = cid
+                    self._save_if_enabled()
+                await self.broadcast(["card_select"])
+            return
+
         if mtype == "dash":
             client.inp.dash = True
             return
@@ -544,6 +564,7 @@ class SoulTourServer:
                 "worlds": self.worlds_data,
                 "weapons": self.weapons_data,
                 "upgrades": self.upgrades_data,
+                "classes": self.classes_data,
                 "save": self._save_summary(),
                 "lan_url": self.lan_url,
                 "max_players": MAX_PLAYERS,
@@ -564,9 +585,10 @@ class SoulTourServer:
         self.clients[pid] = client
         if self.host_id is None:
             self.host_id = pid
+            client.class_id = self.save.selected_class
         if self.sim is not None and self.state == "RUN" and pid not in self.sim.players:
             try:
-                self.sim.add_player(pid, client.name)
+                self.sim.add_player(pid, client.name, class_id=client.class_id or "archer")
             except ValueError:
                 pass
 

@@ -48,9 +48,9 @@ def recompute_player_stats(player: _PlayerLike, upgrades_data: dict[str, Any]) -
     passives_cfg = upgrades_data.get("passives", {})
     prev_max_hp = player.max_hp
 
-    cooldown_mult = 1.0
-    area_mult = 1.0
-    damage_mult = 1.0
+    cooldown_mult = float(getattr(player, "base_cooldown_mult", 1.0))
+    area_mult = float(getattr(player, "base_area_mult", 1.0))
+    damage_mult = float(getattr(player, "base_damage_mult", 1.0))
     speed_mult = 1.0
     magnet_bonus = 0.0
     max_hp_bonus = 0.0
@@ -109,15 +109,19 @@ def _build_candidates(
     passives_owned: dict[str, int],
     weapons_data: dict[str, Any],
     upgrades_data: dict[str, Any],
+    allowed_weapons: set[str] | list[str] | None = None,
 ) -> dict[str, list[UpgradeCard]]:
     weapons_cfg = weapons_data.get("weapons", {})
     passives_cfg = upgrades_data.get("passives", {})
+    allowed_set = set(allowed_weapons) if allowed_weapons is not None else None
 
     weapon_upgrades: list[UpgradeCard] = []
     new_weapons: list[UpgradeCard] = []
     passives: list[UpgradeCard] = []
 
     for wid, cfg in weapons_cfg.items():
+        if allowed_set is not None and wid not in allowed_set:
+            continue
         max_level = int(cfg.get("max_level", len(cfg.get("levels", [])) or 5))
         current = int(weapons_owned.get(wid, 0))
         color = str(cfg.get("color", "#7dd3fc"))
@@ -216,11 +220,18 @@ def roll_upgrade_cards(
     upgrades_data: dict[str, Any],
     rng: random.Random | None = None,
     count: int = 3,
+    allowed_weapons: set[str] | list[str] | None = None,
 ) -> list[UpgradeCard]:
     """Roll `count` distinct upgrade cards using weighted categories."""
     chooser = rng or random.Random()
     weights_cfg = upgrades_data.get("category_weights", {})
-    pools = _build_candidates(weapons_owned, passives_owned, weapons_data, upgrades_data)
+    pools = _build_candidates(
+        weapons_owned,
+        passives_owned,
+        weapons_data,
+        upgrades_data,
+        allowed_weapons=allowed_weapons,
+    )
 
     chosen: list[UpgradeCard] = []
     seen: set[tuple[str, str]] = set()

@@ -29,3 +29,12 @@ def load_all_game_data(data_dir: Path | None = None) -> tuple[dict[str, Any], di
         load_json_data("weapons.json", base),
         load_json_data("upgrades.json", base),
     )
+
+
+def load_classes_data(data_dir: Path | None = None) -> dict[str, Any]:
+    """Load classes.json if present, returning an empty dict otherwise."""
+    base = data_dir or DATA_DIR
+    target = base / "classes.json"
+    if not target.exists():
+        return {}
+    return load_json_data("classes.json", base)

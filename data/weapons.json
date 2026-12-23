@@ -7,6 +7,7 @@
       "short_desc": "Flèches rapides tirées vers le curseur.",
       "type": "bow_arrow",
       "starter": true,
+      "classes": ["archer"],
       "color": "#7dd3fc",
       "max_level": 5,
       "levels": [
@@ -23,6 +24,7 @@
       "short_desc": "Balayage en arc devant le Passeur.",
       "type": "arc_slash",
       "starter": false,
+      "classes": ["brawler"],
       "color": "#7dd3fc",
       "max_level": 5,
       "levels": [
@@ -39,6 +41,7 @@
       "short_desc": "Talismans rapides à tête chercheuse.",
       "type": "homing_projectile",
       "starter": false,
+      "classes": ["mage"],
       "color": "#fde68a",
       "max_level": 5,
       "levels": [
@@ -55,6 +58,7 @@
       "short_desc": "Traits perforants à fort recul.",
       "type": "piercing_bolt",
       "starter": false,
+      "classes": ["archer"],
       "color": "#c4b5fd",
       "max_level": 5,
       "levels": [
@@ -71,6 +75,7 @@
       "short_desc": "Onde spirituelle autour du Passeur.",
       "type": "radial_pulse",
       "starter": false,
+      "classes": ["mage"],
       "color": "#86efac",
       "max_level": 5,
       "levels": [
@@ -87,6 +92,7 @@
       "short_desc": "Orbe lourd explosif de zone.",
       "type": "explosive_orb",
       "starter": false,
+      "classes": ["brawler"],
       "color": "#fb923c",
       "max_level": 5,
       "levels": [
@@ -95,6 +101,108 @@
         { "damage": 52, "cooldown": 1.75, "speed": 165, "radius": 9, "explosion_radius": 60, "lifetime": 2.3, "knockback": 120 },
         { "damage": 64, "cooldown": 1.55, "speed": 175, "radius": 9, "explosion_radius": 68, "lifetime": 2.4, "knockback": 135 },
         { "damage": 80, "cooldown": 1.35, "speed": 190, "radius": 10, "explosion_radius": 78, "lifetime": 2.5, "knockback": 150 }
+      ]
+    },
+    "arrow_volley": {
+      "id": "arrow_volley",
+      "name": "Pluie de Flèches",
+      "short_desc": "Large éventail de flèches perforantes.",
+      "type": "bow_arrow",
+      "starter": false,
+      "classes": ["archer"],
+      "color": "#7dd3fc",
+      "max_level": 5,
+      "levels": [
+        { "damage": 14, "cooldown": 1.25, "count": 3, "speed": 325, "radius": 4, "pierce": 1, "lifetime": 1.15, "knockback": 35 },
+        { "damage": 17, "cooldown": 1.15, "count": 4, "speed": 340, "radius": 5, "pierce": 1, "lifetime": 1.20, "knockback": 40 },
+        { "damage": 20, "cooldown": 1.05, "count": 5, "speed": 355, "radius": 5, "pierce": 2, "lifetime": 1.25, "knockback": 45 },
+        { "damage": 24, "cooldown": 0.96, "count": 6, "speed": 370, "radius": 5, "pierce": 2, "lifetime": 1.30, "knockback": 50 },
+        { "damage": 29, "cooldown": 0.86, "count": 7, "speed": 385, "radius": 6, "pierce": 3, "lifetime": 1.35, "knockback": 58 }
+      ]
+    },
+    "spirit_hawk": {
+      "id": "spirit_hawk",
+      "name": "Faucon Spectral",
+      "short_desc": "Esprits rapides à tête chercheuse.",
+      "type": "homing_projectile",
+      "starter": false,
+      "classes": ["archer"],
+      "color": "#38bdf8",
+      "max_level": 5,
+      "levels": [
+        { "damage": 18, "cooldown": 1.20, "count": 1, "speed": 265, "radius": 5, "lifetime": 1.9, "knockback": 32 },
+        { "damage": 22, "cooldown": 1.08, "count": 2, "speed": 280, "radius": 5, "lifetime": 2.0, "knockback": 36 },
+        { "damage": 27, "cooldown": 0.98, "count": 2, "speed": 295, "radius": 6, "lifetime": 2.1, "knockback": 42 },
+        { "damage": 33, "cooldown": 0.88, "count": 3, "speed": 310, "radius": 6, "lifetime": 2.2, "knockback": 48 },
+        { "damage": 40, "cooldown": 0.78, "count": 4, "speed": 325, "radius": 7, "lifetime": 2.3, "knockback": 54 }
+      ]
+    },
+    "iron_gauntlets": {
+      "id": "iron_gauntlets",
+      "name": "Gantelets de Fer",
+      "short_desc": "Coups rapides de mêlée à énorme recul.",
+      "type": "arc_slash",
+      "starter": false,
+      "classes": ["brawler"],
+      "color": "#f97316",
+      "max_level": 5,
+      "levels": [
+        { "damage": 26, "cooldown": 0.62, "range": 44, "arc_deg": 95, "slashes": 1, "knockback": 135 },
+        { "damage": 32, "cooldown": 0.56, "range": 48, "arc_deg": 105, "slashes": 1, "knockback": 150 },
+        { "damage": 39, "cooldown": 0.50, "range": 52, "arc_deg": 115, "slashes": 2, "knockback": 165 },
+        { "damage": 47, "cooldown": 0.45, "range": 56, "arc_deg": 125, "slashes": 2, "knockback": 180 },
+        { "damage": 58, "cooldown": 0.40, "range": 62, "arc_deg": 140, "slashes": 2, "knockback": 200 }
+      ]
+    },
+    "ground_slam": {
+      "id": "ground_slam",
+      "name": "Onde Sismique",
+      "short_desc": "Frappe au sol projetant les ennemis.",
+      "type": "radial_pulse",
+      "starter": false,
+      "classes": ["brawler"],
+      "color": "#fb923c",
+      "max_level": 5,
+      "levels": [
+        { "damage": 24, "cooldown": 2.05, "radius": 68, "knockback": 120 },
+        { "damage": 32, "cooldown": 1.85, "radius": 78, "knockback": 135 },
+        { "damage": 40, "cooldown": 1.68, "radius": 88, "knockback": 150 },
+        { "damage": 50, "cooldown": 1.52, "radius": 98, "knockback": 165 },
+        { "damage": 62, "cooldown": 1.35, "radius": 112, "knockback": 185 }
+      ]
+    },
+    "arcane_nova": {
+      "id": "arcane_nova",
+      "name": "Nova Arcanique",
+      "short_desc": "Orbe arcanique à vaste explosion.",
+      "type": "explosive_orb",
+      "starter": false,
+      "classes": ["mage"],
+      "color": "#c084fc",
+      "max_level": 5,
+      "levels": [
+        { "damage": 32, "cooldown": 2.00, "speed": 165, "radius": 8, "explosion_radius": 62, "lifetime": 2.1, "knockback": 75 },
+        { "damage": 42, "cooldown": 1.82, "speed": 175, "radius": 9, "explosion_radius": 72, "lifetime": 2.2, "knockback": 85 },
+        { "damage": 54, "cooldown": 1.65, "speed": 185, "radius": 9, "explosion_radius": 82, "lifetime": 2.3, "knockback": 95 },
+        { "damage": 68, "cooldown": 1.48, "speed": 195, "radius": 10, "explosion_radius": 94, "lifetime": 2.4, "knockback": 108 },
+        { "damage": 84, "cooldown": 1.30, "speed": 210, "radius": 11, "explosion_radius": 108, "lifetime": 2.5, "knockback": 120 }
+      ]
+    },
+    "soul_lance": {
+      "id": "soul_lance",
+      "name": "Lance d'Âme",
+      "short_desc": "Éclair perforant ultra-rapide.",
+      "type": "piercing_bolt",
+      "starter": false,
+      "classes": ["mage"],
+      "color": "#e879f9",
+      "max_level": 5,
+      "levels": [
+        { "damage": 28, "cooldown": 1.30, "count": 1, "speed": 380, "radius": 5, "pierce": 5, "lifetime": 1.0, "knockback": 60 },
+        { "damage": 35, "cooldown": 1.18, "count": 1, "speed": 400, "radius": 5, "pierce": 6, "lifetime": 1.05, "knockback": 70 },
+        { "damage": 42, "cooldown": 1.06, "count": 2, "speed": 420, "radius": 6, "pierce": 6, "lifetime": 1.1, "knockback": 80 },
+        { "damage": 52, "cooldown": 0.94, "count": 2, "speed": 440, "radius": 6, "pierce": 8, "lifetime": 1.15, "knockback": 90 },
+        { "damage": 64, "cooldown": 0.82, "count": 3, "speed": 460, "radius": 7, "pierce": 10, "lifetime": 1.2, "knockback": 100 }
       ]
     }
   }

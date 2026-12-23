@@ -32,6 +32,7 @@
       </div>
       <div class="hub-actions">
         <button id="btn-open-map" class="btn btn-primary">OUVRIR LA CARTE</button>
+        <button id="btn-hub-class" class="btn btn-secondary">CLASSE : ARCHER</button>
         <button id="btn-hub-settings" class="btn btn-secondary">PARAMÈTRES</button>
       </div>
       <div id="hub-guest-wait" class="guest-note hidden">En attente de l'hôte pour choisir la carte…</div>
@@ -134,6 +135,18 @@
         <button id="btn-pause-quit" class="btn btn-secondary">Quitter vers la carte</button>
       </div>
       <div id="pause-guest-note" class="guest-note hidden">En multijoueur, seul l'hôte peut fermer la partie pour l'équipe.</div>
+    </div>
+  </div>
+
+  <!-- Class selection modal (mandatory on first launch, accessible anytime from Hub) -->
+  <div id="ui-class-modal" class="overlay hidden">
+    <div class="class-panel">
+      <h2>CHOISIS TA CLASSE</h2>
+      <div class="class-subtitle">Chaque Passeur possède ses propres stats et un arsenal exclusif.</div>
+      <div id="class-cards" class="class-grid"></div>
+      <div class="class-footer">
+        <button id="btn-class-close" class="btn btn-secondary btn-sm hidden">Fermer</button>
+      </div>
     </div>
   </div>
 

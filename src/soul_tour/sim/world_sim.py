@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from . import FIXED_DT, MAX_DT
+from . import FIXED_DT, MAX_DT, load_classes_data
 from .combat import (
     Projectile,
     ScytheSlash,
@@ -101,6 +101,11 @@ class PlayerState:
     cooldown_mult: float = 1.0
     area_mult: float = 1.0
     damage_mult: float = 1.0
+    base_cooldown_mult: float = 1.0
+    base_area_mult: float = 1.0
+    base_damage_mult: float = 1.0
+    class_id: str = "archer"
+    allowed_weapons: list[str] = field(default_factory=list)
     level: int = 1
     xp: int = 0
     xp_next: int = 24
@@ -252,6 +257,19 @@ def _compute_world_tier(worlds_data: dict[str, Any], world_id: str) -> int:
     return 0
 
 
+def _resolve_class_config(classes_data: dict[str, Any], class_id: str | None) -> dict[str, Any]:
+    classes_map = classes_data.get("classes") or {}
+    if not classes_map:
+        return {}
+    default_id = str(classes_data.get("default_class", "archer"))
+    key = str(class_id or default_id).lower()
+    if key in classes_map:
+        return dict(classes_map[key])
+    if default_id in classes_map:
+        return dict(classes_map[default_id])
+    return dict(next(iter(classes_map.values())))
+
+
 class WorldSim:
     """Pure simulation state for a single level run (no pygame dependency)."""
 
@@ -266,11 +284,14 @@ class WorldSim:
         difficulty: str = "medium",
         initial_passives: dict[str, int] | None = None,
         dev_god_mode: bool = False,
+        classes_data: dict[str, Any] | None = None,
+        player_class: str = "archer",
     ) -> None:
         self.world_id = world_id
         self.worlds_data = worlds_data
         self.weapons_data = weapons_data
         self.upgrades_data = upgrades_data
+        self.classes_data: dict[str, Any] = classes_data if classes_data is not None else load_classes_data()
         self.world_cfg = find_world_config(worlds_data, world_id)
         self.rng = random.Random(seed)
         diff_key = str(difficulty).lower()
@@ -336,13 +357,11 @@ class WorldSim:
             color=PLAYER_COLORS[0],
             xp_next=xp_for_next_level(1),
             god_mode=self.dev_god_mode,
-            dash_cooldown_max=1.0 if self.dev_god_mode else 4.0,
             weapons={self._starter_weapon: 1},
             passives=dict(self._initial_passives),
             weapon_cooldowns={self._starter_weapon: 0.15},
         )
-        recompute_player_stats(self.player, upgrades_data)
-        self.player.hp = self.player.max_hp
+        self._configure_player_for_class(self.player, player_class)
         self.players: dict[str, PlayerState] = {"p1": self.player}
         self._color_cursor = 1
 
@@ -404,7 +423,33 @@ class WorldSim:
         """Queue a lightweight event name for optional audio/UI consumers."""
         self.events.append(event_name)
 
-    def add_player(self, player_id: str, name: str | None = None) -> PlayerState:
+    def _configure_player_for_class(self, player: PlayerState, class_id: str | None) -> None:
+        cfg = _resolve_class_config(self.classes_data, class_id)
+        if cfg:
+            player.class_id = str(cfg.get("id", class_id or "archer"))
+            player.base_max_hp = float(cfg.get("base_max_hp", 100.0))
+            player.base_speed = float(cfg.get("base_speed", 106.0))
+            player.base_cooldown_mult = float(cfg.get("base_cooldown_mult", 1.0))
+            player.base_area_mult = float(cfg.get("base_area_mult", 1.0))
+            player.base_damage_mult = float(cfg.get("base_damage_mult", 1.0))
+            base_dash_cd = float(cfg.get("dash_cooldown_max", 4.0))
+            starter = str(cfg.get("starter_weapon", self._starter_weapon))
+            weapons_pool = [str(w) for w in (cfg.get("weapons") or [])]
+            if starter not in weapons_pool and starter:
+                weapons_pool.insert(0, starter)
+            player.allowed_weapons = weapons_pool
+        else:
+            player.class_id = str(class_id or "archer")
+            base_dash_cd = 4.0
+            starter = self._starter_weapon
+            player.allowed_weapons = []
+        player.dash_cooldown_max = 1.0 if self.dev_god_mode else base_dash_cd
+        player.weapons = {starter: 1}
+        player.weapon_cooldowns = {starter: 0.15}
+        recompute_player_stats(player, self.upgrades_data)
+        player.hp = player.max_hp
+
+    def add_player(self, player_id: str, name: str | None = None, class_id: str | None = None) -> PlayerState:
         """Add a co-op player (up to MAX_PLAYERS) near an existing living player."""
         if player_id in self.players:
             return self.players[player_id]
@@ -429,13 +474,11 @@ class WorldSim:
             xp=self.player.xp,
             xp_next=self.player.xp_next,
             god_mode=self.dev_god_mode,
-            dash_cooldown_max=1.0 if self.dev_god_mode else 4.0,
             weapons={self._starter_weapon: 1},
             passives=dict(self._initial_passives),
             weapon_cooldowns={self._starter_weapon: 0.15},
         )
-        recompute_player_stats(p, self.upgrades_data)
-        p.hp = p.max_hp
+        self._configure_player_for_class(p, class_id)
         self.players[player_id] = p
         if p.level > 1:
             p.pending_level_ups = p.level - 1
@@ -447,7 +490,9 @@ class WorldSim:
         self.dev_god_mode = bool(enabled)
         for p in self.players.values():
             p.god_mode = self.dev_god_mode
-            p.dash_cooldown_max = 1.0 if self.dev_god_mode else 4.0
+            cfg = _resolve_class_config(self.classes_data, p.class_id)
+            class_dash_cd = float(cfg.get("dash_cooldown_max", 4.0)) if cfg else 4.0
+            p.dash_cooldown_max = 1.0 if self.dev_god_mode else class_dash_cd
             if self.dev_god_mode:
                 p.dash_cooldown = min(p.dash_cooldown, 1.0)
             recompute_player_stats(p, self.upgrades_data)
@@ -921,6 +966,7 @@ class WorldSim:
             self.upgrades_data,
             rng=self.rng,
             count=3,
+            allowed_weapons=target.allowed_weapons or None,
         )
         if target is self.player:
             self.pending_cards = list(target.pending_cards)

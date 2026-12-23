@@ -50,8 +50,10 @@ class SoulTourClient {
     this.hoverWorld = null;
     this.selectedLockedWorld = null;
     this.pauseModalOpen = false;
+    this.classModalOpen = false;
     this.listeningAction = null;
     this.lastRenderedCardsKey = "";
+    this.lastRenderedClassKey = "";
 
     this.camX = 0;
     this.camY = 0;
@@ -194,6 +196,92 @@ class SoulTourClient {
     this._updateCardsOverlay();
     this._updateEndOverlay();
     this._updateRespawnBanner();
+    this._updateClassUi();
+  }
+
+  _updateClassUi() {
+    const classesMap = this.boot?.classes?.classes || {};
+    const youClass = this.state?.you_class || null;
+    const hubBtn = document.getElementById("btn-hub-class");
+    if (hubBtn) {
+      const activeCfg = classesMap[youClass] || classesMap.archer;
+      if (activeCfg) {
+        hubBtn.textContent = `CLASSE : ${activeCfg.name.toUpperCase()}`;
+        hubBtn.style.borderColor = activeCfg.color || "#5a7294";
+        hubBtn.style.color = activeCfg.color || "#e2e8f0";
+      }
+    }
+
+    const modal = document.getElementById("ui-class-modal");
+    const closeBtn = document.getElementById("btn-class-close");
+    if (!modal) return;
+    const mustPick = Boolean(this.state && !youClass);
+    const shouldShow = mustPick || (this.classModalOpen && this.localScreen === "HUB");
+    modal.classList.toggle("hidden", !shouldShow);
+    if (closeBtn) closeBtn.classList.toggle("hidden", mustPick);
+    if (!shouldShow) {
+      this.lastRenderedClassKey = "";
+      return;
+    }
+
+    const key = JSON.stringify({ youClass, ids: Object.keys(classesMap) });
+    if (key === this.lastRenderedClassKey) return;
+    this.lastRenderedClassKey = key;
+
+    const grid = document.getElementById("class-cards");
+    if (!grid) return;
+    const weaponsMap = this.boot?.weapons?.weapons || {};
+    grid.innerHTML = "";
+    for (const [cid, cfg] of Object.entries(classesMap)) {
+      const card = document.createElement("div");
+      card.className = "class-card" + (youClass === cid ? " selected" : "");
+      card.style.borderColor = cfg.color || "#5a7294";
+      const spriteName = cfg.sprite || `player_${cid}`;
+      const { primaryUrl, singleUrl, fallbackDataUrl } = this.assets.spriteSrcWithFallback(spriteName, 96, 112, cfg.color || "#7dd3fc");
+      const starterName = weaponsMap[cfg.starter_weapon]?.name || cfg.starter_weapon;
+      const unlockNames = (cfg.weapons || [])
+        .filter((wid) => wid !== cfg.starter_weapon)
+        .map((wid) => weaponsMap[wid]?.name || wid);
+      card.innerHTML = `
+        <div class="class-sprite-box" style="border-color:${cfg.color || "#5a7294"}66">
+          <img class="class-sprite" src="${primaryUrl}" alt="${cfg.name}" />
+        </div>
+        <div class="class-card-name" style="color:${cfg.color}">${cfg.name}</div>
+        <div class="class-card-title" style="color:${cfg.color}">${cfg.title || ""}</div>
+        <div class="class-card-desc">${cfg.description || ""}</div>
+        <div class="class-stats">
+          <span class="class-stat-pill">${Math.round(cfg.base_max_hp)} PV</span>
+          <span class="class-stat-pill">VIT ${Math.round(cfg.base_speed)}</span>
+          <span class="class-stat-pill">ZONE ×${Number(cfg.base_area_mult || 1).toFixed(2)}</span>
+          <span class="class-stat-pill">DASH ${Number(cfg.dash_cooldown_max || 4).toFixed(1)}s</span>
+        </div>
+        <div class="class-weapons">
+          <div><strong style="color:${cfg.color}">Départ :</strong> ${starterName}</div>
+          <div><strong>Déblocables :</strong> ${unlockNames.join(", ")}</div>
+        </div>
+      `;
+      const imgEl = card.querySelector(".class-sprite");
+      if (imgEl) {
+        let stage = 0;
+        imgEl.onerror = () => {
+          stage++;
+          if (stage === 1) {
+            imgEl.src = singleUrl;
+          } else {
+            imgEl.onerror = null;
+            imgEl.src = fallbackDataUrl;
+          }
+        };
+      }
+      card.addEventListener("click", (e) => {
+        e.currentTarget.blur?.();
+        this.classModalOpen = false;
+        this.lastRenderedClassKey = "";
+        this._send({ type: "select_class", class_id: cid });
+        modal.classList.add("hidden");
+      });
+      grid.appendChild(card);
+    }
   }
 
   _updateOverlays() {
@@ -382,6 +470,13 @@ class SoulTourClient {
       if (this.transition.blocking) return;
 
       if (this.localScreen === "HUB") {
+        if (this.classModalOpen || (this.state && !this.state.you_class)) {
+          if (e.code === "Escape" && this.state?.you_class) {
+            this.classModalOpen = false;
+            this._updateClassUi();
+          }
+          return;
+        }
         if (e.code === "Space") {
           const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
           if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
@@ -455,6 +550,14 @@ class SoulTourClient {
       if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
     };
     document.getElementById("btn-open-map").onclick = () => this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+    document.getElementById("btn-hub-class").onclick = () => {
+      this.classModalOpen = true;
+      this._updateClassUi();
+    };
+    document.getElementById("btn-class-close").onclick = () => {
+      this.classModalOpen = false;
+      this._updateClassUi();
+    };
     document.getElementById("btn-hub-settings").onclick = () => {
       this._settingsReturn = "HUB";
       if (this.state?.is_host) this._send({ type: "action", action: "set_screen", screen: "SETTINGS" });
@@ -648,6 +751,30 @@ class SoulTourClient {
     ctx.font = "600 18px 'Segoe UI', sans-serif";
     ctx.fillStyle = "#c4b5fd";
     ctx.fillText("Antichambre de la Mort", w / 2, Math.max(108, h * 0.14));
+
+    // Preview of the currently selected class sprite in the Hub
+    const classesMap = this.boot?.classes?.classes || {};
+    const youClass = this.state?.you_class || "archer";
+    const classCfg = classesMap[youClass] || classesMap.archer;
+    const spriteName = classCfg?.sprite || `player_${youClass}`;
+    const accent = classCfg?.color || "#7dd3fc";
+    const frameIdx = Math.floor(this.timeS * 4) % 2;
+    const previewSpr = this.assets.sprite(spriteName, 96, 112, accent, frameIdx);
+    const pw = 108, ph = 126;
+    const px = Math.max(48, w * 0.14);
+    const py = h * 0.56 - ph + 14;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 12, 24, 0.55)";
+    ctx.beginPath(); ctx.ellipse(px + pw / 2, py + ph - 4, pw * 0.44, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(previewSpr, px, py, pw, ph);
+    if (classCfg?.name) {
+      ctx.font = "700 14px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = accent;
+      ctx.fillText(classCfg.name.toUpperCase(), px + pw / 2, py - 10);
+    }
+    ctx.restore();
   }
 
   _drawWorldMap(ctx, w, h) {
@@ -1079,7 +1206,8 @@ class SoulTourClient {
     // Players
     for (const p of run.players) {
       const frameIdx = Math.floor((p.walk_time || 0) * 8) % 2;
-      const pSpr = this.assets.sprite("player", 96, 112, "#7dd3fc", frameIdx);
+      const spriteName = `player_${p.class_id || "archer"}`;
+      const pSpr = this.assets.sprite(spriteName, 96, 112, p.color || "#7dd3fc", frameIdx);
       const [px, py] = toS(p.x, p.y);
       const pw = 20 * zoom, ph = 24 * zoom;
       ctx.save();

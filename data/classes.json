@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "default_class": "archer",
+  "classes": {
+    "archer": {
+      "id": "archer",
+      "name": "Archer",
+      "title": "Chasseur d'Âmes",
+      "color": "#38bdf8",
+      "sprite": "player_archer",
+      "description": "Agile et précis : enchaîne flèches rapides, salves et traits perforants.",
+      "base_max_hp": 90.0,
+      "base_speed": 120.0,
+      "base_cooldown_mult": 0.95,
+      "base_area_mult": 1.0,
+      "base_damage_mult": 1.05,
+      "dash_cooldown_max": 3.4,
+      "starter_weapon": "soul_bow",
+      "weapons": ["soul_bow", "arrow_volley", "exorcism_chains", "spirit_hawk"]
+    },
+    "brawler": {
+      "id": "brawler",
+      "name": "Cogneur",
+      "title": "Briseur de Lanternes",
+      "color": "#fb923c",
+      "sprite": "player_brawler",
+      "description": "Robuste et brutal : encaisse les coups et pulvérise la mêlée à fort recul.",
+      "base_max_hp": 145.0,
+      "base_speed": 98.0,
+      "base_cooldown_mult": 1.0,
+      "base_area_mult": 1.12,
+      "base_damage_mult": 1.15,
+      "dash_cooldown_max": 4.2,
+      "starter_weapon": "spectral_scythe",
+      "weapons": ["spectral_scythe", "iron_gauntlets", "ground_slam", "chastise_cannon"]
+    },
+    "mage": {
+      "id": "mage",
+      "name": "Mage",
+      "title": "Tisseur d'Arcanes",
+      "color": "#c084fc",
+      "sprite": "player_mage",
+      "description": "Fragile mais dévastateur : sorts à tête chercheuse, zones géantes et cadence rapide.",
+      "base_max_hp": 85.0,
+      "base_speed": 106.0,
+      "base_cooldown_mult": 0.85,
+      "base_area_mult": 1.22,
+      "base_damage_mult": 1.05,
+      "dash_cooldown_max": 3.8,
+      "starter_weapon": "ofuda",
+      "weapons": ["ofuda", "censer", "arcane_nova", "soul_lance"]
+    }
+  }
+}
