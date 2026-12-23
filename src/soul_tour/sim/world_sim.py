@@ -231,6 +231,12 @@ class ObstacleEntity:
     ry: float = 0.0
     blocks_projectiles: bool = False
     color: str = "#94a3b8"
+    vis_x: float = 0.0
+    vis_y: float = 0.0
+    vis_w: float = 0.0
+    vis_h: float = 0.0
+    vis_rx: float = 0.0
+    vis_ry: float = 0.0
 
 
 def find_world_config(worlds_data: dict[str, Any], world_id: str) -> dict[str, Any]:
@@ -297,6 +303,7 @@ class WorldSim:
         dev_god_mode: bool = False,
         classes_data: dict[str, Any] | None = None,
         player_class: str = "archer",
+        obstacle_bounds: dict[str, dict[str, float]] | None = None,
     ) -> None:
         self.world_id = world_id
         self.worlds_data = worlds_data
@@ -342,8 +349,16 @@ class WorldSim:
                     ry=float(raw_obs.get("ry", 0.0)),
                     blocks_projectiles=bool(raw_obs.get("blocks_projectiles", False)),
                     color=str(raw_obs.get("color", "#94a3b8")),
+                    vis_x=float(raw_obs.get("x", 0.0)),
+                    vis_y=float(raw_obs.get("y", 0.0)),
+                    vis_w=float(raw_obs.get("w", 0.0)),
+                    vis_h=float(raw_obs.get("h", 0.0)),
+                    vis_rx=float(raw_obs.get("rx", 0.0)),
+                    vis_ry=float(raw_obs.get("ry", 0.0)),
                 )
             )
+        if obstacle_bounds:
+            self._fit_obstacles_to_alpha_bounds(obstacle_bounds)
 
         spawn_pos = self.world_cfg.get("spawn_pos", [self.arena_w * 0.35, self.arena_h * 0.5])
         sx, sy = float(spawn_pos[0]), float(spawn_pos[1])
@@ -429,6 +444,97 @@ class WorldSim:
             self.spawn_boss(at_pos=(self.arena_w * 0.72, self.arena_h * 0.5))
 
         self.victory_souls_reward: int = int(self.world_cfg.get("lantern_souls", 40))
+
+    def _fit_obstacles_to_alpha_bounds(self, obstacle_bounds: dict[str, dict[str, float]]) -> None:
+        """Tighten collision hitboxes to measured opaque PNG bounds and split tiled building bars."""
+        fitted: list[ObstacleEntity] = []
+        for obs in self.obstacles:
+            b = obstacle_bounds.get(obs.sprite)
+            if not b:
+                fitted.append(obs)
+                continue
+            aspect = max(0.25, float(b.get("aspect", 1.0)))
+            ox = max(0.0, min(0.45, float(b.get("ox", 0.0))))
+            oy = max(0.0, min(0.45, float(b.get("oy", 0.0))))
+            ow = max(0.25, min(1.0, float(b.get("ow", 1.0))))
+            oh = max(0.25, min(1.0, float(b.get("oh", 1.0))))
+            fx = max(0.0, min(0.45, float(b.get("fx", 0.0))))
+            fw = max(0.30, min(1.0, float(b.get("fw", ow))))
+
+            if obs.shape == "rect" and obs.blocks_projectiles:
+                if obs.vis_w > 260.0:
+                    cols = max(2, int(round(obs.vis_w / max(190.0, obs.vis_h * aspect))))
+                    tile_w = obs.vis_w / cols
+                    for i in range(cols):
+                        vx = obs.vis_x + i * tile_w
+                        vy = obs.vis_y
+                        vh = obs.vis_h
+                        new_w = max(tile_w * 0.40, tile_w * fw)
+                        new_x = vx + tile_w * fx
+                        new_h = max(vh * 0.55, vh * min(1.0, oh))
+                        fitted.append(
+                            ObstacleEntity(
+                                id=f"{obs.id}_{i}",
+                                shape="rect",
+                                sprite=obs.sprite,
+                                x=new_x,
+                                y=vy + (vh - new_h),
+                                w=new_w,
+                                h=new_h,
+                                blocks_projectiles=True,
+                                color=obs.color,
+                                vis_x=vx,
+                                vis_y=vy,
+                                vis_w=tile_w,
+                                vis_h=vh,
+                            )
+                        )
+                    continue
+                if obs.vis_h > 250.0:
+                    rows = max(2, int(round(obs.vis_h / max(175.0, obs.vis_w / aspect))))
+                    tile_h = obs.vis_h / rows
+                    for i in range(rows):
+                        vx = obs.vis_x
+                        vy = obs.vis_y + i * tile_h
+                        vw = obs.vis_w
+                        new_w = max(vw * 0.40, vw * fw)
+                        new_x = vx + vw * fx
+                        new_h = max(tile_h * 0.55, tile_h * min(1.0, oh))
+                        fitted.append(
+                            ObstacleEntity(
+                                id=f"{obs.id}_{i}",
+                                shape="rect",
+                                sprite=obs.sprite,
+                                x=new_x,
+                                y=vy + (tile_h - new_h),
+                                w=new_w,
+                                h=new_h,
+                                blocks_projectiles=True,
+                                color=obs.color,
+                                vis_x=vx,
+                                vis_y=vy,
+                                vis_w=vw,
+                                vis_h=tile_h,
+                            )
+                        )
+                    continue
+                # Single-building footprint: trim transparent left/right margins and anchor at base
+                new_w = max(obs.vis_w * 0.40, obs.vis_w * fw)
+                new_x = obs.vis_x + obs.vis_w * fx
+                new_h = max(obs.vis_h * 0.55, obs.vis_h * min(1.0, oh))
+                obs.x = new_x
+                obs.w = new_w
+                obs.h = new_h
+                obs.y = obs.vis_y + (obs.vis_h - new_h)
+            elif obs.shape == "ellipse":
+                obs.rx = max(24.0, obs.vis_rx * ow)
+                obs.ry = max(20.0, obs.vis_ry * oh)
+                obs.x = obs.vis_x + (ox + ow * 0.5 - 0.5) * 2.0 * obs.vis_rx
+                obs.y = obs.vis_y + (oy + oh * 0.5 - 0.5) * 2.0 * obs.vis_ry
+            elif obs.shape == "circle":
+                obs.r = max(12.0, obs.r * max(0.45, min(1.0, fw * 1.15)))
+            fitted.append(obs)
+        self.obstacles = fitted
 
     def emit_event(self, event_name: str) -> None:
         """Queue a lightweight event name for optional audio/UI consumers."""
@@ -1012,6 +1118,7 @@ class WorldSim:
                         max_radius=62.0,
                         duration=0.45,
                         color=p.color,
+                        owner_id=p.player_id,
                     )
                 )
 
@@ -1554,7 +1661,7 @@ class WorldSim:
                 p.dash_cooldown = p.dash_cooldown_max
                 p.invuln_timer = max(p.invuln_timer, 0.28)
                 self.effects.append(
-                    VisualEffect(kind="dash", x=p.x, y=p.y, max_radius=22.0, duration=0.22, color=p.color)
+                    VisualEffect(kind="dash", x=p.x, y=p.y, max_radius=22.0, duration=0.22, color=p.color, owner_id=p.player_id)
                 )
                 self.emit_event("dash")
 
@@ -1675,7 +1782,7 @@ class WorldSim:
             self._damage_player,
             is_blocked=self.point_blocked_by_obstacle,
         )
-        update_effects(dt, self.effects)
+        update_effects(dt, self.effects, self.players)
 
         # Advance enemies, telegraphed hazards & souls
         self._update_enemies(dt)

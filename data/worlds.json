@@ -11,11 +11,17 @@
     ]
   },
   "world_defaults": {
-    "arena_size": [1600, 1200],
+    "arena_size": [
+      1600,
+      1200
+    ],
     "tile_size": 80,
     "border_tiles": 3,
     "decorations": [],
-    "spawn_pos": [520, 620],
+    "spawn_pos": [
+      520,
+      620
+    ],
     "boss_levels": {
       "easy": 10,
       "medium": 20,
@@ -23,13 +29,79 @@
     },
     "lantern_souls": 40,
     "obstacles": [
-      { "id": "def_bldg_nw", "shape": "rect", "sprite": "building", "x": 160, "y": 190, "w": 220, "h": 92, "blocks_projectiles": true, "color": "#64748b" },
-      { "id": "def_bldg_ne", "shape": "rect", "sprite": "building", "x": 1220, "y": 210, "w": 200, "h": 92, "blocks_projectiles": true, "color": "#64748b" },
-      { "id": "def_river_se", "shape": "rect", "sprite": "river", "x": 1060, "y": 870, "w": 330, "h": 72, "blocks_projectiles": false, "color": "#38bdf8" },
-      { "id": "def_tree_1", "shape": "circle", "sprite": "tree", "x": 260, "y": 420, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
-      { "id": "def_tree_2", "shape": "circle", "sprite": "tree", "x": 290, "y": 860, "r": 30, "blocks_projectiles": true, "color": "#4ade80" },
-      { "id": "def_tree_3", "shape": "circle", "sprite": "tree", "x": 760, "y": 260, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
-      { "id": "def_tree_4", "shape": "circle", "sprite": "tree", "x": 790, "y": 930, "r": 28, "blocks_projectiles": true, "color": "#4ade80" }
+      {
+        "id": "def_bldg_nw",
+        "shape": "rect",
+        "sprite": "building",
+        "x": 160,
+        "y": 190,
+        "w": 220,
+        "h": 92,
+        "blocks_projectiles": true,
+        "color": "#64748b"
+      },
+      {
+        "id": "def_bldg_ne",
+        "shape": "rect",
+        "sprite": "building",
+        "x": 1220,
+        "y": 210,
+        "w": 200,
+        "h": 92,
+        "blocks_projectiles": true,
+        "color": "#64748b"
+      },
+      {
+        "id": "def_river_se",
+        "shape": "rect",
+        "sprite": "river",
+        "x": 1060,
+        "y": 870,
+        "w": 330,
+        "h": 72,
+        "blocks_projectiles": false,
+        "color": "#38bdf8"
+      },
+      {
+        "id": "def_tree_1",
+        "shape": "circle",
+        "sprite": "tree",
+        "x": 260,
+        "y": 420,
+        "r": 28,
+        "blocks_projectiles": true,
+        "color": "#4ade80"
+      },
+      {
+        "id": "def_tree_2",
+        "shape": "circle",
+        "sprite": "tree",
+        "x": 290,
+        "y": 860,
+        "r": 30,
+        "blocks_projectiles": true,
+        "color": "#4ade80"
+      },
+      {
+        "id": "def_tree_3",
+        "shape": "circle",
+        "sprite": "tree",
+        "x": 760,
+        "y": 260,
+        "r": 26,
+        "blocks_projectiles": true,
+        "color": "#4ade80"
+      },
+      {
+        "id": "def_tree_4",
+        "shape": "circle",
+        "sprite": "tree",
+        "x": 790,
+        "y": 930,
+        "r": 28,
+        "blocks_projectiles": true,
+        "color": "#4ade80"
+      }
     ],
     "ambush_wave": {
       "count": 7,
@@ -45,7 +117,11 @@
       "ambush_min": 3,
       "ambush_max": 4,
       "ambush_radius": 75,
-      "ambush_enemy_types": ["wisp", "shade_runner", "bell_stalker"]
+      "ambush_enemy_types": [
+        "wisp",
+        "shade_runner",
+        "bell_stalker"
+      ]
     },
     "enemies": {
       "wisp": {
@@ -92,7 +168,10 @@
         "spawn_interval": 1.05,
         "batch_size": 2,
         "max_enemies": 28,
-        "weights": { "wisp": 80, "shade_runner": 20 }
+        "weights": {
+          "wisp": 80,
+          "shade_runner": 20
+        }
       },
       {
         "start_time": 28.0,
@@ -100,7 +179,11 @@
         "spawn_interval": 0.85,
         "batch_size": 3,
         "max_enemies": 48,
-        "weights": { "wisp": 45, "shade_runner": 40, "bell_stalker": 15 }
+        "weights": {
+          "wisp": 45,
+          "shade_runner": 40,
+          "bell_stalker": 15
+        }
       },
       {
         "start_time": 60.0,
@@ -108,7 +191,12 @@
         "spawn_interval": 0.72,
         "batch_size": 4,
         "max_enemies": 68,
-        "weights": { "wisp": 20, "shade_runner": 40, "bell_stalker": 25, "lantern_brute": 15 }
+        "weights": {
+          "wisp": 20,
+          "shade_runner": 40,
+          "bell_stalker": 25,
+          "lantern_brute": 15
+        }
       },
       {
         "start_time": 92.0,
@@ -116,7 +204,11 @@
         "spawn_interval": 0.65,
         "batch_size": 4,
         "max_enemies": 85,
-        "weights": { "shade_runner": 35, "bell_stalker": 35, "lantern_brute": 30 }
+        "weights": {
+          "shade_runner": 35,
+          "bell_stalker": 35,
+          "lantern_brute": 30
+        }
       }
     ],
     "boss": {
@@ -151,24 +243,106 @@
       "playable": true,
       "unlocked_by_default": true,
       "unlock_cost": 0,
-      "map_coords": [0.51, 0.36],
-      "map_pos": [245, 97],
+      "map_coords": [
+        0.491,
+        0.369
+      ],
+      "map_pos": [
+        236,
+        100
+      ],
       "theme_color": "#5ad49a",
-      "palette": ["#224e38", "#5ad49a", "#3a4250", "#fde68a"],
+      "palette": [
+        "#224e38",
+        "#5ad49a",
+        "#3a4250",
+        "#fde68a"
+      ],
       "biome_hint": "Grand parc urbain, allées goudronnées, sentiers en terre et plan d'eau central",
       "boss_id": "lyon_guardian",
       "lantern_distortion": 0.0,
       "unlocks_next": "nyc",
       "lantern_souls": 40,
-      "lake": { "x": 960, "y": 560, "rx": 180, "ry": 120 },
+      "lake": {
+        "x": 960,
+        "y": 560,
+        "rx": 180,
+        "ry": 120
+      },
       "obstacles": [
-        { "id": "bldg_nw", "shape": "rect", "sprite": "building", "x": 150, "y": 180, "w": 220, "h": 95, "blocks_projectiles": true, "color": "#64748b" },
-        { "id": "bldg_ne", "shape": "rect", "sprite": "building", "x": 1240, "y": 210, "w": 190, "h": 90, "blocks_projectiles": true, "color": "#64748b" },
-        { "id": "river_se", "shape": "rect", "sprite": "river", "x": 1080, "y": 880, "w": 320, "h": 72, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "tree_1", "shape": "circle", "sprite": "tree", "x": 260, "y": 420, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
-        { "id": "tree_2", "shape": "circle", "sprite": "tree", "x": 290, "y": 860, "r": 30, "blocks_projectiles": true, "color": "#4ade80" },
-        { "id": "tree_3", "shape": "circle", "sprite": "tree", "x": 760, "y": 260, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
-        { "id": "tree_4", "shape": "circle", "sprite": "tree", "x": 790, "y": 930, "r": 28, "blocks_projectiles": true, "color": "#4ade80" }
+        {
+          "id": "bldg_nw",
+          "shape": "rect",
+          "sprite": "building",
+          "x": 150,
+          "y": 180,
+          "w": 220,
+          "h": 120,
+          "blocks_projectiles": true,
+          "color": "#64748b"
+        },
+        {
+          "id": "bldg_ne",
+          "shape": "rect",
+          "sprite": "greenhouse",
+          "x": 1240,
+          "y": 210,
+          "w": 220,
+          "h": 120,
+          "blocks_projectiles": true,
+          "color": "#5ad49a"
+        },
+        {
+          "id": "lake_center",
+          "shape": "ellipse",
+          "sprite": "lake",
+          "x": 940,
+          "y": 560,
+          "rx": 195,
+          "ry": 195,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "tree_1",
+          "shape": "circle",
+          "sprite": "tree",
+          "x": 260,
+          "y": 420,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        },
+        {
+          "id": "tree_2",
+          "shape": "circle",
+          "sprite": "tree",
+          "x": 290,
+          "y": 860,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        },
+        {
+          "id": "tree_3",
+          "shape": "circle",
+          "sprite": "tree",
+          "x": 760,
+          "y": 260,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        },
+        {
+          "id": "tree_4",
+          "shape": "circle",
+          "sprite": "tree",
+          "x": 790,
+          "y": 930,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        }
       ],
       "boss": {
         "id": "lyon_guardian",
@@ -202,18 +376,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 30,
       "lantern_souls": 45,
-      "map_coords": [0.27, 0.37],
-      "map_pos": [130, 100],
+      "map_coords": [
+        0.295,
+        0.405
+      ],
+      "map_pos": [
+        142,
+        109
+      ],
       "theme_color": "#60a5fa",
-      "palette": ["#1e293b", "#60a5fa", "#fbbf24", "#e2e8f0"],
+      "palette": [
+        "#1e293b",
+        "#60a5fa",
+        "#fbbf24",
+        "#e2e8f0"
+      ],
       "biome_hint": "Gratte-ciels art déco, avenues quadrillées, vapeurs de métro et parc central nocturne",
       "boss_id": "nyc_clockwork_sentinel",
       "lantern_distortion": 0.04,
       "obstacles": [
-        { "id": "nyc_sky_1", "shape": "rect", "sprite": "skyscraper", "x": 160, "y": 170, "w": 220, "h": 110, "blocks_projectiles": true, "color": "#60a5fa" },
-        { "id": "nyc_sky_2", "shape": "rect", "sprite": "skyscraper", "x": 1190, "y": 800, "w": 230, "h": 110, "blocks_projectiles": true, "color": "#60a5fa" },
-        { "id": "nyc_vent_1", "shape": "circle", "sprite": "subway_vent", "x": 860, "y": 290, "r": 32, "blocks_projectiles": false, "color": "#94a3b8" },
-        { "id": "nyc_fountain", "shape": "ellipse", "sprite": "fountain", "x": 1030, "y": 540, "rx": 90, "ry": 64, "blocks_projectiles": false, "color": "#38bdf8" }
+        {
+          "id": "nyc_sky_1",
+          "shape": "rect",
+          "sprite": "skyscraper",
+          "x": 160,
+          "y": 170,
+          "w": 220,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#60a5fa"
+        },
+        {
+          "id": "nyc_sky_2",
+          "shape": "rect",
+          "sprite": "skyscraper",
+          "x": 1190,
+          "y": 800,
+          "w": 230,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#60a5fa"
+        },
+        {
+          "id": "nyc_vent_1",
+          "shape": "circle",
+          "sprite": "subway_vent",
+          "x": 860,
+          "y": 290,
+          "r": 32,
+          "blocks_projectiles": false,
+          "color": "#94a3b8"
+        },
+        {
+          "id": "nyc_fountain",
+          "shape": "ellipse",
+          "sprite": "fountain",
+          "x": 1030,
+          "y": 540,
+          "rx": 90,
+          "ry": 64,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        }
       ]
     },
     {
@@ -230,18 +454,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 45,
       "lantern_souls": 50,
-      "map_coords": [0.47, 0.31],
-      "map_pos": [226, 84],
+      "map_coords": [
+        0.476,
+        0.326
+      ],
+      "map_pos": [
+        228,
+        88
+      ],
       "theme_color": "#93c5fd",
-      "palette": ["#1f2937", "#475569", "#f59e0b", "#cbd5e1"],
+      "palette": [
+        "#1f2937",
+        "#475569",
+        "#f59e0b",
+        "#cbd5e1"
+      ],
       "biome_hint": "Ruelles pavées brumeuses, ponts victoriens, réverbères à gaz et quais fluviaux",
       "boss_id": "london_fog_bellringer",
       "lantern_distortion": 0.08,
       "obstacles": [
-        { "id": "ldn_thames", "shape": "rect", "sprite": "thames_canal", "x": 80, "y": 900, "w": 520, "h": 76, "blocks_projectiles": false, "color": "#475569" },
-        { "id": "ldn_tower", "shape": "rect", "sprite": "clock_tower", "x": 1220, "y": 170, "w": 120, "h": 140, "blocks_projectiles": true, "color": "#f59e0b" },
-        { "id": "ldn_bridge", "shape": "rect", "sprite": "bridge", "x": 920, "y": 780, "w": 260, "h": 74, "blocks_projectiles": true, "color": "#94a3b8" },
-        { "id": "ldn_lamp_1", "shape": "circle", "sprite": "street_lamp", "x": 280, "y": 320, "r": 24, "blocks_projectiles": true, "color": "#fde68a" }
+        {
+          "id": "ldn_thames",
+          "shape": "rect",
+          "sprite": "thames_canal",
+          "x": 80,
+          "y": 900,
+          "w": 520,
+          "h": 76,
+          "blocks_projectiles": false,
+          "color": "#475569"
+        },
+        {
+          "id": "ldn_tower",
+          "shape": "rect",
+          "sprite": "clock_tower",
+          "x": 1220,
+          "y": 170,
+          "w": 120,
+          "h": 140,
+          "blocks_projectiles": true,
+          "color": "#f59e0b"
+        },
+        {
+          "id": "ldn_bridge",
+          "shape": "rect",
+          "sprite": "bridge",
+          "x": 920,
+          "y": 780,
+          "w": 260,
+          "h": 74,
+          "blocks_projectiles": true,
+          "color": "#94a3b8"
+        },
+        {
+          "id": "ldn_lamp_1",
+          "shape": "circle",
+          "sprite": "street_lamp",
+          "x": 280,
+          "y": 320,
+          "r": 24,
+          "blocks_projectiles": true,
+          "color": "#fde68a"
+        }
       ]
     },
     {
@@ -258,18 +532,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 60,
       "lantern_souls": 55,
-      "map_coords": [0.54, 0.39],
-      "map_pos": [259, 105],
+      "map_coords": [
+        0.511,
+        0.371
+      ],
+      "map_pos": [
+        245,
+        100
+      ],
       "theme_color": "#f472b6",
-      "palette": ["#164e63", "#be185d", "#fbbf24", "#f8fafc"],
+      "palette": [
+        "#164e63",
+        "#be185d",
+        "#fbbf24",
+        "#f8fafc"
+      ],
       "biome_hint": "Places en marbre, canaux étroits, passerelles arquées et lanternes de carnaval",
       "boss_id": "venice_masked_doge",
       "lantern_distortion": 0.12,
       "obstacles": [
-        { "id": "ven_canal_n", "shape": "rect", "sprite": "canal", "x": 120, "y": 210, "w": 460, "h": 68, "blocks_projectiles": false, "color": "#22d3ee" },
-        { "id": "ven_canal_s", "shape": "rect", "sprite": "canal", "x": 880, "y": 870, "w": 520, "h": 72, "blocks_projectiles": false, "color": "#22d3ee" },
-        { "id": "ven_palazzo", "shape": "rect", "sprite": "palazzo", "x": 1150, "y": 200, "w": 240, "h": 130, "blocks_projectiles": true, "color": "#be185d" },
-        { "id": "ven_pier", "shape": "circle", "sprite": "gondola_pier", "x": 270, "y": 860, "r": 36, "blocks_projectiles": true, "color": "#fbbf24" }
+        {
+          "id": "ven_canal_n",
+          "shape": "rect",
+          "sprite": "canal",
+          "x": 120,
+          "y": 210,
+          "w": 460,
+          "h": 68,
+          "blocks_projectiles": false,
+          "color": "#22d3ee"
+        },
+        {
+          "id": "ven_canal_s",
+          "shape": "rect",
+          "sprite": "canal",
+          "x": 880,
+          "y": 870,
+          "w": 520,
+          "h": 72,
+          "blocks_projectiles": false,
+          "color": "#22d3ee"
+        },
+        {
+          "id": "ven_palazzo",
+          "shape": "rect",
+          "sprite": "palazzo",
+          "x": 1150,
+          "y": 200,
+          "w": 240,
+          "h": 130,
+          "blocks_projectiles": true,
+          "color": "#be185d"
+        },
+        {
+          "id": "ven_pier",
+          "shape": "circle",
+          "sprite": "gondola_pier",
+          "x": 270,
+          "y": 860,
+          "r": 36,
+          "blocks_projectiles": true,
+          "color": "#fbbf24"
+        }
       ]
     },
     {
@@ -286,19 +610,77 @@
       "unlocked_by_default": false,
       "unlock_cost": 75,
       "lantern_souls": 60,
-      "map_coords": [0.47, 0.42],
-      "map_pos": [226, 113],
+      "map_coords": [
+        0.483,
+        0.396
+      ],
+      "map_pos": [
+        232,
+        107
+      ],
       "theme_color": "#fb923c",
-      "palette": ["#7c2d12", "#fb923c", "#38bdf8", "#fef3c7"],
+      "palette": [
+        "#7c2d12",
+        "#fb923c",
+        "#38bdf8",
+        "#fef3c7"
+      ],
       "biome_hint": "Esplanades en céramique colorée, arcades modernistes et collines méditerranéennes",
       "boss_id": "barcelona_mosaic_colossus",
       "lantern_distortion": 0.16,
       "obstacles": [
-        { "id": "bcn_arch_1", "shape": "rect", "sprite": "mosaic_arch", "x": 900, "y": 230, "w": 260, "h": 80, "blocks_projectiles": true, "color": "#fb923c" },
-        { "id": "bcn_fountain", "shape": "ellipse", "sprite": "fountain", "x": 1060, "y": 720, "rx": 120, "ry": 76, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "bcn_cypress_1", "shape": "circle", "sprite": "cypress", "x": 240, "y": 300, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
-        { "id": "bcn_cypress_2", "shape": "circle", "sprite": "cypress", "x": 250, "y": 900, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
-        { "id": "bcn_cypress_3", "shape": "circle", "sprite": "cypress", "x": 1360, "y": 460, "r": 26, "blocks_projectiles": true, "color": "#4ade80" }
+        {
+          "id": "bcn_arch_1",
+          "shape": "rect",
+          "sprite": "mosaic_arch",
+          "x": 900,
+          "y": 230,
+          "w": 260,
+          "h": 80,
+          "blocks_projectiles": true,
+          "color": "#fb923c"
+        },
+        {
+          "id": "bcn_fountain",
+          "shape": "ellipse",
+          "sprite": "fountain",
+          "x": 1060,
+          "y": 720,
+          "rx": 120,
+          "ry": 76,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "bcn_cypress_1",
+          "shape": "circle",
+          "sprite": "cypress",
+          "x": 240,
+          "y": 300,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        },
+        {
+          "id": "bcn_cypress_2",
+          "shape": "circle",
+          "sprite": "cypress",
+          "x": 250,
+          "y": 900,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        },
+        {
+          "id": "bcn_cypress_3",
+          "shape": "circle",
+          "sprite": "cypress",
+          "x": 1360,
+          "y": 460,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#4ade80"
+        }
       ]
     },
     {
@@ -315,18 +697,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 100,
       "lantern_souls": 70,
-      "map_coords": [0.85, 0.44],
-      "map_pos": [408, 119],
+      "map_coords": [
+        0.861,
+        0.425
+      ],
+      "map_pos": [
+        413,
+        115
+      ],
       "theme_color": "#ff6b9d",
-      "palette": ["#1e1b4b", "#ff6b9d", "#22d3ee", "#fde047"],
+      "palette": [
+        "#1e1b4b",
+        "#ff6b9d",
+        "#22d3ee",
+        "#fde047"
+      ],
       "biome_hint": "Torii vermillon mêlés aux néons, ruelles humides et sanctuaire surplombant la métropole",
       "boss_id": "tokyo_cyber_tengu",
       "lantern_distortion": 0.24,
       "obstacles": [
-        { "id": "tky_torii_1", "shape": "rect", "sprite": "torii", "x": 860, "y": 240, "w": 170, "h": 54, "blocks_projectiles": true, "color": "#ff5d73" },
-        { "id": "tky_tower", "shape": "rect", "sprite": "neon_tower", "x": 1240, "y": 720, "w": 170, "h": 140, "blocks_projectiles": true, "color": "#22d3ee" },
-        { "id": "tky_koi", "shape": "ellipse", "sprite": "koi_pond", "x": 280, "y": 870, "rx": 120, "ry": 74, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "tky_torii_2", "shape": "circle", "sprite": "lantern_stone", "x": 270, "y": 290, "r": 28, "blocks_projectiles": true, "color": "#fde047" }
+        {
+          "id": "tky_torii_1",
+          "shape": "rect",
+          "sprite": "torii",
+          "x": 860,
+          "y": 240,
+          "w": 170,
+          "h": 54,
+          "blocks_projectiles": true,
+          "color": "#ff5d73"
+        },
+        {
+          "id": "tky_tower",
+          "shape": "rect",
+          "sprite": "neon_tower",
+          "x": 1240,
+          "y": 720,
+          "w": 170,
+          "h": 140,
+          "blocks_projectiles": true,
+          "color": "#22d3ee"
+        },
+        {
+          "id": "tky_koi",
+          "shape": "ellipse",
+          "sprite": "koi_pond",
+          "x": 280,
+          "y": 870,
+          "rx": 120,
+          "ry": 74,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "tky_torii_2",
+          "shape": "circle",
+          "sprite": "lantern_stone",
+          "x": 270,
+          "y": 290,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#fde047"
+        }
       ]
     },
     {
@@ -343,18 +775,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 120,
       "lantern_souls": 75,
-      "map_coords": [0.80, 0.41],
-      "map_pos": [384, 111],
+      "map_coords": [
+        0.822,
+        0.414
+      ],
+      "map_pos": [
+        395,
+        112
+      ],
       "theme_color": "#38bdf8",
-      "palette": ["#0f172a", "#0d9488", "#f43f5e", "#fde68a"],
+      "palette": [
+        "#0f172a",
+        "#0d9488",
+        "#f43f5e",
+        "#fde68a"
+      ],
       "biome_hint": "Cours de palais hanok, murailles à toits recourbés et allées de lanternes de papier",
       "boss_id": "seoul_haetae_warden",
       "lantern_distortion": 0.29,
       "obstacles": [
-        { "id": "seo_wall_n", "shape": "rect", "sprite": "hanok_wall", "x": 180, "y": 190, "w": 360, "h": 68, "blocks_projectiles": true, "color": "#0d9488" },
-        { "id": "seo_gate", "shape": "rect", "sprite": "lantern_gate", "x": 1160, "y": 220, "w": 190, "h": 92, "blocks_projectiles": true, "color": "#f43f5e" },
-        { "id": "seo_lotus", "shape": "ellipse", "sprite": "lotus_pond", "x": 1080, "y": 780, "rx": 145, "ry": 95, "blocks_projectiles": false, "color": "#5eead4" },
-        { "id": "seo_statue", "shape": "circle", "sprite": "haetae_statue", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#fde68a" }
+        {
+          "id": "seo_wall_n",
+          "shape": "rect",
+          "sprite": "hanok_wall",
+          "x": 180,
+          "y": 190,
+          "w": 360,
+          "h": 68,
+          "blocks_projectiles": true,
+          "color": "#0d9488"
+        },
+        {
+          "id": "seo_gate",
+          "shape": "rect",
+          "sprite": "lantern_gate",
+          "x": 1160,
+          "y": 220,
+          "w": 190,
+          "h": 92,
+          "blocks_projectiles": true,
+          "color": "#f43f5e"
+        },
+        {
+          "id": "seo_lotus",
+          "shape": "ellipse",
+          "sprite": "lotus_pond",
+          "x": 1080,
+          "y": 780,
+          "rx": 145,
+          "ry": 95,
+          "blocks_projectiles": false,
+          "color": "#5eead4"
+        },
+        {
+          "id": "seo_statue",
+          "shape": "circle",
+          "sprite": "haetae_statue",
+          "x": 270,
+          "y": 870,
+          "r": 32,
+          "blocks_projectiles": true,
+          "color": "#fde68a"
+        }
       ]
     },
     {
@@ -371,18 +853,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 140,
       "lantern_souls": 80,
-      "map_coords": [0.78, 0.65],
-      "map_pos": [374, 176],
+      "map_coords": [
+        0.788,
+        0.654
+      ],
+      "map_pos": [
+        378,
+        177
+      ],
       "theme_color": "#34d399",
-      "palette": ["#14532d", "#34d399", "#a16207", "#fef08a"],
+      "palette": [
+        "#14532d",
+        "#34d399",
+        "#a16207",
+        "#fef08a"
+      ],
       "biome_hint": "Terrasses inondées, temples de pierre moussue, ponts de bambou et jungle nocturne",
       "boss_id": "bali_barong_spirit",
       "lantern_distortion": 0.34,
       "obstacles": [
-        { "id": "bal_rice_1", "shape": "ellipse", "sprite": "rice_terrace", "x": 1090, "y": 330, "rx": 150, "ry": 78, "blocks_projectiles": false, "color": "#34d399" },
-        { "id": "bal_temple", "shape": "rect", "sprite": "stone_temple", "x": 180, "y": 210, "w": 170, "h": 130, "blocks_projectiles": true, "color": "#a16207" },
-        { "id": "bal_bamboo_1", "shape": "circle", "sprite": "bamboo_grove", "x": 280, "y": 890, "r": 36, "blocks_projectiles": true, "color": "#22c55e" },
-        { "id": "bal_bamboo_2", "shape": "circle", "sprite": "bamboo_grove", "x": 1290, "y": 860, "r": 36, "blocks_projectiles": true, "color": "#22c55e" }
+        {
+          "id": "bal_rice_1",
+          "shape": "ellipse",
+          "sprite": "rice_terrace",
+          "x": 1090,
+          "y": 330,
+          "rx": 150,
+          "ry": 78,
+          "blocks_projectiles": false,
+          "color": "#34d399"
+        },
+        {
+          "id": "bal_temple",
+          "shape": "rect",
+          "sprite": "stone_temple",
+          "x": 180,
+          "y": 210,
+          "w": 170,
+          "h": 130,
+          "blocks_projectiles": true,
+          "color": "#a16207"
+        },
+        {
+          "id": "bal_bamboo_1",
+          "shape": "circle",
+          "sprite": "bamboo_grove",
+          "x": 280,
+          "y": 890,
+          "r": 36,
+          "blocks_projectiles": true,
+          "color": "#22c55e"
+        },
+        {
+          "id": "bal_bamboo_2",
+          "shape": "circle",
+          "sprite": "bamboo_grove",
+          "x": 1290,
+          "y": 860,
+          "r": 36,
+          "blocks_projectiles": true,
+          "color": "#22c55e"
+        }
       ]
     },
     {
@@ -399,18 +930,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 160,
       "lantern_souls": 85,
-      "map_coords": [0.74, 0.56],
-      "map_pos": [355, 151],
+      "map_coords": [
+        0.752,
+        0.546
+      ],
+      "map_pos": [
+        361,
+        147
+      ],
       "theme_color": "#facc15",
-      "palette": ["#312e81", "#facc15", "#fb7185", "#5eead4"],
+      "palette": [
+        "#312e81",
+        "#facc15",
+        "#fb7185",
+        "#5eead4"
+      ],
       "biome_hint": "Marchés flottants éclairés, stupas dorés, passerelles en bois et brume de mousson",
       "boss_id": "bangkok_yaksha_guardian",
       "lantern_distortion": 0.39,
       "obstacles": [
-        { "id": "bkk_canal", "shape": "rect", "sprite": "floating_canal", "x": 960, "y": 460, "w": 460, "h": 84, "blocks_projectiles": false, "color": "#5eead4" },
-        { "id": "bkk_stupa_1", "shape": "circle", "sprite": "golden_stupa", "x": 260, "y": 270, "r": 42, "blocks_projectiles": true, "color": "#facc15" },
-        { "id": "bkk_stall_1", "shape": "rect", "sprite": "market_stall", "x": 200, "y": 860, "w": 220, "h": 76, "blocks_projectiles": true, "color": "#fb7185" },
-        { "id": "bkk_stupa_2", "shape": "circle", "sprite": "golden_stupa", "x": 1220, "y": 870, "r": 38, "blocks_projectiles": true, "color": "#facc15" }
+        {
+          "id": "bkk_canal",
+          "shape": "rect",
+          "sprite": "floating_canal",
+          "x": 960,
+          "y": 460,
+          "w": 460,
+          "h": 84,
+          "blocks_projectiles": false,
+          "color": "#5eead4"
+        },
+        {
+          "id": "bkk_stupa_1",
+          "shape": "circle",
+          "sprite": "golden_stupa",
+          "x": 260,
+          "y": 270,
+          "r": 42,
+          "blocks_projectiles": true,
+          "color": "#facc15"
+        },
+        {
+          "id": "bkk_stall_1",
+          "shape": "rect",
+          "sprite": "market_stall",
+          "x": 200,
+          "y": 860,
+          "w": 220,
+          "h": 76,
+          "blocks_projectiles": true,
+          "color": "#fb7185"
+        },
+        {
+          "id": "bkk_stupa_2",
+          "shape": "circle",
+          "sprite": "golden_stupa",
+          "x": 1220,
+          "y": 870,
+          "r": 38,
+          "blocks_projectiles": true,
+          "color": "#facc15"
+        }
       ]
     },
     {
@@ -427,18 +1007,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 180,
       "lantern_souls": 95,
-      "map_coords": [0.69, 0.50],
-      "map_pos": [331, 135],
+      "map_coords": [
+        0.703,
+        0.486
+      ],
+      "map_pos": [
+        337,
+        131
+      ],
       "theme_color": "#f97316",
-      "palette": ["#431407", "#f97316", "#fde047", "#38bdf8"],
+      "palette": [
+        "#431407",
+        "#f97316",
+        "#fde047",
+        "#38bdf8"
+      ],
       "biome_hint": "Escaliers de pierre au bord du fleuve, offrandes flottantes et braises rituelles",
       "boss_id": "varanasi_ghat_ascetic",
       "lantern_distortion": 0.44,
       "obstacles": [
-        { "id": "var_river", "shape": "rect", "sprite": "ghat_river", "x": 1180, "y": 120, "w": 180, "h": 920, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "var_shrine", "shape": "rect", "sprite": "stone_shrine", "x": 180, "y": 210, "w": 160, "h": 110, "blocks_projectiles": true, "color": "#f97316" },
-        { "id": "var_brazier_1", "shape": "circle", "sprite": "brazier", "x": 850, "y": 330, "r": 26, "blocks_projectiles": true, "color": "#fde047" },
-        { "id": "var_brazier_2", "shape": "circle", "sprite": "brazier", "x": 850, "y": 870, "r": 26, "blocks_projectiles": true, "color": "#fde047" }
+        {
+          "id": "var_river",
+          "shape": "rect",
+          "sprite": "ghat_river",
+          "x": 1180,
+          "y": 120,
+          "w": 180,
+          "h": 920,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "var_shrine",
+          "shape": "rect",
+          "sprite": "stone_shrine",
+          "x": 180,
+          "y": 210,
+          "w": 160,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#f97316"
+        },
+        {
+          "id": "var_brazier_1",
+          "shape": "circle",
+          "sprite": "brazier",
+          "x": 850,
+          "y": 330,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#fde047"
+        },
+        {
+          "id": "var_brazier_2",
+          "shape": "circle",
+          "sprite": "brazier",
+          "x": 850,
+          "y": 870,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#fde047"
+        }
       ]
     },
     {
@@ -455,18 +1084,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 220,
       "lantern_souls": 110,
-      "map_coords": [0.22, 0.53],
-      "map_pos": [106, 143],
+      "map_coords": [
+        0.222,
+        0.515
+      ],
+      "map_pos": [
+        107,
+        139
+      ],
       "theme_color": "#f59e0b",
-      "palette": ["#3b0764", "#f59e0b", "#ec4899", "#fef3c7"],
+      "palette": [
+        "#3b0764",
+        "#f59e0b",
+        "#ec4899",
+        "#fef3c7"
+      ],
       "biome_hint": "Autels fleuris de souci, arches coloniales, pétales luminescents et places animées",
       "boss_id": "mexico_obsidian_catrina",
       "lantern_distortion": 0.52,
       "obstacles": [
-        { "id": "mex_altar", "shape": "rect", "sprite": "candle_altar", "x": 960, "y": 210, "w": 220, "h": 110, "blocks_projectiles": true, "color": "#f59e0b" },
-        { "id": "mex_arch", "shape": "rect", "sprite": "colonial_arch", "x": 160, "y": 840, "w": 260, "h": 76, "blocks_projectiles": true, "color": "#ec4899" },
-        { "id": "mex_fountain", "shape": "circle", "sprite": "fountain", "x": 1060, "y": 760, "r": 58, "blocks_projectiles": false, "color": "#fef3c7" },
-        { "id": "mex_candle", "shape": "circle", "sprite": "candle_altar", "x": 260, "y": 290, "r": 28, "blocks_projectiles": true, "color": "#fbbf24" }
+        {
+          "id": "mex_altar",
+          "shape": "rect",
+          "sprite": "candle_altar",
+          "x": 960,
+          "y": 210,
+          "w": 220,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#f59e0b"
+        },
+        {
+          "id": "mex_arch",
+          "shape": "rect",
+          "sprite": "colonial_arch",
+          "x": 160,
+          "y": 840,
+          "w": 260,
+          "h": 76,
+          "blocks_projectiles": true,
+          "color": "#ec4899"
+        },
+        {
+          "id": "mex_fountain",
+          "shape": "circle",
+          "sprite": "fountain",
+          "x": 1060,
+          "y": 760,
+          "r": 58,
+          "blocks_projectiles": false,
+          "color": "#fef3c7"
+        },
+        {
+          "id": "mex_candle",
+          "shape": "circle",
+          "sprite": "candle_altar",
+          "x": 260,
+          "y": 290,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#fbbf24"
+        }
       ]
     },
     {
@@ -483,18 +1161,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 250,
       "lantern_souls": 120,
-      "map_coords": [0.33, 0.74],
-      "map_pos": [158, 200],
+      "map_coords": [
+        0.375,
+        0.728
+      ],
+      "map_pos": [
+        180,
+        197
+      ],
       "theme_color": "#22c55e",
-      "palette": ["#064e3b", "#22c55e", "#facc15", "#38bdf8"],
+      "palette": [
+        "#064e3b",
+        "#22c55e",
+        "#facc15",
+        "#38bdf8"
+      ],
       "biome_hint": "Terrasses côtières en mosaïque, forêt tropicale dense et crêtes rocheuses baignées de nuages",
       "boss_id": "rio_samba_phantom",
       "lantern_distortion": 0.57,
       "obstacles": [
-        { "id": "rio_cliff", "shape": "ellipse", "sprite": "cliff_rock", "x": 1240, "y": 320, "rx": 115, "ry": 88, "blocks_projectiles": true, "color": "#64748b" },
-        { "id": "rio_bay", "shape": "ellipse", "sprite": "tidal_pool", "x": 1090, "y": 870, "rx": 150, "ry": 74, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "rio_palm_1", "shape": "circle", "sprite": "palm_tree", "x": 240, "y": 300, "r": 30, "blocks_projectiles": true, "color": "#22c55e" },
-        { "id": "rio_palm_2", "shape": "circle", "sprite": "palm_tree", "x": 260, "y": 900, "r": 30, "blocks_projectiles": true, "color": "#22c55e" }
+        {
+          "id": "rio_cliff",
+          "shape": "ellipse",
+          "sprite": "cliff_rock",
+          "x": 1240,
+          "y": 320,
+          "rx": 115,
+          "ry": 88,
+          "blocks_projectiles": true,
+          "color": "#64748b"
+        },
+        {
+          "id": "rio_bay",
+          "shape": "ellipse",
+          "sprite": "tidal_pool",
+          "x": 1090,
+          "y": 870,
+          "rx": 150,
+          "ry": 74,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "rio_palm_1",
+          "shape": "circle",
+          "sprite": "palm_tree",
+          "x": 240,
+          "y": 300,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#22c55e"
+        },
+        {
+          "id": "rio_palm_2",
+          "shape": "circle",
+          "sprite": "palm_tree",
+          "x": 260,
+          "y": 900,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#22c55e"
+        }
       ]
     },
     {
@@ -511,18 +1238,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 280,
       "lantern_souls": 130,
-      "map_coords": [0.27, 0.69],
-      "map_pos": [130, 186],
+      "map_coords": [
+        0.303,
+        0.692
+      ],
+      "map_pos": [
+        145,
+        187
+      ],
       "theme_color": "#eab308",
-      "palette": ["#1c1917", "#78716c", "#eab308", "#34d399"],
+      "palette": [
+        "#1c1917",
+        "#78716c",
+        "#eab308",
+        "#34d399"
+      ],
       "biome_hint": "Murs cyclopéens andins, terrasses d'altitude, autels solaires et vent glacé des crêtes",
       "boss_id": "cusco_condor_sovereign",
       "lantern_distortion": 0.62,
       "obstacles": [
-        { "id": "cus_wall_1", "shape": "rect", "sprite": "inca_wall", "x": 140, "y": 190, "w": 300, "h": 72, "blocks_projectiles": true, "color": "#78716c" },
-        { "id": "cus_wall_2", "shape": "rect", "sprite": "inca_wall", "x": 1120, "y": 870, "w": 300, "h": 72, "blocks_projectiles": true, "color": "#78716c" },
-        { "id": "cus_altar", "shape": "circle", "sprite": "sun_altar", "x": 1060, "y": 420, "r": 46, "blocks_projectiles": true, "color": "#eab308" },
-        { "id": "cus_boulder", "shape": "circle", "sprite": "boulder", "x": 270, "y": 860, "r": 34, "blocks_projectiles": true, "color": "#a8a29e" }
+        {
+          "id": "cus_wall_1",
+          "shape": "rect",
+          "sprite": "inca_wall",
+          "x": 140,
+          "y": 190,
+          "w": 300,
+          "h": 72,
+          "blocks_projectiles": true,
+          "color": "#78716c"
+        },
+        {
+          "id": "cus_wall_2",
+          "shape": "rect",
+          "sprite": "inca_wall",
+          "x": 1120,
+          "y": 870,
+          "w": 300,
+          "h": 72,
+          "blocks_projectiles": true,
+          "color": "#78716c"
+        },
+        {
+          "id": "cus_altar",
+          "shape": "circle",
+          "sprite": "sun_altar",
+          "x": 1060,
+          "y": 420,
+          "r": 46,
+          "blocks_projectiles": true,
+          "color": "#eab308"
+        },
+        {
+          "id": "cus_boulder",
+          "shape": "circle",
+          "sprite": "boulder",
+          "x": 270,
+          "y": 860,
+          "r": 34,
+          "blocks_projectiles": true,
+          "color": "#a8a29e"
+        }
       ]
     },
     {
@@ -539,19 +1315,79 @@
       "unlocked_by_default": false,
       "unlock_cost": 310,
       "lantern_souls": 140,
-      "map_coords": [0.57, 0.51],
-      "map_pos": [274, 138],
+      "map_coords": [
+        0.562,
+        0.468
+      ],
+      "map_pos": [
+        270,
+        126
+      ],
       "theme_color": "#fbbf24",
-      "palette": ["#78350f", "#d97706", "#fbbf24", "#1d4ed8"],
+      "palette": [
+        "#78350f",
+        "#d97706",
+        "#fbbf24",
+        "#1d4ed8"
+      ],
       "biome_hint": "Pyramides de Gizeh, colonnes de grès doré, canaux du Nil et obélisques sous les étoiles",
       "boss_id": "cairo_anubis_judge",
       "lantern_distortion": 0.67,
       "obstacles": [
-        { "id": "cai_great_pyramid", "shape": "rect", "sprite": "great_pyramid", "x": 1120, "y": 150, "w": 220, "h": 200, "blocks_projectiles": true, "color": "#fbbf24" },
-        { "id": "cai_pyramid_nw", "shape": "rect", "sprite": "pyramid", "x": 150, "y": 170, "w": 160, "h": 150, "blocks_projectiles": true, "color": "#d97706" },
-        { "id": "cai_pyramid_sw", "shape": "rect", "sprite": "pyramid", "x": 170, "y": 830, "w": 150, "h": 140, "blocks_projectiles": true, "color": "#d97706" },
-        { "id": "cai_nile", "shape": "rect", "sprite": "nile_canal", "x": 780, "y": 890, "w": 640, "h": 76, "blocks_projectiles": false, "color": "#1d4ed8" },
-        { "id": "cai_obelisk", "shape": "circle", "sprite": "obelisk", "x": 920, "y": 310, "r": 28, "blocks_projectiles": true, "color": "#fde68a" }
+        {
+          "id": "cai_great_pyramid",
+          "shape": "rect",
+          "sprite": "great_pyramid",
+          "x": 1120,
+          "y": 150,
+          "w": 220,
+          "h": 200,
+          "blocks_projectiles": true,
+          "color": "#fbbf24"
+        },
+        {
+          "id": "cai_pyramid_nw",
+          "shape": "rect",
+          "sprite": "pyramid",
+          "x": 150,
+          "y": 170,
+          "w": 160,
+          "h": 150,
+          "blocks_projectiles": true,
+          "color": "#d97706"
+        },
+        {
+          "id": "cai_pyramid_sw",
+          "shape": "rect",
+          "sprite": "pyramid",
+          "x": 170,
+          "y": 830,
+          "w": 150,
+          "h": 140,
+          "blocks_projectiles": true,
+          "color": "#d97706"
+        },
+        {
+          "id": "cai_nile",
+          "shape": "rect",
+          "sprite": "nile_canal",
+          "x": 780,
+          "y": 890,
+          "w": 640,
+          "h": 76,
+          "blocks_projectiles": false,
+          "color": "#1d4ed8"
+        },
+        {
+          "id": "cai_obelisk",
+          "shape": "circle",
+          "sprite": "obelisk",
+          "x": 920,
+          "y": 310,
+          "r": 28,
+          "blocks_projectiles": true,
+          "color": "#fde68a"
+        }
       ]
     },
     {
@@ -568,18 +1404,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 340,
       "lantern_souls": 150,
-      "map_coords": [0.46, 0.49],
-      "map_pos": [221, 132],
+      "map_coords": [
+        0.46,
+        0.458
+      ],
+      "map_pos": [
+        221,
+        124
+      ],
       "theme_color": "#ef4444",
-      "palette": ["#7f1d1d", "#ea580c", "#fbbf24", "#0f766e"],
+      "palette": [
+        "#7f1d1d",
+        "#ea580c",
+        "#fbbf24",
+        "#0f766e"
+      ],
       "biome_hint": "Riads en terre cuite, cours à bassins géométriques, tapis suspendus et ruelles couvertes",
       "boss_id": "marrakech_djinni_smith",
       "lantern_distortion": 0.72,
       "obstacles": [
-        { "id": "mar_riad_1", "shape": "rect", "sprite": "riad_wall", "x": 150, "y": 190, "w": 240, "h": 92, "blocks_projectiles": true, "color": "#ea580c" },
-        { "id": "mar_riad_2", "shape": "rect", "sprite": "riad_wall", "x": 1190, "y": 820, "w": 240, "h": 92, "blocks_projectiles": true, "color": "#ea580c" },
-        { "id": "mar_basin", "shape": "rect", "sprite": "courtyard_basin", "x": 960, "y": 380, "w": 180, "h": 110, "blocks_projectiles": false, "color": "#0f766e" },
-        { "id": "mar_palm", "shape": "circle", "sprite": "palm_tree", "x": 270, "y": 880, "r": 30, "blocks_projectiles": true, "color": "#fbbf24" }
+        {
+          "id": "mar_riad_1",
+          "shape": "rect",
+          "sprite": "riad_wall",
+          "x": 150,
+          "y": 190,
+          "w": 240,
+          "h": 92,
+          "blocks_projectiles": true,
+          "color": "#ea580c"
+        },
+        {
+          "id": "mar_riad_2",
+          "shape": "rect",
+          "sprite": "riad_wall",
+          "x": 1190,
+          "y": 820,
+          "w": 240,
+          "h": 92,
+          "blocks_projectiles": true,
+          "color": "#ea580c"
+        },
+        {
+          "id": "mar_basin",
+          "shape": "rect",
+          "sprite": "courtyard_basin",
+          "x": 960,
+          "y": 380,
+          "w": 180,
+          "h": 110,
+          "blocks_projectiles": false,
+          "color": "#0f766e"
+        },
+        {
+          "id": "mar_palm",
+          "shape": "circle",
+          "sprite": "palm_tree",
+          "x": 270,
+          "y": 880,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#fbbf24"
+        }
       ]
     },
     {
@@ -596,18 +1482,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 400,
       "lantern_souls": 170,
-      "map_coords": [0.54, 0.80],
-      "map_pos": [259, 216],
+      "map_coords": [
+        0.531,
+        0.784
+      ],
+      "map_pos": [
+        255,
+        212
+      ],
       "theme_color": "#2dd4bf",
-      "palette": ["#0f172a", "#0f766e", "#f97316", "#e2e8f0"],
+      "palette": [
+        "#0f172a",
+        "#0f766e",
+        "#f97316",
+        "#e2e8f0"
+      ],
       "biome_hint": "Promontoires balayés par les vagues, phares de pierre, végétation rase et écume rougeoyante",
       "boss_id": "capetown_tempest_keeper",
       "lantern_distortion": 0.78,
       "obstacles": [
-        { "id": "cpt_lighthouse", "shape": "circle", "sprite": "lighthouse", "x": 1280, "y": 280, "r": 42, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "cpt_cliff", "shape": "rect", "sprite": "sea_cliff", "x": 140, "y": 170, "w": 260, "h": 110, "blocks_projectiles": true, "color": "#475569" },
-        { "id": "cpt_pool", "shape": "ellipse", "sprite": "tidal_pool", "x": 1020, "y": 840, "rx": 140, "ry": 82, "blocks_projectiles": false, "color": "#2dd4bf" },
-        { "id": "cpt_rock", "shape": "circle", "sprite": "boulder", "x": 280, "y": 890, "r": 32, "blocks_projectiles": true, "color": "#94a3b8" }
+        {
+          "id": "cpt_lighthouse",
+          "shape": "circle",
+          "sprite": "lighthouse",
+          "x": 1280,
+          "y": 280,
+          "r": 42,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "cpt_cliff",
+          "shape": "rect",
+          "sprite": "sea_cliff",
+          "x": 140,
+          "y": 170,
+          "w": 260,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#475569"
+        },
+        {
+          "id": "cpt_pool",
+          "shape": "ellipse",
+          "sprite": "tidal_pool",
+          "x": 1020,
+          "y": 840,
+          "rx": 140,
+          "ry": 82,
+          "blocks_projectiles": false,
+          "color": "#2dd4bf"
+        },
+        {
+          "id": "cpt_rock",
+          "shape": "circle",
+          "sprite": "boulder",
+          "x": 280,
+          "y": 890,
+          "r": 32,
+          "blocks_projectiles": true,
+          "color": "#94a3b8"
+        }
       ]
     },
     {
@@ -624,18 +1559,67 @@
       "unlocked_by_default": false,
       "unlock_cost": 440,
       "lantern_souls": 185,
-      "map_coords": [0.87, 0.80],
-      "map_pos": [418, 216],
+      "map_coords": [
+        0.867,
+        0.786
+      ],
+      "map_pos": [
+        416,
+        212
+      ],
       "theme_color": "#38bdf8",
-      "palette": ["#082f49", "#0284c7", "#f8fafc", "#fb7185"],
+      "palette": [
+        "#082f49",
+        "#0284c7",
+        "#f8fafc",
+        "#fb7185"
+      ],
       "biome_hint": "Esplanades portuaires blanches, arches maritimes et falaises de grès teintées par l'éclipse",
       "boss_id": "sydney_harbor_leviathan",
       "lantern_distortion": 0.82,
       "obstacles": [
-        { "id": "syd_water", "shape": "ellipse", "sprite": "harbor_water", "x": 1120, "y": 540, "rx": 160, "ry": 98, "blocks_projectiles": false, "color": "#0284c7" },
-        { "id": "syd_sail_1", "shape": "rect", "sprite": "opera_sail", "x": 180, "y": 210, "w": 220, "h": 92, "blocks_projectiles": true, "color": "#f8fafc" },
-        { "id": "syd_pier_1", "shape": "circle", "sprite": "pier_post", "x": 280, "y": 880, "r": 26, "blocks_projectiles": true, "color": "#fb7185" },
-        { "id": "syd_pier_2", "shape": "circle", "sprite": "pier_post", "x": 1340, "y": 900, "r": 26, "blocks_projectiles": true, "color": "#fb7185" }
+        {
+          "id": "syd_water",
+          "shape": "ellipse",
+          "sprite": "harbor_water",
+          "x": 1120,
+          "y": 540,
+          "rx": 160,
+          "ry": 98,
+          "blocks_projectiles": false,
+          "color": "#0284c7"
+        },
+        {
+          "id": "syd_sail_1",
+          "shape": "rect",
+          "sprite": "opera_sail",
+          "x": 180,
+          "y": 210,
+          "w": 220,
+          "h": 92,
+          "blocks_projectiles": true,
+          "color": "#f8fafc"
+        },
+        {
+          "id": "syd_pier_1",
+          "shape": "circle",
+          "sprite": "pier_post",
+          "x": 280,
+          "y": 880,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#fb7185"
+        },
+        {
+          "id": "syd_pier_2",
+          "shape": "circle",
+          "sprite": "pier_post",
+          "x": 1340,
+          "y": 900,
+          "r": 26,
+          "blocks_projectiles": true,
+          "color": "#fb7185"
+        }
       ]
     },
     {
@@ -652,18 +1636,68 @@
       "unlocked_by_default": false,
       "unlock_cost": 480,
       "lantern_souls": 200,
-      "map_coords": [0.43, 0.23],
-      "map_pos": [206, 62],
+      "map_coords": [
+        0.435,
+        0.253
+      ],
+      "map_pos": [
+        209,
+        68
+      ],
       "theme_color": "#67e8f9",
-      "palette": ["#0c4a6e", "#67e8f9", "#a855f7", "#f1f5f9"],
+      "palette": [
+        "#0c4a6e",
+        "#67e8f9",
+        "#a855f7",
+        "#f1f5f9"
+      ],
       "biome_hint": "Basalte noir volcanique, sources fumantes, givre bleuté et aurores fracturées",
       "boss_id": "reykjavik_aurora_wraith",
       "lantern_distortion": 0.86,
       "obstacles": [
-        { "id": "rek_basalt_1", "shape": "rect", "sprite": "basalt_pillar", "x": 190, "y": 210, "w": 110, "h": 110, "blocks_projectiles": true, "color": "#334155" },
-        { "id": "rek_ice", "shape": "rect", "sprite": "ice_spire", "x": 1220, "y": 780, "w": 130, "h": 120, "blocks_projectiles": true, "color": "#67e8f9" },
-        { "id": "rek_spring", "shape": "ellipse", "sprite": "hot_spring", "x": 1030, "y": 330, "rx": 125, "ry": 74, "blocks_projectiles": false, "color": "#a855f7" },
-        { "id": "rek_basalt_2", "shape": "circle", "sprite": "basalt_pillar", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#f1f5f9" }
+        {
+          "id": "rek_basalt_1",
+          "shape": "rect",
+          "sprite": "basalt_pillar",
+          "x": 190,
+          "y": 210,
+          "w": 110,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#334155"
+        },
+        {
+          "id": "rek_ice",
+          "shape": "rect",
+          "sprite": "ice_spire",
+          "x": 1220,
+          "y": 780,
+          "w": 130,
+          "h": 120,
+          "blocks_projectiles": true,
+          "color": "#67e8f9"
+        },
+        {
+          "id": "rek_spring",
+          "shape": "ellipse",
+          "sprite": "hot_spring",
+          "x": 1030,
+          "y": 330,
+          "rx": 125,
+          "ry": 74,
+          "blocks_projectiles": false,
+          "color": "#a855f7"
+        },
+        {
+          "id": "rek_basalt_2",
+          "shape": "circle",
+          "sprite": "basalt_pillar",
+          "x": 270,
+          "y": 870,
+          "r": 32,
+          "blocks_projectiles": true,
+          "color": "#f1f5f9"
+        }
       ]
     },
     {
@@ -680,18 +1714,66 @@
       "unlocked_by_default": false,
       "unlock_cost": 520,
       "lantern_souls": 220,
-      "map_coords": [0.57, 0.43],
-      "map_pos": [274, 116],
+      "map_coords": [
+        0.543,
+        0.415
+      ],
+      "map_pos": [
+        261,
+        112
+      ],
       "theme_color": "#e2e8f0",
-      "palette": ["#1e293b", "#e2e8f0", "#38bdf8", "#f43f5e"],
+      "palette": [
+        "#1e293b",
+        "#e2e8f0",
+        "#38bdf8",
+        "#f43f5e"
+      ],
       "biome_hint": "Colonnes doriques brisées, marbre fissuré par des lueurs pourpres et oliviers cendrés",
       "boss_id": "athens_marble_oracle",
-      "lantern_distortion": 0.90,
+      "lantern_distortion": 0.9,
       "obstacles": [
-        { "id": "ath_col_1", "shape": "circle", "sprite": "marble_column", "x": 240, "y": 260, "r": 30, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "ath_col_2", "shape": "circle", "sprite": "marble_column", "x": 1240, "y": 260, "r": 30, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "ath_wall", "shape": "rect", "sprite": "broken_wall", "x": 960, "y": 840, "w": 320, "h": 68, "blocks_projectiles": true, "color": "#f43f5e" },
-        { "id": "ath_olive", "shape": "circle", "sprite": "olive_tree", "x": 270, "y": 870, "r": 32, "blocks_projectiles": true, "color": "#64748b" }
+        {
+          "id": "ath_col_1",
+          "shape": "circle",
+          "sprite": "marble_column",
+          "x": 240,
+          "y": 260,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "ath_col_2",
+          "shape": "circle",
+          "sprite": "marble_column",
+          "x": 1240,
+          "y": 260,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "ath_wall",
+          "shape": "rect",
+          "sprite": "broken_wall",
+          "x": 960,
+          "y": 840,
+          "w": 320,
+          "h": 68,
+          "blocks_projectiles": true,
+          "color": "#f43f5e"
+        },
+        {
+          "id": "ath_olive",
+          "shape": "circle",
+          "sprite": "olive_tree",
+          "x": 270,
+          "y": 870,
+          "r": 32,
+          "blocks_projectiles": true,
+          "color": "#64748b"
+        }
       ]
     },
     {
@@ -708,26 +1790,81 @@
       "unlocked_by_default": false,
       "unlock_cost": 560,
       "lantern_souls": 240,
-      "map_coords": [0.60, 0.40],
-      "map_pos": [288, 108],
+      "map_coords": [
+        0.556,
+        0.396
+      ],
+      "map_pos": [
+        267,
+        107
+      ],
       "theme_color": "#c084fc",
-      "palette": ["#2e1065", "#c084fc", "#f59e0b", "#ef4444"],
+      "palette": [
+        "#2e1065",
+        "#c084fc",
+        "#f59e0b",
+        "#ef4444"
+      ],
       "biome_hint": "Citernes souterraines, grandes coupoles crépusculaires et pont reliant deux rives d'ombre",
       "boss_id": "istanbul_bosphorus_archon",
       "lantern_distortion": 0.94,
       "obstacles": [
-        { "id": "ist_bosphorus", "shape": "rect", "sprite": "bosphorus_channel", "x": 1000, "y": 140, "w": 140, "h": 920, "blocks_projectiles": false, "color": "#38bdf8" },
-        { "id": "ist_dome", "shape": "circle", "sprite": "dome_cistern", "x": 250, "y": 290, "r": 46, "blocks_projectiles": true, "color": "#c084fc" },
-        { "id": "ist_minaret", "shape": "circle", "sprite": "minaret_base", "x": 270, "y": 870, "r": 30, "blocks_projectiles": true, "color": "#f59e0b" },
-        { "id": "ist_wall", "shape": "rect", "sprite": "dome_cistern", "x": 1240, "y": 540, "w": 180, "h": 110, "blocks_projectiles": true, "color": "#ef4444" }
+        {
+          "id": "ist_bosphorus",
+          "shape": "rect",
+          "sprite": "bosphorus_channel",
+          "x": 1000,
+          "y": 140,
+          "w": 140,
+          "h": 920,
+          "blocks_projectiles": false,
+          "color": "#38bdf8"
+        },
+        {
+          "id": "ist_dome",
+          "shape": "circle",
+          "sprite": "dome_cistern",
+          "x": 250,
+          "y": 290,
+          "r": 46,
+          "blocks_projectiles": true,
+          "color": "#c084fc"
+        },
+        {
+          "id": "ist_minaret",
+          "shape": "circle",
+          "sprite": "minaret_base",
+          "x": 270,
+          "y": 870,
+          "r": 30,
+          "blocks_projectiles": true,
+          "color": "#f59e0b"
+        },
+        {
+          "id": "ist_wall",
+          "shape": "rect",
+          "sprite": "dome_cistern",
+          "x": 1240,
+          "y": 540,
+          "w": 180,
+          "h": 110,
+          "blocks_projectiles": true,
+          "color": "#ef4444"
+        }
       ]
     },
     {
       "id": "mirror_ossuary",
       "layout_style": "boss_room",
       "boss_room": true,
-      "arena_size": [960, 720],
-      "spawn_pos": [220, 360],
+      "arena_size": [
+        960,
+        720
+      ],
+      "spawn_pos": [
+        220,
+        360
+      ],
       "name": "L'Ossuaire des Miroirs",
       "short_name": "Ossuaire",
       "country": "Hors du monde",
@@ -742,19 +1879,70 @@
       "unlock_condition": "unlock_all_cities",
       "unlock_cost": 0,
       "lantern_souls": 500,
-      "map_coords": [0.5, 0.5],
-      "map_pos": [240, 135],
+      "map_coords": [
+        0.415,
+        0.55
+      ],
+      "map_pos": [
+        199,
+        148
+      ],
       "theme_color": "#e2e8f0",
-      "palette": ["#07070c", "#1e1b2e", "#e2e8f0", "#ff3b5c"],
+      "palette": [
+        "#07070c",
+        "#1e1b2e",
+        "#e2e8f0",
+        "#ff3b5c"
+      ],
       "biome_hint": "Une ville faite de verre noir et de lanternes où chaque reflet te montre ce que tu as tué à Lyon, Tokyo, NYC…",
       "boss_id": "master_mirror_devil",
       "lantern_distortion": 1.0,
       "coming_soon_note": "Se débloque quand toutes les villes sont débloquées",
       "obstacles": [
-        { "id": "mirror_nw", "shape": "rect", "sprite": "mirror_pillar", "x": 160, "y": 140, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "mirror_ne", "shape": "rect", "sprite": "mirror_pillar", "x": 716, "y": 140, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "mirror_sw", "shape": "rect", "sprite": "mirror_pillar", "x": 160, "y": 496, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" },
-        { "id": "mirror_se", "shape": "rect", "sprite": "mirror_pillar", "x": 716, "y": 496, "w": 84, "h": 84, "blocks_projectiles": true, "color": "#e2e8f0" }
+        {
+          "id": "mirror_nw",
+          "shape": "rect",
+          "sprite": "mirror_pillar",
+          "x": 160,
+          "y": 140,
+          "w": 84,
+          "h": 84,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "mirror_ne",
+          "shape": "rect",
+          "sprite": "mirror_pillar",
+          "x": 716,
+          "y": 140,
+          "w": 84,
+          "h": 84,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "mirror_sw",
+          "shape": "rect",
+          "sprite": "mirror_pillar",
+          "x": 160,
+          "y": 496,
+          "w": 84,
+          "h": 84,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        },
+        {
+          "id": "mirror_se",
+          "shape": "rect",
+          "sprite": "mirror_pillar",
+          "x": 716,
+          "y": 496,
+          "w": 84,
+          "h": 84,
+          "blocks_projectiles": true,
+          "color": "#e2e8f0"
+        }
       ],
       "enemies": {
         "mirror_elite": {

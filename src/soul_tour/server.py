@@ -13,6 +13,7 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
+from soul_tour.render.asset_bounds import scan_obstacle_alpha_bounds
 from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data, load_classes_data, load_story_data
 from soul_tour.sim.save_state import (
     DEFAULT_KEYBINDS,
@@ -71,6 +72,7 @@ class SoulTourServer:
         self.classes_data = load_classes_data(data_dir or DATA_DIR)
         self.story_data = load_story_data(data_dir or DATA_DIR)
         self.assets_dir = assets_dir or ASSETS_DIR
+        self.obstacle_bounds = scan_obstacle_alpha_bounds(self.assets_dir / "obstacles")
         self.save_path = Path(save_path)
         self.persist_save = persist_save
         self.dev_mode: bool = bool(dev_mode or dev_unlock_all or dev_god_mode)
@@ -157,6 +159,7 @@ class SoulTourServer:
             dev_god_mode=self.dev_god_mode,
             classes_data=self.classes_data,
             player_class=host_class,
+            obstacle_bounds=self.obstacle_bounds,
         )
         # Attach connected co-op clients to the new simulation
         if ordered:
@@ -347,6 +350,7 @@ class SoulTourServer:
                         "arc_rad": round(s.arc_rad, 3),
                         "range": round(s.range, 1),
                         "color": s.color,
+                        "weapon_id": s.weapon_id,
                     }
                     for s in sim.slashes
                 ],
@@ -358,6 +362,7 @@ class SoulTourServer:
                         "vy": round(pr.vy, 1),
                         "radius": pr.radius,
                         "kind": pr.kind,
+                        "weapon_id": pr.weapon_id,
                         "friendly": pr.friendly,
                         "color": pr.color,
                     }
@@ -366,6 +371,7 @@ class SoulTourServer:
                 "effects": [
                     {
                         "kind": fx.kind,
+                        "weapon_id": fx.weapon_id,
                         "x": round(fx.x, 1),
                         "y": round(fx.y, 1),
                         "radius": round(fx.radius, 1),
@@ -409,6 +415,12 @@ class SoulTourServer:
                         "r": o.r,
                         "rx": o.rx,
                         "ry": o.ry,
+                        "vis_x": o.vis_x,
+                        "vis_y": o.vis_y,
+                        "vis_w": o.vis_w,
+                        "vis_h": o.vis_h,
+                        "vis_rx": o.vis_rx,
+                        "vis_ry": o.vis_ry,
                         "blocks_projectiles": o.blocks_projectiles,
                         "color": o.color,
                     }

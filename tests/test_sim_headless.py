@@ -307,26 +307,26 @@ def test_world_obstacles_collision_and_projectile_blocking() -> None:
     shapes = {obs.shape for obs in sim.obstacles}
     sprites = {obs.sprite for obs in sim.obstacles}
     assert {"rect", "circle"} <= shapes
-    assert {"building", "tree", "river"} <= sprites
+    assert {"building", "greenhouse", "tree", "lake"} <= sprites
 
     bldg = next(o for o in sim.obstacles if o.sprite == "building")
     tree = next(o for o in sim.obstacles if o.sprite == "tree")
-    river = next(o for o in sim.obstacles if o.sprite == "river")
+    lake = next(o for o in sim.obstacles if o.sprite == "lake")
 
-    # Entity collision pushes smoothly outside rect building, circle tree, and rect river
+    # Entity collision pushes smoothly outside rect building, circle tree, and ellipse lake
     bx, by = sim._resolve_obstacles(bldg.x + bldg.w * 0.5, bldg.y + bldg.h * 0.5, sim.player.radius)
     assert not sim.point_blocked_by_obstacle(bx, by, 0.0)
 
     tx, ty = sim._resolve_obstacles(tree.x, tree.y, sim.player.radius)
     assert (tx - tree.x) ** 2 + (ty - tree.y) ** 2 >= (tree.r + sim.player.radius) ** 2 - 1e-3
 
-    rx, ry = sim._resolve_obstacles(river.x + river.w * 0.5, river.y + river.h * 0.5, sim.player.radius)
-    inside_river = (river.x <= rx <= river.x + river.w) and (river.y <= ry <= river.y + river.h)
-    assert inside_river is False
+    lx, ly = sim._resolve_obstacles(lake.x, lake.y, sim.player.radius)
+    norm_d = ((lx - lake.x) / (lake.rx + sim.player.radius)) ** 2 + ((ly - lake.y) / (lake.ry + sim.player.radius)) ** 2
+    assert norm_d >= 1.0 - 1e-2
 
-    # Projectiles stop on solid building, pass freely over flat river
+    # Projectiles stop on solid building, pass freely over flat lake
     assert sim.point_blocked_by_obstacle(bldg.x + 10.0, bldg.y + 10.0, 4.0) is True
-    assert sim.point_blocked_by_obstacle(river.x + 20.0, river.y + 20.0, 4.0) is False
+    assert sim.point_blocked_by_obstacle(lake.x, lake.y, 4.0) is False
 
     sim.player.x = bldg.x - 16.0
     sim.player.y = bldg.y + bldg.h * 0.5
@@ -859,6 +859,41 @@ def test_story_beats_loading_thresholds_and_persistence() -> None:
     assert restored.seen_story_beats == ["act_third", "act_two_thirds", "ossuary_reveal"]
     restored.reset_all()
     assert restored.seen_story_beats == []
+
+
+def test_obstacle_alpha_bounds_tighten_hitboxes_and_preserve_visuals() -> None:
+    worlds_data, weapons_data, upgrades_data = load_all_game_data()
+    bounds = {
+        "building": {"aspect": 1.0, "ox": 0.16, "oy": 0.08, "ow": 0.67, "oh": 0.86, "fx": 0.16, "fw": 0.67},
+        "lake": {"aspect": 1.0, "ox": 0.05, "oy": 0.06, "ow": 0.90, "oh": 0.88, "fx": 0.05, "fw": 0.90},
+        "tree": {"aspect": 1.0, "ox": 0.04, "oy": 0.05, "ow": 0.92, "oh": 0.90, "fx": 0.28, "fw": 0.45},
+    }
+    sim_raw = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1)
+    sim_fit = WorldSim("lyon", worlds_data, weapons_data, upgrades_data, seed=1, obstacle_bounds=bounds)
+
+    bldg = next(o for o in sim_fit.obstacles if o.id == "bldg_nw")
+    assert bldg.w < bldg.vis_w
+    assert bldg.x > bldg.vis_x
+
+    lake = next(o for o in sim_fit.obstacles if o.id == "lake_center")
+    assert lake.rx < lake.vis_rx
+    assert lake.ry < lake.vis_ry
+    # Shoreline collision pushes player outside the ellipse
+    lx, _ = sim_fit._resolve_obstacles(lake.x + lake.rx * 0.5, lake.y, sim_fit.player.radius)
+    assert abs(lx - lake.x) >= lake.rx
+
+    # Wide building bar splits into separate buildings with a walkable corridor between them
+    split_bldgs = sorted(
+        (o for o in sim_fit.obstacles if o.sprite == "building" and "_" in o.id and o.id.split("_")[-1].isdigit()),
+        key=lambda o: (o.vis_y, o.x),
+    )
+    assert len(split_bldgs) >= 2
+    b1, b2 = split_bldgs[0], split_bldgs[1]
+    assert b2.x - (b1.x + b1.w) > 20.0
+
+    tree_raw = next(o for o in sim_raw.obstacles if o.id == "tree_1")
+    tree_fit = next(o for o in sim_fit.obstacles if o.id == "tree_1")
+    assert tree_fit.r < tree_raw.r
 
 
 

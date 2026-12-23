@@ -76,7 +76,7 @@ Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 
 Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre. Format recommandé : **PNG transparent RGBA**.
 
-- **Acte 1** : `building`, `tree`, `river`, `skyscraper`, `subway_vent`, `street_lamp`, `clock_tower`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
+- **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `subway_vent`, `street_lamp`, `clock_tower`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
 - **Acte 2** : `neon_tower`, `torii`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
 - **Acte 3** : `pyramid`, `candle_altar`, `colonial_arch`, `sea_cliff`, `boulder`, `inca_wall`, `sun_altar`, `great_pyramid`, `nile_canal`, `obelisk`, `riad_wall`, `courtyard_basin`, `market_stall`
 - **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `basalt_pillar`, `hot_spring`, `ice_spire`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`
@@ -123,7 +123,26 @@ Optionnels — si présents, ils remplacent le fond dessiné par défaut.
 
 ---
 
-## 6. Audio (`assets/audio/`)
+## 6. Sorts & Projectiles (`assets/spells/`)
+
+Optionnels — si un PNG est absent, le jeu conserve l'effet vectoriel propre par défaut (pas de damier `NO PNG` en vol).
+Les projectiles directionnels doivent être orientés **vers la droite** (ils pivotent automatiquement selon leur trajectoire).
+
+| Fichier | Rôle |
+| :--- | :--- |
+| `arrow.png` | Flèches (Arc Spectral, Pluie de Flèches) |
+| `ofuda.png` | Talismans / esprits à tête chercheuse (Ofuda, Faucon Spectral) |
+| `chain.png` | Traits perforants (Chaînes d'Exorcisme, Lance d'Âme) |
+| `cannon_orb.png` | Orbes explosifs par défaut *(ou dédiés : `chastise_cannon.png`, `arcane_nova.png`)* |
+| `enemy_orb.png` | Orbes tirés par les boss |
+| `slash.png` | Coup en arc par défaut *(ou dédiés : `spectral_scythe.png`, `iron_gauntlets.png`)* |
+| `pulse.png` | Onde circulaire par défaut *(ou dédiés : `censer.png`, `ground_slam.png`)* |
+| `explosion.png` | Explosion d'impact par défaut *(ou dédiées : `chastise_cannon_explosion.png`, `arcane_nova_explosion.png`)* |
+| `dash.png` | Onde de choc au déclenchement du dash |
+
+---
+
+## 7. Audio (`assets/audio/`)
 
 Le jeu est **silencieux sans erreur** si les fichiers sont absents. Touche **`M`** en jeu pour couper/réactiver le son.
 *(Note : les petits bips de voix lors du défilement des dialogues sont synthétisés directement en Web Audio API et suivent le volume des effets.)*

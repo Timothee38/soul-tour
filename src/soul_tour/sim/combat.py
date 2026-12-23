@@ -64,6 +64,7 @@ class ScytheSlash:
     age: float = 0.0
     color: str = "#7dd3fc"
     owner_id: str = "p1"
+    weapon_id: str = ""
     hit_ids: set[int] = field(default_factory=set)
 
     @property
@@ -90,6 +91,7 @@ class Projectile:
     pierce: int = 1
     explosion_radius: float = 0.0
     age: float = 0.0
+    weapon_id: str = ""
     hit_ids: set[int] = field(default_factory=set)
 
     @property
@@ -108,6 +110,8 @@ class VisualEffect:
     duration: float
     color: str
     age: float = 0.0
+    owner_id: str | None = None
+    weapon_id: str = ""
 
     @property
     def radius(self) -> float:
@@ -204,6 +208,7 @@ def fire_weapon(
                     friendly=True,
                     color=color,
                     pierce=pierce,
+                    weapon_id=weapon_id,
                 )
             )
         return cooldown
@@ -227,6 +232,7 @@ def fire_weapon(
                     duration=0.20,
                     color=color,
                     owner_id=getattr(player, "player_id", "p1"),
+                    weapon_id=weapon_id,
                 )
             )
         return cooldown
@@ -255,6 +261,7 @@ def fire_weapon(
                     friendly=True,
                     color=color,
                     pierce=1,
+                    weapon_id=weapon_id,
                 )
             )
         return cooldown
@@ -284,6 +291,7 @@ def fire_weapon(
                     friendly=True,
                     color=color,
                     pierce=pierce,
+                    weapon_id=weapon_id,
                 )
             )
         return cooldown
@@ -298,6 +306,8 @@ def fire_weapon(
                 max_radius=radius,
                 duration=0.32,
                 color=color,
+                owner_id=getattr(player, "player_id", "p1"),
+                weapon_id=weapon_id,
             )
         )
         for eid in grid.query_radius(player.x, player.y, radius + 24.0):
@@ -333,6 +343,7 @@ def fire_weapon(
                 color=color,
                 pierce=1,
                 explosion_radius=explosion_radius,
+                weapon_id=weapon_id,
             )
         )
         return cooldown
@@ -483,6 +494,7 @@ def update_projectiles(
                             max_radius=proj.explosion_radius,
                             duration=0.28,
                             color=proj.color,
+                            weapon_id=f"{proj.weapon_id}_explosion" if proj.weapon_id else "",
                         )
                     )
                     for splash_id in grid.query_radius(proj.x, proj.y, proj.explosion_radius + 22.0):
@@ -507,11 +519,16 @@ def update_projectiles(
     projectiles[:] = alive
 
 
-def update_effects(dt: float, effects: list[VisualEffect]) -> None:
-    """Advance visual effects and remove expired ones."""
+def update_effects(dt: float, effects: list[VisualEffect], players: Any = None) -> None:
+    """Advance visual effects, keeping owner-bound effects centered on their player."""
+    player_map = players if isinstance(players, dict) else ({getattr(players, "player_id", "p1"): players} if players is not None else {})
     alive: list[VisualEffect] = []
     for fx in effects:
         fx.age += dt
+        if fx.owner_id and fx.owner_id in player_map:
+            owner = player_map[fx.owner_id]
+            fx.x = owner.x
+            fx.y = owner.y
         if fx.alive:
             alive.append(fx)
     effects[:] = alive

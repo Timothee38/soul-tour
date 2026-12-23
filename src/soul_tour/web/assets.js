@@ -147,6 +147,10 @@ export class AssetBank {
     return this._loadImage(`/assets/frames/${name}.png`, null);
   }
 
+  spell(name) {
+    return this._loadImage(`/assets/spells/${name}.png`, null);
+  }
+
   iconUrl(itemId) {
     return this._withVersion(`/assets/icons/${itemId}.png`);
   }

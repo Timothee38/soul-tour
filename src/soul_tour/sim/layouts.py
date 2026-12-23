@@ -76,7 +76,7 @@ def _archetype_slots(style: str) -> list[dict[str, Any]]:
             {"kind": "rect", "x": 920, "y": 150, "w": 420, "h": 64},
             {"kind": "rect", "x": 1340, "y": 360, "w": 96, "h": 360},
             {"kind": "rect", "x": 120, "y": 960, "w": 420, "h": 64},
-            {"kind": "water", "x": 1120, "y": 760, "w": 340, "h": 66},
+            {"kind": "rect", "x": 1120, "y": 820, "w": 340, "h": 72},
             {"kind": "circle", "x": 660, "y": 190, "r": 28},
             {"kind": "circle", "x": 160, "y": 460, "r": 28},
             {"kind": "circle", "x": 170, "y": 740, "r": 30},

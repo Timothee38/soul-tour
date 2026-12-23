@@ -54,6 +54,7 @@ class SoulTourClient {
     this.listeningAction = null;
     this.lastRenderedCardsKey = "";
     this.lastRenderedClassKey = "";
+    this.showHitboxes = false;
     this.storyBeatId = null;
     this.storyQueue = [];
     this.storyHubLine = null;
@@ -105,7 +106,6 @@ class SoulTourClient {
   async _init() {
     const res = await fetch("/api/bootstrap");
     this.boot = await res.json();
-    this._renderDialogue();
     this._renderKeybinds();
     this._syncVolumeUi();
     this._connectWs();
@@ -691,15 +691,29 @@ class SoulTourClient {
       const div = document.createElement("div");
       div.className = "card";
       div.style.borderColor = card.color || "#5a7294";
-      const iconId = (card.kind === "new_weapon" || card.kind === "weapon_upgrade") ? card.item_id : "seal";
-      const { url, fallbackDataUrl } = this.assets.iconSrcWithFallback(iconId, card.color);
+      const isWeapon = card.kind === "new_weapon" || card.kind === "weapon_upgrade";
+      const { url, fallbackDataUrl } = this.assets.iconSrcWithFallback(card.item_id, card.color);
+      const genericSealUrl = this.assets.iconUrl("seal");
       div.innerHTML = `
         <div class="card-key">[${idx + 1}]</div>
-        <img class="card-icon" src="${url}" onerror="this.onerror=null;this.src='${fallbackDataUrl}'" alt="" />
+        <img class="card-icon" src="${url}" alt="" />
         <div class="card-title">${card.title}</div>
         <div class="card-sub" style="color:${card.color}">${card.subtitle}</div>
         <div class="card-desc">${card.description}</div>
       `;
+      const iconImg = div.querySelector(".card-icon");
+      if (iconImg) {
+        let stage = 0;
+        iconImg.onerror = () => {
+          stage++;
+          if (!isWeapon && stage === 1) {
+            iconImg.src = genericSealUrl;
+          } else {
+            iconImg.onerror = null;
+            iconImg.src = fallbackDataUrl;
+          }
+        };
+      }
       div.onclick = () => this._send({ type: "select_card", index: idx });
       list.appendChild(div);
     });
@@ -843,10 +857,7 @@ class SoulTourClient {
           }
           return;
         }
-        if (e.code === "Space") {
-          const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
-          if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
-        } else if (e.code === "Enter" && this.state?.is_host) {
+        if (e.code === "Enter" && this.state?.is_host) {
           const seen = this.state?.save?.seen_story_beats || [];
           this._send({ type: "action", action: seen.includes("intro") ? "set_screen" : "play_intro", screen: "WORLD_MAP" });
         }
@@ -868,6 +879,10 @@ class SoulTourClient {
           return;
         }
         if (this.pauseModalOpen) return;
+        if (key === "h" && !isEnd) {
+          this.showHitboxes = !this.showHitboxes;
+          return;
+        }
         if ((e.code === "Space" || e.key === " ") && !isEnd && this.state.run.status === "PLAYING") {
           e.preventDefault();
           this.dashQueued = true;
@@ -909,10 +924,6 @@ class SoulTourClient {
     });
 
     // Buttons
-    document.getElementById("hub-dialogue").onclick = () => {
-      const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
-      if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
-    };
     document.getElementById("btn-open-map").onclick = () => {
       const seen = this.state?.save?.seen_story_beats || [];
       if (seen.includes("intro")) {
@@ -1155,6 +1166,13 @@ class SoulTourClient {
     requestAnimationFrame((t) => this._loop(t));
   }
 
+  _spriteDims(spr, targetH) {
+    const sw = spr?.naturalWidth || spr?.width || 1;
+    const sh = spr?.naturalHeight || spr?.height || 1;
+    const ratio = sw / Math.max(1, sh);
+    return [targetH * ratio, targetH];
+  }
+
   _drawHub(ctx, w, h) {
     const bg = this.assets.background("hub_bg");
     if (bg) {
@@ -1173,18 +1191,24 @@ class SoulTourClient {
       ctx.strokeStyle = "#5e508c";
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(w, fy); ctx.stroke();
-
-      // Master silhouette & glowing eyes + Lantern
-      const bob = Math.sin(this.timeS * 1.8) * 8;
-      const mx = w / 2, my = h * 0.36 + bob;
-      ctx.fillStyle = "#1c1630";
-      ctx.beginPath();
-      ctx.moveTo(mx - 88, fy + 10); ctx.lineTo(mx, my - 86); ctx.lineTo(mx + 88, fy + 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#7dd3fc";
-      ctx.beginPath(); ctx.arc(mx - 16, my - 20, 6, 0, Math.PI * 2); ctx.arc(mx + 16, my - 20, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath(); ctx.arc(mx + 78, my + 38, 16, 0, Math.PI * 2); ctx.fill();
     }
+
+    // La Mort sprite anchored on the central altar landing (uses assets/sprites/death.png or death_0/_1.png)
+    const deathFootY = h * 0.675;
+    const bob = Math.sin(this.timeS * 1.8) * 6;
+    const deathFrame = Math.floor(this.timeS * 3) % 2;
+    const deathSpr = this.assets.sprite("death", 168, 196, "#facc15", deathFrame);
+    const dh = Math.max(180, Math.round(h * 0.285));
+    const [dw] = this._spriteDims(deathSpr, dh);
+    const dx = w / 2 - dw / 2;
+    const dy = deathFootY - dh + bob;
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 12, 24, 0.52)";
+    ctx.beginPath(); ctx.ellipse(w / 2, deathFootY - 4, dw * 0.34, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(deathSpr, dx, dy, dw, dh);
+    ctx.restore();
     ctx.font = "800 54px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.fillStyle = "#fde047";
@@ -1193,7 +1217,7 @@ class SoulTourClient {
     ctx.fillStyle = "#c4b5fd";
     ctx.fillText("Antichambre de la Mort", w / 2, Math.max(108, h * 0.14));
 
-    // Preview of the currently selected class sprite in the Hub
+    // Preview of the currently selected class sprite standing in front of the left benches
     const classesMap = this.boot?.classes?.classes || {};
     const youClass = this.state?.you_class || "archer";
     const classCfg = classesMap[youClass] || classesMap.archer;
@@ -1201,19 +1225,22 @@ class SoulTourClient {
     const accent = classCfg?.color || "#7dd3fc";
     const frameIdx = Math.floor(this.timeS * 4) % 2;
     const previewSpr = this.assets.sprite(spriteName, 96, 112, accent, frameIdx);
-    const pw = 108, ph = 126;
-    const px = Math.max(48, w * 0.14);
-    const py = h * 0.56 - ph + 14;
+    const ph = Math.max(130, Math.round(h * 0.21));
+    const [pw] = this._spriteDims(previewSpr, ph);
+    const heroFootY = h * 0.875;
+    const px = Math.max(36, w * 0.175 - pw / 2);
+    const py = heroFootY - ph;
     ctx.save();
-    ctx.fillStyle = "rgba(8, 12, 24, 0.55)";
-    ctx.beginPath(); ctx.ellipse(px + pw / 2, py + ph - 4, pw * 0.44, 14, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = "rgba(8, 12, 24, 0.58)";
+    ctx.beginPath(); ctx.ellipse(px + pw / 2, heroFootY - 6, pw * 0.36, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(previewSpr, px, py, pw, ph);
     if (classCfg?.name) {
       ctx.font = "700 14px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = accent;
-      ctx.fillText(classCfg.name.toUpperCase(), px + pw / 2, py - 10);
+      ctx.fillText(classCfg.name.toUpperCase(), px + pw / 2, py - 8);
     }
     ctx.restore();
   }
@@ -1490,7 +1517,8 @@ class SoulTourClient {
         const [rx] = toS(492, 0);
         ctx.fillRect(rx, ay, 44 * zoom, run.arena_h * zoom);
       }
-      if (run.lake) {
+      const hasLakeObs = (run.obstacles || []).some((o) => o.sprite === "lake");
+      if (run.lake && !hasLakeObs) {
         const [lx, ly] = toS(run.lake.x, run.lake.y);
         ctx.strokeStyle = "#705c44";
         ctx.lineWidth = 14 * zoom;
@@ -1522,31 +1550,70 @@ class SoulTourClient {
       ctx.strokeStyle = "#caa656"; ctx.lineWidth = 3; ctx.strokeRect(bx0 + 6, by0 + 6, bw - 12, bh - 12);
     }
 
-    // Helper for obstacles
+    // Helper for obstacles (uses vis_* anchors so alpha-tightened hitboxes don't shrink sprites)
     const drawObs = (o) => {
-      const baseW = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? o.rx * 4 : o.w * 2;
-      const baseH = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? o.ry * 4 : o.h * 2;
+      const vx = o.vis_w ? o.vis_x : o.x;
+      const vy = o.vis_h ? o.vis_y : o.y;
+      const vw = o.vis_w || o.w;
+      const vh = o.vis_h || o.h;
+      const vrx = o.vis_rx || o.rx;
+      const vry = o.vis_ry || o.ry;
+      const baseW = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? vrx * 4 : vw * 2;
+      const baseH = o.shape === "circle" ? o.r * 4 : o.shape === "ellipse" ? vry * 4 : vh * 2;
       const spr = this.assets.obstacle(o.sprite, o.shape, baseW, baseH, o.color);
+      const sw = spr?.naturalWidth || spr?.width || 1;
+      const sh = spr?.naturalHeight || spr?.height || 1;
+      const natRatio = sw / Math.max(1, sh);
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       if (o.shape === "circle") {
-        const [ox, oy] = toS(o.x - o.r, o.y - o.r);
-        const sz = o.r * 2 * zoom;
-        if (o.blocks_projectiles) {
-          ctx.fillStyle = "rgba(10,16,14,0.45)";
-          ctx.beginPath(); ctx.ellipse(ox + sz / 2 + 6, oy + sz / 2 + 10, sz / 2, sz / 2, 0, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.drawImage(spr, ox, oy, sz, sz);
+        // Big trees towering 3x+ above the player/mobs, anchored at trunk base
+        const [cx, cy] = toS(o.x, o.y);
+        const targetH = o.r * 4.8 * zoom;
+        const [dw, dh] = this._spriteDims(spr, targetH);
+        ctx.drawImage(spr, cx - dw / 2, cy + o.r * zoom - dh, dw, dh);
       } else if (o.shape === "ellipse") {
-        const [ox, oy] = toS(o.x - o.rx, o.y - o.ry);
-        ctx.drawImage(spr, ox, oy, o.rx * 2 * zoom, o.ry * 2 * zoom);
+        // Single giant central lake aligned 1:1 with its ellipse collision box
+        const [cx, cy] = toS(o.vis_rx ? o.vis_x : o.x, o.vis_ry ? o.vis_y : o.y);
+        const drawW = vrx * 2 * zoom;
+        const drawH = vry * 2 * zoom;
+        ctx.drawImage(spr, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
       } else {
-        const [ox, oy] = toS(o.x, o.y);
-        const ow = o.w * zoom, oh = o.h * zoom;
+        const [ox, oy] = toS(vx, vy);
+        const ow = vw * zoom, oh = vh * zoom;
+        const boxRatio = ow / Math.max(1, oh);
         if (o.blocks_projectiles) {
-          ctx.fillStyle = "rgba(10,14,20,0.45)";
-          ctx.fillRect(ox + 8, oy + 10, ow, oh);
+          const minTileW = 190 * zoom;
+          const minTileH = 175 * zoom;
+          if (vw > 260 && boxRatio > natRatio * 1.55 && ow > minTileW * 1.45) {
+            const cols = Math.max(2, Math.round(ow / Math.max(minTileW, oh * natRatio)));
+            const tileW = ow / cols;
+            const tileH = tileW / natRatio;
+            const drawY = oy + oh - tileH;
+            for (let i = 0; i < cols; i++) {
+              ctx.drawImage(spr, ox + i * tileW, drawY, tileW, tileH);
+            }
+          } else if (vh > 250 && boxRatio < natRatio * 0.65 && oh > minTileH * 1.45) {
+            const rows = Math.max(2, Math.round(oh / Math.max(minTileH, ow / natRatio)));
+            const tileH = oh / rows;
+            const tileW = tileH * natRatio;
+            const drawX = ox + (ow - tileW) / 2;
+            for (let i = 0; i < rows; i++) {
+              ctx.drawImage(spr, drawX, oy + i * tileH, tileW, tileH);
+            }
+          } else {
+            // Single unstretched building matching [vis_x .. vis_x + vis_w] 1:1
+            const drawW = ow;
+            const drawH = drawW / natRatio;
+            ctx.drawImage(spr, ox, oy + oh - drawH, drawW, drawH);
+          }
+        } else {
+          ctx.drawImage(spr, ox, oy, ow, oh);
         }
-        ctx.drawImage(spr, ox, oy, ow, oh);
       }
+      ctx.restore();
     };
 
     for (const o of run.obstacles) if (!o.blocks_projectiles) drawObs(o);
@@ -1585,19 +1652,27 @@ class SoulTourClient {
       ctx.restore();
     }
 
-    // Visual effects
+    // Visual effects (prefers assets/spells/<weapon_id>.png, then <kind>.png, then vector ring)
     for (const fx of run.effects) {
       const [fxX, fxY] = toS(fx.x, fx.y);
+      const spellImg = (fx.weapon_id && this.assets.spell(fx.weapon_id)) || this.assets.spell(fx.kind);
       ctx.save();
-      if (fx.kind === "dash") {
-        ctx.strokeStyle = "#7dd3fc";
-        ctx.lineWidth = 4;
-        ctx.globalAlpha = 0.85;
+      if (spellImg) {
+        const d = Math.max(12, fx.radius * 2 * zoom);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(spellImg, fxX - d / 2, fxY - d / 2, d, d);
       } else {
-        ctx.strokeStyle = fx.color;
-        ctx.lineWidth = fx.kind === "explosion" ? 5 : 3;
+        if (fx.kind === "dash") {
+          ctx.strokeStyle = "#7dd3fc";
+          ctx.lineWidth = 4;
+          ctx.globalAlpha = 0.85;
+        } else {
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = fx.kind === "explosion" ? 5 : 3;
+        }
+        ctx.beginPath(); ctx.arc(fxX, fxY, Math.max(3, fx.radius * zoom), 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.beginPath(); ctx.arc(fxX, fxY, Math.max(3, fx.radius * zoom), 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -1608,40 +1683,41 @@ class SoulTourClient {
       const pulse = (13 + Math.sin(this.timeS * 4 + ch.id) * 3) * zoom;
       ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.stroke();
-      const sz = 26 * zoom;
+      const sz = 36 * zoom;
       ctx.drawImage(chestSpr, cx - sz / 2, cy - sz / 2, sz, sz);
     }
 
     // Corpse
     if (run.corpse) {
       const [cx, cy] = toS(run.corpse.x, run.corpse.y);
-      const pulse = (16 + Math.sin(this.timeS * 5) * 4) * zoom;
+      const pulse = (18 + Math.sin(this.timeS * 5) * 4) * zoom;
       ctx.strokeStyle = "#c4b5fd"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.stroke();
       const spr = this.assets.sprite("corpse", 96, 112, "#c4b5fd");
-      ctx.drawImage(spr, cx - 13 * zoom, cy - 20 * zoom, 26 * zoom, 30 * zoom);
+      ctx.drawImage(spr, cx - 18 * zoom, cy - 28 * zoom, 36 * zoom, 42 * zoom);
     }
 
     // Soul orbs
     const soulSpr = this.assets.sprite("soul", 48, 48, "#5eead4");
-    const osz = 11 * zoom;
+    const osz = 15 * zoom;
     for (const s of run.souls) {
       const [ox, oy] = toS(s.x, s.y + Math.sin(s.age * 5) * 1.5);
       if (ox < -osz || ox > w + osz || oy < -osz || oy > h + osz) continue;
       ctx.drawImage(soulSpr, ox - osz / 2, oy - osz / 2, osz, osz);
     }
 
-    // Enemies
+    // Enemies (visually magnified above their forgiving hitbox)
     for (const e of run.enemies) {
       const [ex, ey] = toS(e.x, e.y);
-      if (ex < -160 || ex > w + 160 || ey < -160 || ey > h + 160) continue;
-      const dim = e.is_boss ? 42 * zoom : Math.max(14, e.radius * 2.4) * zoom;
+      if (ex < -200 || ex > w + 200 || ey < -200 || ey > h + 200) continue;
+      const dim = e.is_boss ? 68 * zoom : Math.max(24, e.radius * 3.6) * zoom;
       const frameIdx = Math.floor((e.anim_time || 0) * 6) % 2;
       const name = e.is_boss ? `boss_${run.world_id}` : e.type;
       const spr = this.assets.sprite(name, e.is_boss ? 160 : 96, e.is_boss ? 160 : 96, e.is_boss ? "#ff5d73" : "#a78bfa", frameIdx);
+      const [ew, eh] = this._spriteDims(spr, dim);
       ctx.save();
-      if (e.hit_flash) ctx.filter = "brightness(2.4)";
-      ctx.drawImage(spr, ex - dim / 2, ey - dim / 2, dim, dim);
+      if (e.hit_flash) ctx.globalAlpha = 0.55;
+      ctx.drawImage(spr, ex - ew / 2, ey - eh / 2, ew, eh);
       ctx.restore();
 
       // Health bar above any non-boss enemy that took damage without being one-shot
@@ -1666,18 +1742,15 @@ class SoulTourClient {
       const [px, py] = toS(p.x, p.y);
       const liftY = (p.knockup_arc || 0) * 28 * zoom;
       const drawY = py - liftY;
-      const pw = 20 * zoom, ph = 24 * zoom;
+      const [pw, ph] = this._spriteDims(pSpr, 42 * zoom);
       ctx.save();
       if (!p.alive) ctx.globalAlpha = 0.3;
-      else if (p.hurt_flash) ctx.filter = "brightness(2.2) saturate(2)";
+      else if (p.hurt_flash) ctx.globalAlpha = 0.55;
       else if (p.dashing) {
-        ctx.save();
         ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
         ctx.strokeStyle = "#7dd3fc";
         ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(px, drawY, 16 * zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.restore();
-        ctx.filter = "brightness(1.7) drop-shadow(0 0 8px #38bdf8)";
       }
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2;
@@ -1708,21 +1781,46 @@ class SoulTourClient {
       }
     }
 
-    // Scythe slashes
+    // Scythe / melee slashes (prefers assets/spells/<weapon_id>.png, then slash.png)
+    const fallbackSlashImg = this.assets.spell("slash");
     for (const sl of run.slashes) {
       const [sx, sy] = toS(sl.x, sl.y);
       const r = sl.range * zoom;
-      const ri = Math.max(10 * zoom, (sl.range - 14) * zoom);
-      ctx.fillStyle = sl.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, sl.angle - sl.arc_rad / 2, sl.angle + sl.arc_rad / 2, false);
-      ctx.arc(sx, sy, ri, sl.angle + sl.arc_rad / 2, sl.angle - sl.arc_rad / 2, true);
-      ctx.closePath(); ctx.fill();
+      const slashImg = (sl.weapon_id && this.assets.spell(sl.weapon_id)) || fallbackSlashImg;
+      if (slashImg) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(sl.angle);
+        const [sw, sh] = this._spriteDims(slashImg, r * 1.65);
+        ctx.drawImage(slashImg, -sw * 0.28, -sh / 2, sw, sh);
+        ctx.restore();
+      } else {
+        const ri = Math.max(10 * zoom, (sl.range - 14) * zoom);
+        ctx.fillStyle = sl.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, sl.angle - sl.arc_rad / 2, sl.angle + sl.arc_rad / 2, false);
+        ctx.arc(sx, sy, ri, sl.angle + sl.arc_rad / 2, sl.angle - sl.arc_rad / 2, true);
+        ctx.closePath(); ctx.fill();
+      }
     }
 
-    // Projectiles
+    // Projectiles (prefers assets/spells/<weapon_id>.png, then <kind>.png, rotated along velocity)
     for (const pr of run.projectiles) {
       const [qx, qy] = toS(pr.x, pr.y);
+      const pImg = (pr.weapon_id && this.assets.spell(pr.weapon_id)) || this.assets.spell(pr.kind);
+      if (pImg) {
+        const ang = Math.atan2(pr.vy, pr.vx);
+        const targetH = Math.max(16, pr.radius * 3.8) * zoom;
+        const [pw, ph] = this._spriteDims(pImg, targetH);
+        ctx.save();
+        ctx.translate(qx, qy);
+        ctx.rotate(ang);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(pImg, -pw / 2, -ph / 2, pw, ph);
+        ctx.restore();
+        continue;
+      }
       if (pr.kind === "arrow") {
         const ang = Math.atan2(pr.vy, pr.vx);
         const hl = 11 * zoom * 0.7;
@@ -1750,6 +1848,43 @@ class SoulTourClient {
 
     // Solid obstacles rendered above ground
     for (const o of run.obstacles) if (o.blocks_projectiles) drawObs(o);
+
+    // Optional hitbox debug overlay (toggle with [H])
+    if (this.showHitboxes) {
+      ctx.save();
+      for (const o of run.obstacles) {
+        ctx.strokeStyle = o.blocks_projectiles ? "rgba(74, 222, 128, 0.9)" : "rgba(56, 189, 248, 0.9)";
+        ctx.fillStyle = o.blocks_projectiles ? "rgba(74, 222, 128, 0.16)" : "rgba(56, 189, 248, 0.16)";
+        ctx.lineWidth = 2;
+        if (o.shape === "circle") {
+          const [cx, cy] = toS(o.x, o.y);
+          ctx.beginPath(); ctx.arc(cx, cy, o.r * zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (o.shape === "ellipse") {
+          const [cx, cy] = toS(o.x, o.y);
+          ctx.beginPath(); ctx.ellipse(cx, cy, o.rx * zoom, o.ry * zoom, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          const [ox, oy] = toS(o.x, o.y);
+          ctx.fillRect(ox, oy, o.w * zoom, o.h * zoom);
+          ctx.strokeRect(ox, oy, o.w * zoom, o.h * zoom);
+        }
+      }
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      for (const p of run.players) {
+        const [px, py] = toS(p.x, p.y);
+        ctx.beginPath(); ctx.arc(px, py, p.radius * zoom, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.strokeStyle = "#ff5d73";
+      for (const e of run.enemies) {
+        const [ex, ey] = toS(e.x, e.y);
+        ctx.beginPath(); ctx.arc(ex, ey, e.radius * zoom, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.font = "800 13px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText("DEBUG HITBOX [H] ACTIF", 18, h - 82);
+      ctx.restore();
+    }
 
     // Optional LoL ornamental screen frame
     const hudFrame = this.assets.frame("hud_frame");
@@ -1870,19 +2005,36 @@ class SoulTourClient {
       ctx.fillText(`${run.boss.name.toUpperCase()}${phaseTag}`, w / 2, by + 32);
     }
 
-    // Bottom-left weapon chips
+    // Bottom-left weapon & passive seal chips (large HD icons)
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    let wx = 16;
     if (me?.weapons) {
-      let wx = 16;
       for (const [wid, lv] of Object.entries(me.weapons)) {
-        ctx.fillStyle = "rgba(14,20,38,0.9)"; ctx.strokeStyle = "#64748b";
-        ctx.fillRect(wx, h - 66, 56, 48); ctx.strokeRect(wx, h - 66, 56, 48);
+        ctx.fillStyle = "rgba(14,20,38,0.92)"; ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 1.5;
+        ctx.fillRect(wx, h - 82, 74, 66); ctx.strokeRect(wx, h - 82, 74, 66);
         const ic = this.assets.iconCanvas(wid, "#7dd3fc");
-        ctx.drawImage(ic, wx + 4, h - 62, 34, 34);
-        ctx.font = "800 14px 'Segoe UI', sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#f8fafc";
-        ctx.fillText(String(lv), wx + 52, h - 22);
-        wx += 64;
+        ctx.drawImage(ic, wx + 6, h - 78, 54, 54);
+        ctx.font = "800 15px 'Segoe UI', sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#f8fafc";
+        ctx.fillText(String(lv), wx + 70, h - 22);
+        wx += 82;
       }
     }
+    if (me?.passives) {
+      wx += 6;
+      for (const [pid, lv] of Object.entries(me.passives)) {
+        if (!lv) continue;
+        ctx.fillStyle = "rgba(14,20,38,0.90)"; ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 1.5;
+        ctx.fillRect(wx, h - 74, 64, 58); ctx.strokeRect(wx, h - 74, 64, 58);
+        const ic = this.assets.iconCanvas(pid, "#5eead4");
+        ctx.drawImage(ic, wx + 5, h - 70, 46, 46);
+        ctx.font = "800 14px 'Segoe UI', sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#fde68a";
+        ctx.fillText(String(lv), wx + 60, h - 22);
+        wx += 70;
+      }
+    }
+    ctx.restore();
 
     // Off-screen corpse arrow
     if (run.corpse) {
