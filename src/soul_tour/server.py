@@ -13,7 +13,7 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data, load_classes_data
+from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data, load_classes_data, load_story_data
 from soul_tour.sim.save_state import (
     DEFAULT_KEYBINDS,
     DEFAULT_SAVE_PATH,
@@ -22,6 +22,7 @@ from soul_tour.sim.save_state import (
     VALID_CLASSES,
     VALID_DIFFICULTIES,
     SaveState,
+    compute_pending_story_beat,
     load_save,
     write_save,
 )
@@ -68,6 +69,7 @@ class SoulTourServer:
     ) -> None:
         self.worlds_data, self.weapons_data, self.upgrades_data = load_all_game_data(data_dir or DATA_DIR)
         self.classes_data = load_classes_data(data_dir or DATA_DIR)
+        self.story_data = load_story_data(data_dir or DATA_DIR)
         self.assets_dir = assets_dir or ASSETS_DIR
         self.save_path = Path(save_path)
         self.persist_save = persist_save
@@ -78,6 +80,7 @@ class SoulTourServer:
             self.save.unlock_all_dev(self._all_city_ids(include_all=True))
 
         self.state: str = "HUB"  # "HUB" | "WORLD_MAP" | "SETTINGS" | "RUN"
+        self.active_story_beat: str | None = None
         self.paused: bool = False
         self.sim: WorldSim | None = None
         self.run_outcome_saved: bool = False
@@ -116,6 +119,8 @@ class SoulTourServer:
             "next_unlock_world": next_world,
             "next_unlock_requires_clear": req_clear,
             "active_city_ids": ordered,
+            "seen_story_beats": list(self.save.seen_story_beats),
+            "active_story_beat": self.active_story_beat,
             "dev_mode": self.dev_mode,
             "dev_god_mode": self.dev_god_mode,
             "permanent_passives": dict(self.save.permanent_passives),
@@ -187,6 +192,12 @@ class SoulTourServer:
         limit = max(MIN_CITY_COUNT, min(MAX_CITY_COUNT, int(self.save.settings.city_count)))
         return ordered[:limit]
 
+    def _check_auto_story_beats(self) -> None:
+        if self.active_story_beat is None and self.state in ("HUB", "WORLD_MAP"):
+            pending = compute_pending_story_beat(self.save, self._all_city_ids())
+            if pending is not None:
+                self.active_story_beat = pending
+
     def _persist_run_outcome(self) -> None:
         if self.sim is None or self.run_outcome_saved:
             return
@@ -197,6 +208,8 @@ class SoulTourServer:
             self.save.check_secret_unlocks(self._all_city_ids())
             self.save.corpses.pop(self.sim.world_id, None)
             self.save.total_kills += sum(p.kills for p in self.sim.players.values())
+            if self.sim.world_id == "mirror_ossuary" and "epilogue_paradise" not in self.save.seen_story_beats:
+                self.active_story_beat = "epilogue_paradise"
             self._save_if_enabled()
             self.run_outcome_saved = True
         elif self.sim.status == RunStatus.DEFEAT:
@@ -520,13 +533,34 @@ class SoulTourServer:
                 if target in ("HUB", "WORLD_MAP", "SETTINGS"):
                     self.paused = False
                     self.state = target
+                    self._check_auto_story_beats()
+            elif action == "play_intro":
+                self.active_story_beat = "intro"
+            elif action == "complete_story_beat":
+                beat_id = str(msg.get("beat_id") or self.active_story_beat or "")
+                if beat_id:
+                    self.save.mark_story_seen(beat_id)
+                    self._save_if_enabled()
+                self.active_story_beat = None
+                if beat_id == "intro":
+                    self.state = "WORLD_MAP"
+                    self._check_auto_story_beats()
+                elif beat_id == "ossuary_confrontation":
+                    self._start_run("mirror_ossuary")
+                elif beat_id == "epilogue_paradise":
+                    self.state = "HUB"
+                else:
+                    self._check_auto_story_beats()
             elif action == "set_pause":
                 if self.state == "RUN":
                     self.paused = bool(msg.get("paused", False))
             elif action == "start_run":
                 world_id = str(msg.get("world_id", "lyon"))
                 if world_id in self.save.unlocked_worlds:
-                    self._start_run(world_id)
+                    if world_id == "mirror_ossuary" and "ossuary_confrontation" not in self.save.seen_story_beats:
+                        self.active_story_beat = "ossuary_confrontation"
+                    else:
+                        self._start_run(world_id)
             elif action == "buy_world":
                 world_id = str(msg.get("world_id", ""))
                 target_cfg = next((w for w in self.worlds_data.get("worlds", []) if w.get("id") == world_id), None)
@@ -553,11 +587,13 @@ class SoulTourServer:
                     self._save_if_enabled()
                 self.paused = False
                 self.state = "WORLD_MAP"
+                self._check_auto_story_beats()
             elif action == "replay":
                 self._start_run(self.active_world_id)
             elif action == "reset_save":
                 self.save.reset_all()
                 self.dev_god_mode = False
+                self.active_story_beat = None
                 self.sim = None
                 self.paused = False
                 self.state = "HUB"
@@ -599,6 +635,7 @@ class SoulTourServer:
                 "weapons": self.weapons_data,
                 "upgrades": self.upgrades_data,
                 "classes": self.classes_data,
+                "story": self.story_data,
                 "save": self._save_summary(),
                 "lan_url": self.lan_url,
                 "max_players": MAX_PLAYERS,

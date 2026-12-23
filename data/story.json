@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "beats": {
+    "intro": {
+      "id": "intro",
+      "mood": "sanctuary",
+      "background": "story_sanctuary",
+      "show_death": true,
+      "lines": [
+        { "speaker": "death", "name": "La Mort", "text": "Bienvenue dans mon Antichambre, jeune disciple. Ton heure est passée, mais ton œuvre ne fait que commencer." },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Maître… où sommes-nous ? Que dois-je faire exactement ?" },
+        { "speaker": "death", "name": "La Mort", "text": "Des âmes égarées errent encore dans les grandes villes du monde. Prends cette Lanterne et va les récolter." },
+        { "speaker": "death", "name": "La Mort", "text": "Avant que je n'ouvre le portail, as-tu des questions ?", "choices": [
+          {
+            "label": "Comment fonctionne la Lanterne ?",
+            "reply": [
+              { "speaker": "death", "name": "La Mort", "text": "Chaque âme capturée nourrit la Lanterne. Elle t'ouvre la route vers la ville suivante." },
+              { "speaker": "death", "name": "La Mort", "text": "Les sceaux que tu obtiens se conservent d'une ville à l'autre. Deviens plus fort à chaque récolte." }
+            ],
+            "return_to_choices": true
+          },
+          {
+            "label": "Comment me battre et esquiver ?",
+            "reply": [
+              { "speaker": "death", "name": "La Mort", "text": "Déplace-toi avec ZQSD, vise à la souris : tes armes et sorts frappent automatiquement." },
+              { "speaker": "death", "name": "La Mort", "text": "Appuie sur ESPACE pour dasher à travers le danger, et choisis 1 carte parmi 3 à chaque montée de niveau." }
+            ],
+            "return_to_choices": true
+          },
+          {
+            "label": "Je suis prêt ! Ouvre la Carte du Monde.",
+            "reply": [
+              { "speaker": "death", "name": "La Mort", "text": "Parfait. Je grave les coordonnées de Lyon dans le portail…", "effect": "portal_map" },
+              { "speaker": "death", "name": "La Mort", "text": "Utilise la Carte du Monde pour te téléporter et ramène-moi toutes ces âmes !" }
+            ],
+            "return_to_choices": false
+          }
+        ]}
+      ]
+    },
+    "act_third": {
+      "id": "act_third",
+      "mood": "doubt",
+      "background": "story_doubt",
+      "show_death": false,
+      "lines": [
+        { "speaker": "hero", "name": "Le Passeur", "text": "Attends… je commence à trouver bizarre toute cette collecte d'âmes en peine." },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Les gens que j'ai croisés dans ces villes n'avaient pas l'air d'être forcément aux portes de la mort…" },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Et pourtant la Lanterne brille de plus en plus fort. Je dois continuer… pour comprendre." }
+      ]
+    },
+    "act_two_thirds": {
+      "id": "act_two_thirds",
+      "mood": "suspicion",
+      "background": "story_suspicion",
+      "show_death": false,
+      "lines": [
+        { "speaker": "hero", "name": "Le Passeur", "text": "La Mort est vraiment suspecte à nous envoyer dans des villes aussi peuplées…" },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Tout à l'heure, j'ai entendu des âmes murmurer dans mes oreilles." },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Elles disaient qu'elles ne souhaitaient pas partir encore… et que leur moment n'était pas arrivé." }
+      ]
+    },
+    "ossuary_reveal": {
+      "id": "ossuary_reveal",
+      "mood": "revelation",
+      "background": "story_revelation",
+      "show_death": false,
+      "lines": [
+        { "speaker": "hero", "name": "Le Passeur", "text": "Je comprends enfin… Tout s'éclaire d'une lumière glaciale." },
+        { "speaker": "hero", "name": "Le Passeur", "text": "La Mort nous a envoyés faucher des gens qui ne devaient pas mourir depuis tout ce temps !" },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Nous devons venger les {souls} âmes que nous avons récoltées… L'Ossuaire des Miroirs vient de s'ouvrir !" }
+      ]
+    },
+    "ossuary_confrontation": {
+      "id": "ossuary_confrontation",
+      "mood": "confrontation",
+      "background": "story_confrontation",
+      "show_death": true,
+      "lines": [
+        { "speaker": "hero", "name": "Le Passeur", "text": "Arrête ta comédie, Maître ! Tu nous as fait faucher des innocents dont l'heure n'était pas venue !" },
+        { "speaker": "death", "name": "La Mort", "text": "Oh… tu as fini par regarder dans les miroirs ? Quelle déception." },
+        { "speaker": "death", "name": "La Mort", "text": "Ces {souls} âmes m'appartiennent. Puisque tu oses me défier, je vais prendre la tienne de mes propres mains !" }
+      ]
+    },
+    "epilogue_paradise": {
+      "id": "epilogue_paradise",
+      "mood": "paradise",
+      "background": "story_paradise",
+      "show_death": true,
+      "lines": [
+        { "speaker": "death", "name": "La Mort", "text": "Impossible… la Lanterne… se brise…", "effect": "souls_to_paradise" },
+        { "speaker": "narrator", "name": "Souffle Céleste", "text": "La Lanterne vole en éclats. Un tourbillon d'or et d'azur s'élève dans l'Ossuaire." },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Allez en paix… Vous êtes libres, vous tous qui n'aviez pas demandé à partir." },
+        { "speaker": "narrator", "name": "Épilogue", "text": "Les {souls} âmes perdues s'envolent doucement vers le Paradis, baignant le monde d'une lumière apaisée." }
+      ]
+    }
+  }
+}

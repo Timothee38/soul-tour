@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -131,6 +132,7 @@ class SaveState:
     corpses: dict[str, CorpseRecord] = field(default_factory=dict)
     permanent_passives: dict[str, int] = field(default_factory=dict)
     selected_class: str | None = None
+    seen_story_beats: list[str] = field(default_factory=list)
     total_runs: int = 0
     total_kills: int = 0
     settings: UserSettings = field(default_factory=UserSettings)
@@ -145,6 +147,7 @@ class SaveState:
             "corpses": {world_id: rec.to_dict() for world_id, rec in self.corpses.items()},
             "permanent_passives": {str(k): int(v) for k, v in self.permanent_passives.items() if int(v) > 0},
             "selected_class": self.selected_class if self.selected_class in VALID_CLASSES else None,
+            "seen_story_beats": list(dict.fromkeys(self.seen_story_beats)),
             "total_runs": int(self.total_runs),
             "total_kills": int(self.total_kills),
             "settings": self.settings.to_dict(),
@@ -174,6 +177,8 @@ class SaveState:
                     permanent_passives[str(pid)] = ilv
         raw_class = raw.get("selected_class")
         selected_class = str(raw_class).lower() if isinstance(raw_class, str) and str(raw_class).lower() in VALID_CLASSES else None
+        seen_raw = raw.get("seen_story_beats") or []
+        seen_story_beats = [str(b) for b in seen_raw] if isinstance(seen_raw, list) else []
         settings_raw = raw.get("settings")
         settings = UserSettings.from_dict(settings_raw) if isinstance(settings_raw, dict) else UserSettings()
         return cls(
@@ -183,6 +188,7 @@ class SaveState:
             corpses=corpses,
             permanent_passives=permanent_passives,
             selected_class=selected_class,
+            seen_story_beats=list(dict.fromkeys(seen_story_beats)),
             total_runs=max(0, int(raw.get("total_runs", 0))),
             total_kills=max(0, int(raw.get("total_kills", 0))),
             settings=settings,
@@ -196,6 +202,11 @@ class SaveState:
         if unlocks_next and unlocks_next not in self.unlocked_worlds:
             self.unlocked_worlds.append(unlocks_next)
 
+    def mark_story_seen(self, beat_id: str) -> None:
+        key = str(beat_id).strip()
+        if key and key not in self.seen_story_beats:
+            self.seen_story_beats.append(key)
+
     def reset_all(self) -> None:
         """Reset all progression, corpses, permanent seals, class choice, and settings."""
         self.lantern_souls = 0
@@ -204,6 +215,7 @@ class SaveState:
         self.corpses = {}
         self.permanent_passives = {}
         self.selected_class = None
+        self.seen_story_beats = []
         self.total_runs = 0
         self.total_kills = 0
         self.settings = UserSettings()
@@ -287,6 +299,24 @@ class SaveState:
         self.unlocked_worlds.append(world_id)
         secret_unlocked = self.check_secret_unlocks(all_city_ids, secret_world_id)
         return (True, secret_unlocked)
+
+
+def compute_pending_story_beat(save: SaveState, active_city_ids: list[str]) -> str | None:
+    """Return the next unseen milestone story beat based on beaten cities & finale status."""
+    seen = set(save.seen_story_beats)
+    if "mirror_ossuary" in save.completed_worlds and "epilogue_paradise" not in seen:
+        return "epilogue_paradise"
+    if not active_city_ids:
+        return None
+    n = len(active_city_ids)
+    beaten = sum(1 for cid in active_city_ids if cid in save.completed_worlds)
+    if "mirror_ossuary" in save.unlocked_worlds and beaten >= n and "ossuary_reveal" not in seen:
+        return "ossuary_reveal"
+    if beaten >= math.ceil(2 * n / 3) and "act_two_thirds" not in seen:
+        return "act_two_thirds"
+    if beaten >= math.ceil(n / 3) and "act_third" not in seen:
+        return "act_third"
+    return None
 
 
 def load_save(path: Path | str = DEFAULT_SAVE_PATH) -> SaveState:

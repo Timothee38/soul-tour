@@ -20,14 +20,62 @@ export class AudioManager {
     this._musicPhase = "idle"; // "idle" | "fade_out" | "fade_in"
     this._fadeLevel = 0.0;
     this._unlocked = false;
+    this._audioCtx = null;
+    this._lastBlip = 0;
   }
 
   unlock() {
+    if (!this._audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      this._audioCtx = new Ctx();
+    }
+    if (this._audioCtx && this._audioCtx.state === "suspended") {
+      this._audioCtx.resume().catch(() => {});
+    }
     if (this._unlocked) return;
     this._unlocked = true;
     if (this._musicEl && this._musicEl.paused && !this.muted) {
       this._musicEl.play().catch(() => {});
     }
+  }
+
+  playTextBlip(speaker = "hero") {
+    if (this.muted || this.sfxVolume <= 0) return;
+    const nowMs = performance.now();
+    if (nowMs - this._lastBlip < 45) return;
+    this._lastBlip = nowMs;
+    if (!this._audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      this._audioCtx = new Ctx();
+    }
+    const ctx = this._audioCtx;
+    if (!ctx || ctx.state !== "running") return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    let baseFreq = 450;
+    let wave = "triangle";
+    if (speaker === "death") {
+      baseFreq = 175 + Math.random() * 28;
+      wave = "sawtooth";
+    } else if (speaker === "narrator") {
+      baseFreq = 320 + Math.random() * 25;
+      wave = "sine";
+    } else {
+      baseFreq = 430 + Math.random() * 90;
+      wave = "triangle";
+    }
+    osc.type = wave;
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.06, now + 0.032);
+    const vol = Math.min(0.14, 0.09 * this.sfxVolume);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.048);
   }
 
   _applyMusicVol() {

@@ -171,6 +171,30 @@
     </div>
   </div>
 
+  <!-- Narrative cutscene overlay (Pokemon / Animal Crossing style dialogue + animations) -->
+  <div id="ui-story" class="overlay hidden">
+    <canvas id="story-fx-canvas"></canvas>
+    <div class="story-stage">
+      <div id="story-portrait-left" class="story-portrait">
+        <img id="story-hero-img" src="" alt="Le Passeur" />
+        <div class="story-nameplate" id="story-hero-name">Le Passeur</div>
+      </div>
+      <div id="story-portrait-right" class="story-portrait">
+        <img id="story-death-img" src="" alt="La Mort" />
+        <div class="story-nameplate death" id="story-death-name">La Mort</div>
+      </div>
+    </div>
+    <div class="story-box" id="story-box">
+      <div class="story-box-top">
+        <span class="story-speaker" id="story-speaker">La Mort</span>
+        <button id="btn-story-skip" class="btn-mini">Passer ⏭</button>
+      </div>
+      <div class="story-text" id="story-text"></div>
+      <div class="story-choices hidden" id="story-choices"></div>
+      <div class="story-hint" id="story-hint">Espace / Clic : suite ▶</div>
+    </div>
+  </div>
+
   <!-- Respawn countdown overlay in co-op -->
   <div id="ui-respawn" class="respawn-banner hidden">
     À terre — Réapparition dans <span id="respawn-sec">15</span> s…

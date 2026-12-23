@@ -389,7 +389,7 @@ html, body {
   align-items: center;
   justify-content: center;
   background: rgba(6, 9, 18, 0.86);
-  z-index: 45;
+  z-index: 55;
 }
 .class-panel {
   width: min(980px, 95vw);
@@ -501,4 +501,147 @@ html, body {
   margin-top: 20px;
   display: flex;
   justify-content: center;
+}
+
+/* STORY CUTSCENE (Pokémon / Animal Crossing style) */
+#ui-story {
+  pointer-events: auto;
+  z-index: 50;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 28px;
+  background: radial-gradient(circle at 50% 40%, #241b40 0%, #090814 78%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+#ui-story.mood-doubt {
+  background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 78%);
+}
+#ui-story.mood-suspicion {
+  background: radial-gradient(circle at 50% 40%, #2d1b36 0%, #0a0812 78%);
+}
+#ui-story.mood-revelation {
+  background: radial-gradient(circle at 50% 38%, #3b1320 0%, #08060d 80%);
+}
+#ui-story.mood-confrontation {
+  background: radial-gradient(circle at 50% 36%, #450a1a 0%, #07050c 82%);
+}
+#ui-story.mood-paradise {
+  background: radial-gradient(circle at 50% 25%, #38bdf8 0%, #1e3a5f 48%, #0c1830 100%);
+}
+#story-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.story-stage {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 92vw);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: -14px;
+  padding: 0 36px;
+  pointer-events: none;
+}
+.story-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+  opacity: 0.45;
+  filter: brightness(0.7);
+  transform: translateY(8px) scale(0.94);
+}
+.story-portrait.speaking {
+  opacity: 1;
+  filter: brightness(1.08) drop-shadow(0 0 18px rgba(125, 211, 252, 0.55));
+  transform: translateY(-6px) scale(1.05);
+}
+.story-portrait img {
+  width: 168px;
+  height: 196px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.story-nameplate {
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(14, 20, 38, 0.92);
+  border: 2px solid var(--cyan);
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: 800;
+}
+.story-nameplate.death {
+  border-color: var(--gold);
+  color: var(--gold-soft);
+}
+.story-box {
+  position: relative;
+  z-index: 2;
+  width: min(980px, 92vw);
+  min-height: 170px;
+  background: rgba(10, 14, 28, 0.95);
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+  padding: 18px 26px 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.story-box-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.story-speaker {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.03em;
+}
+.story-text {
+  font-size: 21px;
+  line-height: 1.48;
+  color: #f8fafc;
+  min-height: 62px;
+}
+.story-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.story-choice-btn {
+  text-align: left;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(125, 211, 252, 0.55);
+  background: rgba(24, 34, 60, 0.95);
+  color: #e0f2fe;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.story-choice-btn:hover {
+  transform: translateX(6px);
+  border-color: var(--gold);
+  background: rgba(44, 58, 96, 0.98);
+}
+.story-hint {
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
 }

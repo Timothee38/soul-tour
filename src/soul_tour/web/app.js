@@ -54,6 +54,15 @@ class SoulTourClient {
     this.listeningAction = null;
     this.lastRenderedCardsKey = "";
     this.lastRenderedClassKey = "";
+    this.storyBeatId = null;
+    this.storyQueue = [];
+    this.storyHubLine = null;
+    this.storyCurrentLine = null;
+    this.storyFullText = "";
+    this.storyCharIdx = 0;
+    this.storyCharTimer = 0;
+    this.storyEffect = null;
+    this.storyParticles = [];
 
     this.camX = 0;
     this.camY = 0;
@@ -212,6 +221,340 @@ class SoulTourClient {
     this._updateEndOverlay();
     this._updateRespawnBanner();
     this._updateClassUi();
+    this._syncStoryBeat();
+  }
+
+  _makeDeathPortraitDataUrl() {
+    const c = document.createElement("canvas");
+    c.width = 168; c.height = 196;
+    const ctx = c.getContext("2d");
+    // Stylized spectral Death silhouette with hooded cloak, glowing cyan eyes & golden lantern
+    ctx.fillStyle = "rgba(18, 12, 34, 0.96)";
+    ctx.beginPath();
+    ctx.moveTo(22, 192);
+    ctx.quadraticCurveTo(32, 68, 84, 18);
+    ctx.quadraticCurveTo(136, 68, 146, 192);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#5e508c";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = "#080612";
+    ctx.beginPath();
+    ctx.ellipse(84, 68, 30, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7dd3fc";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(71, 66, 6, 0, Math.PI * 2);
+    ctx.arc(97, 66, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = "#facc15";
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(138, 122, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(126, 108, 24, 28);
+    return c.toDataURL();
+  }
+
+  _formatStoryText(raw) {
+    const souls = Math.max(this.state?.save?.total_kills || 0, this.state?.save?.lantern_souls || 0);
+    const isMulti = (this.state?.lobby?.length || 1) > 1;
+    let txt = String(raw || "").replace(/\{souls\}/g, String(souls));
+    if (isMulti) {
+      txt = txt.replace(/\bLe Passeur\b/g, "Les Passeurs");
+    }
+    return txt;
+  }
+
+  _syncStoryBeat() {
+    const seen = this.state?.save?.seen_story_beats || [];
+    const introSeen = seen.includes("intro");
+    const openMapBtn = document.getElementById("btn-open-map");
+    if (openMapBtn) {
+      openMapBtn.textContent = introSeen ? "OUVRIR LA CARTE" : "JOUER";
+    }
+
+    const activeId = this.state?.save?.active_story_beat || null;
+    const modal = document.getElementById("ui-story");
+    if (!modal) return;
+
+    if (!activeId || (this.state && !this.state.you_class)) {
+      if (this.storyBeatId !== null && !activeId) {
+        this.storyBeatId = null;
+        this.storyCurrentLine = null;
+        this.storyQueue = [];
+        this.storyHubLine = null;
+        this.storyEffect = null;
+        modal.classList.add("hidden");
+      }
+      return;
+    }
+
+    if (activeId === this.storyBeatId) return;
+
+    const beat = this.boot?.story?.beats?.[activeId];
+    if (!beat) {
+      if (this.state?.is_host) {
+        this._send({ type: "action", action: "complete_story_beat", beat_id: activeId });
+      }
+      return;
+    }
+
+    this.storyBeatId = activeId;
+    this.storyQueue = Array.isArray(beat.lines) ? beat.lines.map((l) => ({ ...l })) : [];
+    this.storyHubLine = null;
+    this.storyEffect = null;
+    this.storyParticles = [];
+
+    // Mood styling + optional custom PNG background (story_<mood>.png -> story_bg.png -> CSS gradient)
+    modal.className = "overlay";
+    modal.classList.add(`mood-${beat.mood || "sanctuary"}`);
+    modal.style.backgroundImage = "";
+    const bgName = beat.background || `story_${beat.mood || "sanctuary"}`;
+    const tryStoryBg = (candidates) => {
+      if (candidates.length === 0 || this.storyBeatId !== activeId) return;
+      const url = `/assets/backgrounds/${candidates[0]}.png?v=${this.assets.version}`;
+      const img = new Image();
+      img.onload = () => {
+        if (this.storyBeatId === activeId) {
+          modal.style.backgroundImage = `linear-gradient(rgba(6,8,18,0.42), rgba(6,8,18,0.68)), url('${url}')`;
+        }
+      };
+      img.onerror = () => tryStoryBg(candidates.slice(1));
+      img.src = url;
+    };
+    tryStoryBg(bgName === "story_bg" ? [bgName] : [bgName, "story_bg"]);
+
+    // Portraits
+    const youClass = this.state?.you_class || "archer";
+    const classCfg = this.boot?.classes?.classes?.[youClass] || {};
+    const heroImg = document.getElementById("story-hero-img");
+    if (heroImg) {
+      const sp = this.assets.spriteSrcWithFallback(classCfg.sprite || `player_${youClass}`, 96, 112, classCfg.color || "#7dd3fc");
+      let stage = 0;
+      heroImg.onerror = () => {
+        stage++;
+        if (stage === 1) heroImg.src = sp.singleUrl;
+        else { heroImg.onerror = null; heroImg.src = sp.fallbackDataUrl; }
+      };
+      heroImg.src = sp.primaryUrl;
+    }
+    const isMulti = (this.state?.lobby?.length || 1) > 1;
+    const heroName = document.getElementById("story-hero-name");
+    if (heroName) heroName.textContent = isMulti ? "Les Passeurs" : (classCfg.name || "Le Passeur");
+
+    const deathPort = document.getElementById("story-portrait-right");
+    if (deathPort) deathPort.classList.toggle("hidden", !beat.show_death);
+    const deathImg = document.getElementById("story-death-img");
+    if (deathImg && beat.show_death) {
+      const dsp = this.assets.spriteSrcWithFallback("death", 168, 196, "#facc15");
+      let dStage = 0;
+      deathImg.onerror = () => {
+        dStage++;
+        if (dStage === 1) deathImg.src = dsp.singleUrl;
+        else { deathImg.onerror = null; deathImg.src = dsp.fallbackDataUrl; }
+      };
+      deathImg.src = dsp.primaryUrl;
+    }
+
+    const skipBtn = document.getElementById("btn-story-skip");
+    if (skipBtn) skipBtn.classList.toggle("hidden", !this.state?.is_host);
+
+    modal.classList.remove("hidden");
+    this._nextStoryLine();
+  }
+
+  _nextStoryLine() {
+    if (this.storyQueue.length === 0) {
+      if (this.storyHubLine) {
+        this._showStoryLine(this.storyHubLine);
+        return;
+      }
+      if (this.state?.is_host) {
+        this._send({ type: "action", action: "complete_story_beat", beat_id: this.storyBeatId });
+      }
+      return;
+    }
+    const line = this.storyQueue.shift();
+    this._showStoryLine(line);
+  }
+
+  _showStoryLine(line) {
+    this.storyCurrentLine = line;
+    this.storyFullText = this._formatStoryText(line.text);
+    this.storyCharIdx = 0;
+    this.storyCharTimer = 0;
+    if (line.effect) {
+      this.storyEffect = line.effect;
+      if (line.effect === "souls_to_paradise") {
+        this._spawnParadiseParticles(85);
+      }
+    }
+
+    const speakerEl = document.getElementById("story-speaker");
+    const isMulti = (this.state?.lobby?.length || 1) > 1;
+    let name = line.name || (line.speaker === "death" ? "La Mort" : "Le Passeur");
+    if (line.speaker === "hero" && isMulti) name = "Les Passeurs";
+    if (speakerEl) {
+      speakerEl.textContent = name;
+      speakerEl.style.color = line.speaker === "death" ? "#facc15" : (line.speaker === "narrator" ? "#a5f3fc" : "#7dd3fc");
+    }
+
+    const leftP = document.getElementById("story-portrait-left");
+    const rightP = document.getElementById("story-portrait-right");
+    if (leftP) leftP.classList.toggle("speaking", line.speaker === "hero");
+    if (rightP) rightP.classList.toggle("speaking", line.speaker === "death");
+
+    const textEl = document.getElementById("story-text");
+    if (textEl) textEl.textContent = "";
+    const choicesEl = document.getElementById("story-choices");
+    if (choicesEl) {
+      choicesEl.innerHTML = "";
+      choicesEl.classList.add("hidden");
+    }
+    const hintEl = document.getElementById("story-hint");
+    if (hintEl) hintEl.textContent = "";
+  }
+
+  _renderStoryChoices(choices) {
+    const choicesEl = document.getElementById("story-choices");
+    if (!choicesEl || !Array.isArray(choices) || choices.length === 0) return;
+    choicesEl.innerHTML = "";
+    choicesEl.classList.remove("hidden");
+    for (const ch of choices) {
+      const btn = document.createElement("button");
+      btn.className = "story-choice-btn";
+      btn.textContent = `▸ ${ch.label}`;
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const replyLines = Array.isArray(ch.reply) ? ch.reply.map((l) => ({ ...l })) : [];
+        if (ch.return_to_choices) {
+          this.storyHubLine = this.storyCurrentLine;
+        } else {
+          this.storyHubLine = null;
+        }
+        this.storyQueue = [...replyLines, ...this.storyQueue];
+        choicesEl.classList.add("hidden");
+        this._nextStoryLine();
+      };
+      choicesEl.appendChild(btn);
+    }
+    const hintEl = document.getElementById("story-hint");
+    if (hintEl) hintEl.textContent = "Choisis une réponse";
+  }
+
+  _advanceStory() {
+    if (!this.storyBeatId || !this.storyCurrentLine) return;
+    if (this.storyCharIdx < this.storyFullText.length) {
+      this.storyCharIdx = this.storyFullText.length;
+      const textEl = document.getElementById("story-text");
+      if (textEl) textEl.textContent = this.storyFullText;
+      if (this.storyCurrentLine.choices) {
+        this._renderStoryChoices(this.storyCurrentLine.choices);
+      } else {
+        const hintEl = document.getElementById("story-hint");
+        if (hintEl) hintEl.textContent = "Espace / Clic : suite ▶";
+      }
+      return;
+    }
+    if (this.storyCurrentLine.choices) return;
+    this._nextStoryLine();
+  }
+
+  _spawnParadiseParticles(count = 60) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    for (let i = 0; i < count; i++) {
+      this.storyParticles.push({
+        x: Math.random() * w,
+        y: h * 0.55 + Math.random() * h * 0.55,
+        vy: 55 + Math.random() * 120,
+        vx: (Math.random() - 0.5) * 28,
+        r: 2.5 + Math.random() * 5.5,
+        col: Math.random() > 0.45 ? "#fef08a" : "#7dd3fc",
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+  }
+
+  _updateStory(dt) {
+    if (!this.storyBeatId) return;
+    if (this.storyCurrentLine && this.storyCharIdx < this.storyFullText.length) {
+      this.storyCharTimer += dt;
+      const speed = 44; // chars per second
+      while (this.storyCharTimer >= 1 / speed && this.storyCharIdx < this.storyFullText.length) {
+        this.storyCharTimer -= 1 / speed;
+        const ch = this.storyFullText[this.storyCharIdx];
+        this.storyCharIdx++;
+        if (ch && ch.trim()) {
+          this.audio.playTextBlip(this.storyCurrentLine.speaker || "hero");
+        }
+      }
+      const textEl = document.getElementById("story-text");
+      if (textEl) textEl.textContent = this.storyFullText.slice(0, this.storyCharIdx);
+      if (this.storyCharIdx >= this.storyFullText.length) {
+        if (this.storyCurrentLine.choices) {
+          this._renderStoryChoices(this.storyCurrentLine.choices);
+        } else {
+          const hintEl = document.getElementById("story-hint");
+          if (hintEl) hintEl.textContent = "Espace / Clic : suite ▶";
+        }
+      }
+    }
+
+    // FX canvas (portal rings or paradise soul ascension)
+    const fxCanvas = document.getElementById("story-fx-canvas");
+    if (!fxCanvas) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (fxCanvas.width !== w || fxCanvas.height !== h) {
+      fxCanvas.width = w;
+      fxCanvas.height = h;
+    }
+    const fctx = fxCanvas.getContext("2d");
+    fctx.clearRect(0, 0, w, h);
+
+    if (this.storyEffect === "portal_map") {
+      const cx = w / 2, cy = h * 0.42;
+      for (let i = 0; i < 4; i++) {
+        const r = ((this.timeS * 80 + i * 55) % 220) + 24;
+        const alpha = Math.max(0, 1 - r / 244);
+        fctx.strokeStyle = i % 2 === 0 ? `rgba(125,211,252,${alpha})` : `rgba(250,204,21,${alpha})`;
+        fctx.lineWidth = 4;
+        fctx.beginPath();
+        fctx.ellipse(cx, cy, r * 1.15, r * 0.65, 0, 0, Math.PI * 2);
+        fctx.stroke();
+      }
+    } else if (this.storyEffect === "souls_to_paradise") {
+      if (this.storyParticles.length < 95 && Math.random() < 0.7) {
+        this._spawnParadiseParticles(2);
+      }
+      const next = [];
+      for (const pt of this.storyParticles) {
+        pt.y -= pt.vy * dt;
+        pt.x += (pt.vx + Math.sin(this.timeS * 2 + pt.phase) * 18) * dt;
+        if (pt.y > -20) {
+          fctx.save();
+          fctx.globalAlpha = Math.min(1, Math.max(0.15, (pt.y / h) + 0.2));
+          fctx.fillStyle = pt.col;
+          fctx.shadowColor = pt.col;
+          fctx.shadowBlur = 14;
+          fctx.beginPath();
+          fctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          fctx.fill();
+          fctx.restore();
+          next.push(pt);
+        }
+      }
+      this.storyParticles = next;
+    }
   }
 
   _updateClassUi() {
@@ -484,6 +827,14 @@ class SoulTourClient {
 
       if (this.transition.blocking) return;
 
+      if (this.storyBeatId) {
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+          this._advanceStory();
+        }
+        return;
+      }
+
       if (this.localScreen === "HUB") {
         if (this.classModalOpen || (this.state && !this.state.you_class)) {
           if (e.code === "Escape" && this.state?.you_class) {
@@ -496,7 +847,8 @@ class SoulTourClient {
           const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
           if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
         } else if (e.code === "Enter" && this.state?.is_host) {
-          this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+          const seen = this.state?.save?.seen_story_beats || [];
+          this._send({ type: "action", action: seen.includes("intro") ? "set_screen" : "play_intro", screen: "WORLD_MAP" });
         }
       } else if (this.localScreen === "WORLD_MAP") {
         if (e.code === "Enter" && this.state?.is_host) {
@@ -561,7 +913,25 @@ class SoulTourClient {
       const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
       if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
     };
-    document.getElementById("btn-open-map").onclick = () => this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+    document.getElementById("btn-open-map").onclick = () => {
+      const seen = this.state?.save?.seen_story_beats || [];
+      if (seen.includes("intro")) {
+        this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+      } else {
+        this._send({ type: "action", action: "play_intro" });
+      }
+    };
+    const storyBox = document.getElementById("story-box");
+    if (storyBox) storyBox.onclick = () => this._advanceStory();
+    const storySkip = document.getElementById("btn-story-skip");
+    if (storySkip) {
+      storySkip.onclick = (e) => {
+        e.stopPropagation();
+        if (this.state?.is_host && this.storyBeatId) {
+          this._send({ type: "action", action: "complete_story_beat", beat_id: this.storyBeatId });
+        }
+      };
+    }
     document.getElementById("btn-hub-class").onclick = () => {
       this.classModalOpen = true;
       this._updateClassUi();
@@ -765,6 +1135,7 @@ class SoulTourClient {
     this.timeS += dt;
     this.audio.update(dt);
     this.transition.update(dt);
+    this._updateStory(dt);
     this._sendInput(dt);
 
     const w = window.innerWidth;

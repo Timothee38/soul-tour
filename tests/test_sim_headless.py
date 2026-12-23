@@ -823,6 +823,44 @@ def test_save_state_reset_all_clears_progression() -> None:
     assert save.settings.difficulty == "medium"
 
 
+def test_story_beats_loading_thresholds_and_persistence() -> None:
+    from soul_tour.sim import load_story_data
+    from soul_tour.sim.save_state import SaveState, compute_pending_story_beat
+
+    story = load_story_data()
+    beats = story.get("beats", {})
+    for bid in ("intro", "act_third", "act_two_thirds", "ossuary_reveal", "ossuary_confrontation", "epilogue_paradise"):
+        assert bid in beats, f"Missing story beat {bid}"
+        assert len(beats[bid].get("lines", [])) >= 1
+
+    # 5-city campaign thresholds: 1/3 -> 2, 2/3 -> 4, all -> 5
+    cities5 = ["lyon", "nyc", "london", "venice", "barcelona"]
+    save = SaveState()
+    save.completed_worlds = ["lyon"]
+    assert compute_pending_story_beat(save, cities5) is None
+    save.completed_worlds = ["lyon", "nyc"]
+    assert compute_pending_story_beat(save, cities5) == "act_third"
+    save.mark_story_seen("act_third")
+    save.completed_worlds = ["lyon", "nyc", "london"]
+    assert compute_pending_story_beat(save, cities5) is None
+    save.completed_worlds = ["lyon", "nyc", "london", "venice"]
+    assert compute_pending_story_beat(save, cities5) == "act_two_thirds"
+    save.mark_story_seen("act_two_thirds")
+    save.completed_worlds = list(cities5)
+    save.unlocked_worlds = list(cities5) + ["mirror_ossuary"]
+    assert compute_pending_story_beat(save, cities5) == "ossuary_reveal"
+    save.mark_story_seen("ossuary_reveal")
+    assert compute_pending_story_beat(save, cities5) is None
+    save.completed_worlds.append("mirror_ossuary")
+    assert compute_pending_story_beat(save, cities5) == "epilogue_paradise"
+
+    # Persistence & reset_all
+    restored = SaveState.from_dict(save.to_dict())
+    assert restored.seen_story_beats == ["act_third", "act_two_thirds", "ossuary_reveal"]
+    restored.reset_all()
+    assert restored.seen_story_beats == []
+
+
 
 
 

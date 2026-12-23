@@ -38,3 +38,12 @@ def load_classes_data(data_dir: Path | None = None) -> dict[str, Any]:
     if not target.exists():
         return {}
     return load_json_data("classes.json", base)
+
+
+def load_story_data(data_dir: Path | None = None) -> dict[str, Any]:
+    """Load story.json if present, returning an empty dict otherwise."""
+    base = data_dir or DATA_DIR
+    target = base / "story.json"
+    if not target.exists():
+        return {}
+    return load_json_data("story.json", base)
