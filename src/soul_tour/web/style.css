@@ -133,6 +133,23 @@ html, body {
   border-radius: 6px;
 }
 .btn-mini:hover { border-color: var(--cyan); }
+.btn-danger {
+  border-color: var(--red);
+  color: #fecdd3;
+  background: rgba(127, 29, 29, 0.55);
+}
+.btn-danger:hover {
+  border-color: #fda4af;
+  background: rgba(185, 28, 28, 0.8);
+}
+.btn-danger.confirm {
+  background: #dc2626;
+  border-color: #fef08a;
+  color: #ffffff;
+}
+.danger-section h3 {
+  color: #fb7185;
+}
 
 /* HUB */
 .hub-top {

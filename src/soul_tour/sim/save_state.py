@@ -196,6 +196,18 @@ class SaveState:
         if unlocks_next and unlocks_next not in self.unlocked_worlds:
             self.unlocked_worlds.append(unlocks_next)
 
+    def reset_all(self) -> None:
+        """Reset all progression, corpses, permanent seals, class choice, and settings."""
+        self.lantern_souls = 0
+        self.unlocked_worlds = ["lyon"]
+        self.completed_worlds = []
+        self.corpses = {}
+        self.permanent_passives = {}
+        self.selected_class = None
+        self.total_runs = 0
+        self.total_kills = 0
+        self.settings = UserSettings()
+
     def merge_passives(self, passives: dict[str, int]) -> None:
         """Persist the highest rank reached for each passive seal across runs."""
         for pid, lv in passives.items():

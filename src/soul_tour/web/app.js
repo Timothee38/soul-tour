@@ -194,6 +194,10 @@ class SoulTourClient {
     if (cPlus) cPlus.disabled = !pkt.is_host;
     const cNote = document.getElementById("cities-host-note");
     if (cNote) cNote.textContent = pkt.is_host ? "" : "(géré par l'hôte)";
+    const rBtn = document.getElementById("btn-reset-save");
+    const rNote = document.getElementById("reset-host-note");
+    if (rBtn) rBtn.disabled = !pkt.is_host;
+    if (rNote) rNote.textContent = pkt.is_host ? "" : "(géré par l'hôte)";
 
     // Guest hints
     document.getElementById("btn-open-map").disabled = !pkt.is_host;
@@ -661,6 +665,34 @@ class SoulTourClient {
       this.listeningAction = null;
       this._renderKeybinds();
     };
+    const resetSaveBtn = document.getElementById("btn-reset-save");
+    if (resetSaveBtn) {
+      let confirmTimer = null;
+      let armed = false;
+      const disarm = () => {
+        armed = false;
+        if (confirmTimer) { clearTimeout(confirmTimer); confirmTimer = null; }
+        resetSaveBtn.classList.remove("confirm");
+        resetSaveBtn.textContent = "Tout réinitialiser";
+      };
+      resetSaveBtn.onclick = () => {
+        if (!this.state?.is_host) return;
+        if (!armed) {
+          armed = true;
+          resetSaveBtn.classList.add("confirm");
+          resetSaveBtn.textContent = "Cliquer encore pour confirmer !";
+          confirmTimer = setTimeout(disarm, 4500);
+          return;
+        }
+        disarm();
+        try { localStorage.removeItem("soul_tour_prefs"); } catch {}
+        this.keybinds = { ...DEFAULT_KEYS };
+        this._renderKeybinds();
+        this.classModalOpen = false;
+        this.lastRenderedClassKey = "";
+        this._send({ type: "action", action: "reset_save" });
+      };
+    }
   }
 
   _resize() {
@@ -1148,19 +1180,37 @@ class SoulTourClient {
 
     for (const o of run.obstacles) if (!o.blocks_projectiles) drawObs(o);
 
-    // Telegraphed ground hazards (e.g. fire pillars filling over 2s before erupting)
+    // Telegraphed ground hazards (fire pillars & shockwave knock-up/stun rings)
     for (const hz of (run.hazards || [])) {
       const [hx, hy] = toS(hz.x, hz.y);
       const r = Math.max(8, hz.radius * zoom);
       const p = Math.max(0, Math.min(1, hz.progress || 0));
+      const isStun = hz.kind === "shockwave_stun";
       ctx.save();
-      ctx.fillStyle = `rgba(255, 93, 56, ${0.14 + 0.28 * p})`;
-      ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgba(253, 224, 71, ${0.24 + 0.36 * p})`;
-      ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, r * p), 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = p > 0.78 ? "#fef08a" : (hz.color || "#ff5d38");
-      ctx.lineWidth = p > 0.78 ? 3.5 : 2;
-      ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      if (isStun) {
+        ctx.fillStyle = `rgba(192, 132, 252, ${0.14 + 0.28 * p})`;
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#e879f9";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(hx, hy, Math.max(4, r * (1 - 0.55 * (1 - p))), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = p > 0.78 ? "#fef08a" : "#c084fc";
+        ctx.lineWidth = p > 0.78 ? 4 : 2.5;
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = "800 12px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f5d0fe";
+        ctx.fillText("STUN", hx, hy + 4);
+      } else {
+        ctx.fillStyle = `rgba(255, 93, 56, ${0.14 + 0.28 * p})`;
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(253, 224, 71, ${0.24 + 0.36 * p})`;
+        ctx.beginPath(); ctx.arc(hx, hy, Math.max(3, r * p), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = p > 0.78 ? "#fef08a" : (hz.color || "#ff5d38");
+        ctx.lineWidth = p > 0.78 ? 3.5 : 2;
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -1243,6 +1293,8 @@ class SoulTourClient {
       const spriteName = `player_${p.class_id || "archer"}`;
       const pSpr = this.assets.sprite(spriteName, 96, 112, p.color || "#7dd3fc", frameIdx);
       const [px, py] = toS(p.x, p.y);
+      const liftY = (p.knockup_arc || 0) * 28 * zoom;
+      const drawY = py - liftY;
       const pw = 20 * zoom, ph = 24 * zoom;
       ctx.save();
       if (!p.alive) ctx.globalAlpha = 0.3;
@@ -1252,7 +1304,7 @@ class SoulTourClient {
         ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
         ctx.strokeStyle = "#7dd3fc";
         ctx.lineWidth = 3.5;
-        ctx.beginPath(); ctx.arc(px, py, 16 * zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(px, drawY, 16 * zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
         ctx.filter = "brightness(1.7) drop-shadow(0 0 8px #38bdf8)";
       }
@@ -1260,11 +1312,19 @@ class SoulTourClient {
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(px, py + 7 * zoom, 10 * zoom, 5 * zoom, 0, 0, Math.PI * 2); ctx.stroke();
       if (p.facing_x < -0.1) {
-        ctx.translate(px, py); ctx.scale(-1, 1); ctx.drawImage(pSpr, -pw / 2, -ph / 2, pw, ph);
+        ctx.translate(px, drawY); ctx.scale(-1, 1); ctx.drawImage(pSpr, -pw / 2, -ph / 2, pw, ph);
       } else {
-        ctx.drawImage(pSpr, px - pw / 2, py - ph / 2, pw, ph);
+        ctx.drawImage(pSpr, px - pw / 2, drawY - ph / 2, pw, ph);
       }
       ctx.restore();
+      if (p.stunned) {
+        ctx.save();
+        ctx.font = "800 12px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fde047";
+        ctx.fillText("★ ÉTOURDI ★", px, drawY - ph / 2 - 14);
+        ctx.restore();
+      }
 
       if (run.is_multi || p.id !== this.state.you_id) {
         ctx.font = "700 13px 'Segoe UI', sans-serif";
@@ -1411,14 +1471,31 @@ class SoulTourClient {
     ctx.textAlign = "right"; ctx.fillStyle = "#fde68a";
     ctx.fillText(`KO ${run.team_kills}`, w - 32, 49);
 
-    // Boss HP bar
+    // Boss HP bar (supports multi-phase 3-bar bosses)
     if (run.boss) {
       const bw = Math.min(540, w * 0.5), bx = w / 2 - bw / 2, by = 74;
+      const curPhase = run.boss.phase || 1;
+      const maxPhases = run.boss.max_phases || 1;
+      const phaseColors = ["#ff5d73", "#fb923c", "#facc15"];
+      const barCol = phaseColors[Math.min(phaseColors.length - 1, curPhase - 1)];
       ctx.fillStyle = "#1c0a12"; ctx.fillRect(bx - 2, by - 2, bw + 4, 20);
-      ctx.fillStyle = "#ff5d73"; ctx.fillRect(bx, by, bw * Math.max(0, run.boss.hp / Math.max(1, run.boss.max_hp)), 16);
+      ctx.fillStyle = barCol; ctx.fillRect(bx, by, bw * Math.max(0, run.boss.hp / Math.max(1, run.boss.max_hp)), 16);
       ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2; ctx.strokeRect(bx - 2, by - 2, bw + 4, 20);
+
+      if (maxPhases > 1) {
+        const remaining = maxPhases - curPhase + 1;
+        for (let i = 0; i < maxPhases; i++) {
+          const px = bx + bw + 12 + i * 16;
+          ctx.fillStyle = i < remaining ? phaseColors[Math.min(2, maxPhases - 1 - i)] : "rgba(100,116,139,0.28)";
+          ctx.fillRect(px, by + 2, 12, 12);
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px, by + 2, 12, 12);
+        }
+      }
+
       ctx.font = "700 13px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fef08a";
-      const phaseTag = run.boss.phase && run.boss.phase > 1 ? ` — PHASE ${run.boss.phase}` : "";
+      const phaseTag = maxPhases > 1 ? ` — PHASE ${curPhase}/${maxPhases}` : (curPhase > 1 ? ` — PHASE ${curPhase}` : "");
       ctx.fillText(`${run.boss.name.toUpperCase()}${phaseTag}`, w / 2, by + 32);
     }
 

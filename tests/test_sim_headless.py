@@ -535,29 +535,56 @@ def test_mirror_ossuary_boss_room_phases_and_mob_steering() -> None:
     assert sim.boss_room is True
     assert sim.arena_w == 960.0 and sim.arena_h == 720.0
     boss = sim.get_boss()
-    assert boss is not None and boss.boss_phase == 1
+    assert boss is not None and boss.boss_phase == 1 and boss.boss_max_phases == 3
 
-    # Trigger Phase 1 fire pillars (2.0 s telegraph)
+    # Trigger Phase 1 fire pillars (2.0 s telegraph) and summon
     boss.pillar_cooldown = 0.0
-    sim.step_fixed(InputState())
-    assert len(sim.hazards) >= 2
-    assert sim.hazards[0].delay == 2.0
-
-    # Drop HP to Phase 2 -> spinning spiral attack for 3.0 s
-    boss.hp = boss.max_hp * 0.60
-    boss.spin_cooldown = 0.0
-    sim.step_fixed(InputState())
-    assert boss.boss_phase == 2
-    assert boss.spin_timer > 2.5
-
-    # Drop HP to Phase 3 -> summons tough mirror_elite mobs
-    boss.hp = boss.max_hp * 0.25
     boss.summon_cooldown = 0.0
     sim.step_fixed(InputState())
-    assert boss.boss_phase == 3
+    assert any(h.kind == "fire_pillar" and h.delay == 2.0 for h in sim.hazards)
     elites = [e for e in sim.enemies if e.enemy_type == "mirror_elite"]
     assert len(elites) >= 1
     assert elites[0].max_hp >= 150.0
+
+    # Shockwave stun + knock-up hazard applies CC and blocks player movement
+    boss.shockwave_cooldown = 0.0
+    sim.step_fixed(InputState())
+    shock = next(h for h in sim.hazards if h.kind == "shockwave_stun")
+    sim.player.x = shock.x + 8.0
+    sim.player.y = shock.y
+    sim.player.invuln_timer = 0.0
+    shock.age = shock.delay
+    sim._update_hazards(FIXED_DT)
+    assert sim.player.stun_timer > 0.0
+    assert sim.player.knockup_timer > 0.0
+    sim.player.knockup_timer = 0.0
+    stunned_x = sim.player.x
+    sim.step_fixed(InputState(move_x=1.0, move_y=0.0, dash=True), FIXED_DT)
+    assert sim.player.x == stunned_x
+    assert sim.player.dash_timer == 0.0
+    sim.player.stun_timer = 0.0
+
+    # Deplete Phase 1 full bar -> transitions to Phase 2 with full HP (boss NOT dead)
+    sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
+    assert boss.boss_phase == 2
+    assert boss.hp == boss.max_hp
+    assert sim.status == RunStatus.PLAYING
+
+    # Phase 2 unlocks 3.0 s spinning spiral barrage
+    boss.spin_cooldown = 0.0
+    sim.step_fixed(InputState())
+    assert boss.spin_timer > 2.5
+
+    # Deplete Phase 2 full bar -> transitions to Phase 3 with full HP (boss NOT dead)
+    sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
+    assert boss.boss_phase == 3
+    assert boss.hp == boss.max_hp
+    assert sim.status == RunStatus.PLAYING
+
+    # Deplete Phase 3 full bar -> boss defeated & VICTORY
+    sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
+    assert sim.boss_defeated is True
+    assert sim.status == RunStatus.VICTORY
 
     # Steering test: enemy facing a solid building steers around instead of staying stuck
     sim_lyon = _make_sim(seed=3)
@@ -765,6 +792,35 @@ def test_city_count_setting_clamps_and_unlocks_ossuary_early() -> None:
     assert "mirror_ossuary" not in restored.unlocked_worlds
     assert restored.check_secret_unlocks(all_cities[:5]) is True
     assert "mirror_ossuary" in restored.unlocked_worlds
+
+
+def test_save_state_reset_all_clears_progression() -> None:
+    from soul_tour.sim.save_state import CorpseRecord, SaveState
+
+    save = SaveState(
+        lantern_souls=1234,
+        unlocked_worlds=["lyon", "nyc", "mirror_ossuary"],
+        completed_worlds=["lyon", "nyc"],
+        corpses={"lyon": CorpseRecord(x=100.0, y=100.0)},
+        permanent_passives={"seal_might": 5},
+        selected_class="mage",
+        total_runs=9,
+        total_kills=500,
+    )
+    save.settings.city_count = 7
+    save.settings.difficulty = "hard"
+
+    save.reset_all()
+    assert save.lantern_souls == 0
+    assert save.unlocked_worlds == ["lyon"]
+    assert save.completed_worlds == []
+    assert save.corpses == {}
+    assert save.permanent_passives == {}
+    assert save.selected_class is None
+    assert save.total_runs == 0
+    assert save.total_kills == 0
+    assert save.settings.city_count == 20
+    assert save.settings.difficulty == "medium"
 
 
 

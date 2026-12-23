@@ -119,6 +119,11 @@ class PlayerState:
     dash_timer: float = 0.0
     dash_dir_x: float = 1.0
     dash_dir_y: float = 0.0
+    stun_timer: float = 0.0
+    knockup_timer: float = 0.0
+    knockup_duration: float = 0.0
+    knock_vx: float = 0.0
+    knock_vy: float = 0.0
     god_mode: bool = False
     weapons: dict[str, int] = field(default_factory=lambda: {"soul_bow": 1})
     passives: dict[str, int] = field(default_factory=dict)
@@ -153,8 +158,10 @@ class EnemyState:
     volley_cooldown: float = 2.6
     steer_sign: int = 1
     boss_phase: int = 1
+    boss_max_phases: int = 1
     multi_phase: bool = False
     pillar_cooldown: float = 3.5
+    shockwave_cooldown: float = 6.5
     spin_timer: float = 0.0
     spin_angle: float = 0.0
     spin_fire_cd: float = 0.0
@@ -164,7 +171,7 @@ class EnemyState:
 
 @dataclass
 class HazardZone:
-    """Telegraphed ground attack (e.g. fire pillar) that erupts after `delay` seconds."""
+    """Telegraphed ground attack (fire pillar or stun/knock-up shockwave)."""
 
     id: int
     x: float
@@ -173,6 +180,10 @@ class HazardZone:
     delay: float
     damage: float
     color: str = "#ff5d38"
+    kind: str = "fire_pillar"
+    stun_duration: float = 0.0
+    knockup_duration: float = 0.0
+    knockback_speed: float = 0.0
     age: float = 0.0
 
 
@@ -783,11 +794,13 @@ class WorldSim:
             color=str(bcfg.get("color", "#ff5d73")),
             is_boss=True,
             multi_phase=bool(bcfg.get("multi_phase", self.boss_room)),
-            dash_cooldown=float(bcfg.get("dash_cooldown", 4.2)),
+            boss_max_phases=max(1, int(bcfg.get("phases", 3 if bool(bcfg.get("multi_phase", self.boss_room)) else 1))),
+            dash_cooldown=float(bcfg.get("dash_cooldown", 8.5)),
             volley_cooldown=float(bcfg.get("volley_cooldown", 3.0)),
-            pillar_cooldown=float(bcfg.get("pillar_cooldown", 4.5)),
-            spin_cooldown=float(bcfg.get("spin_cooldown", 7.5)),
-            summon_cooldown=float(bcfg.get("summon_cooldown", 9.0)),
+            pillar_cooldown=float(bcfg.get("pillar_cooldown", 4.8)),
+            shockwave_cooldown=float(bcfg.get("shockwave_cooldown", 7.5)),
+            spin_cooldown=float(bcfg.get("spin_cooldown", 7.0)),
+            summon_cooldown=float(bcfg.get("summon_cooldown", 11.0)),
         )
         self.enemies.append(boss)
         self.boss_spawned = True
@@ -920,6 +933,17 @@ class WorldSim:
             enemy.vy += ny * knockback * kb_scale
 
         if enemy.hp <= 0:
+            if enemy.is_boss and enemy.multi_phase and enemy.boss_phase < enemy.boss_max_phases:
+                enemy.boss_phase += 1
+                enemy.hp = enemy.max_hp
+                self.projectiles = [pr for pr in self.projectiles if pr.friendly]
+                burst_col = "#facc15" if enemy.boss_phase >= enemy.boss_max_phases else "#fb923c"
+                self.effects.append(
+                    VisualEffect(kind="corpse_burst", x=enemy.x, y=enemy.y, max_radius=110.0, duration=0.65, color=burst_col)
+                )
+                self.set_toast(f"{enemy.name} — PHASE {enemy.boss_phase}/{enemy.boss_max_phases} !", duration=3.5)
+                self.emit_event("boss_spawn")
+                return
             self.player.kills += 1
             self.soul_orbs.append(SoulOrb(x=enemy.x, y=enemy.y, xp=enemy.xp))
             if enemy.is_boss:
@@ -1093,8 +1117,8 @@ class WorldSim:
             self.grid.insert(enemy.id, enemy.x, enemy.y, enemy.radius)
         return enemy_by_id
 
-    def _spawn_fire_pillars(self, count: int, bcfg: dict[str, Any]) -> None:
-        delay = float(bcfg.get("pillar_delay", 2.0))
+    def _spawn_fire_pillars(self, count: int, bcfg: dict[str, Any], delay_override: float | None = None) -> None:
+        delay = float(delay_override if delay_override is not None else bcfg.get("pillar_delay", 2.0))
         radius = float(bcfg.get("pillar_radius", 42.0))
         dmg = float(bcfg.get("pillar_damage", 24.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
         living = self._living_players()
@@ -1109,7 +1133,51 @@ class WorldSim:
             hid = self._next_hazard_id
             self._next_hazard_id += 1
             self.hazards.append(
-                HazardZone(id=hid, x=hx, y=hy, radius=radius, delay=delay, damage=dmg, color="#ff5d38")
+                HazardZone(
+                    id=hid,
+                    x=hx,
+                    y=hy,
+                    radius=radius,
+                    delay=delay,
+                    damage=dmg,
+                    color="#ff5d38",
+                    kind="fire_pillar",
+                )
+            )
+
+    def _spawn_shockwave_stun(self, count: int, bcfg: dict[str, Any], phase: int) -> None:
+        base_delay = float(bcfg.get("shockwave_delay", 1.75))
+        delay = max(1.25, base_delay - 0.2 * (phase - 1))
+        radius = float(bcfg.get("shockwave_radius", 52.0)) + 8.0 * (phase - 1)
+        dmg = float(bcfg.get("shockwave_damage", 18.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
+        stun_dur = float(bcfg.get("stun_duration", 0.85)) + 0.15 * (phase - 1)
+        ku_dur = float(bcfg.get("knockup_duration", 0.55)) + 0.10 * (phase - 1)
+        kb_speed = 230.0 + 35.0 * (phase - 1)
+        living = self._living_players()
+        if not living:
+            return
+        for i in range(count):
+            target = living[i % len(living)]
+            jitter = 0.0 if i == 0 else self.rng.uniform(40.0, 95.0)
+            ang = self.rng.uniform(0.0, 2.0 * math.pi)
+            hx = max(radius + 20.0, min(self.arena_w - radius - 20.0, target.x + math.cos(ang) * jitter))
+            hy = max(radius + 20.0, min(self.arena_h - radius - 20.0, target.y + math.sin(ang) * jitter))
+            hid = self._next_hazard_id
+            self._next_hazard_id += 1
+            self.hazards.append(
+                HazardZone(
+                    id=hid,
+                    x=hx,
+                    y=hy,
+                    radius=radius,
+                    delay=delay,
+                    damage=dmg,
+                    color="#c084fc",
+                    kind="shockwave_stun",
+                    stun_duration=stun_dur,
+                    knockup_duration=ku_dur,
+                    knockback_speed=kb_speed,
+                )
             )
 
     def _update_hazards(self, dt: float) -> None:
@@ -1128,7 +1196,21 @@ class WorldSim:
                     dy = p.y - hz.y
                     reach = hz.radius + p.radius
                     if dx * dx + dy * dy <= reach * reach:
+                        can_hit = p.invuln_timer <= 0.0
                         self._damage_player(p, hz.damage)
+                        if hz.kind == "shockwave_stun" and can_hit and p.alive:
+                            p.stun_timer = max(p.stun_timer, hz.stun_duration)
+                            p.knockup_timer = max(p.knockup_timer, hz.knockup_duration)
+                            p.knockup_duration = max(p.knockup_duration, hz.knockup_duration)
+                            d = math.hypot(dx, dy)
+                            if d > 1e-3:
+                                nx, ny = dx / d, dy / d
+                            else:
+                                ang = self.rng.uniform(0.0, 2.0 * math.pi)
+                                nx, ny = math.cos(ang), math.sin(ang)
+                            p.knock_vx = nx * hz.knockback_speed
+                            p.knock_vy = ny * hz.knockback_speed
+                            self.set_toast("Étourdi et projeté !", duration=1.2)
                 self.emit_event("hit")
             else:
                 kept.append(hz)
@@ -1199,41 +1281,37 @@ class WorldSim:
                 nx, ny = 0.0, 0.0
 
             if enemy.is_boss:
-                # 3-phase transitions for multi-phase bosses (e.g. Le Maître des Reflets)
+                # 3-bar multi-phase bosses (phases advance in _on_hit_enemy when each full bar is depleted)
                 if enemy.multi_phase:
-                    hp_ratio = enemy.hp / max(1.0, enemy.max_hp)
-                    if enemy.boss_phase == 1 and hp_ratio <= 0.66:
-                        enemy.boss_phase = 2
-                        self.effects.append(
-                            VisualEffect(kind="corpse_burst", x=enemy.x, y=enemy.y, max_radius=88.0, duration=0.55, color="#ff5d73")
-                        )
-                        self.set_toast(f"{enemy.name} — PHASE 2 !", duration=3.0)
-                        self.emit_event("boss_spawn")
-                    elif enemy.boss_phase < 3 and hp_ratio <= 0.33:
-                        enemy.boss_phase = 3
-                        self.effects.append(
-                            VisualEffect(kind="corpse_burst", x=enemy.x, y=enemy.y, max_radius=110.0, duration=0.65, color="#fde047")
-                        )
-                        self.set_toast(f"{enemy.name} — PHASE 3 (DÉCHAÎNÉ) !", duration=3.5)
-                        self.emit_event("boss_spawn")
+                    phase = max(1, min(enemy.boss_max_phases, enemy.boss_phase))
 
-                    # Attack 1: Telegraphed fire pillars (2.0 s warning)
+                    # Attack 1: Telegraphed fire pillars (faster & denser each phase)
                     enemy.pillar_cooldown -= dt
                     if enemy.pillar_cooldown <= 0.0:
-                        enemy.pillar_cooldown = max(2.8, float(bcfg.get("pillar_cooldown", 4.6)) - 0.5 * (enemy.boss_phase - 1))
-                        self._spawn_fire_pillars(1 + enemy.boss_phase, bcfg)
+                        pillar_cds = (4.8, 4.0, 3.3)
+                        pillar_delays = (2.0, 1.7, 1.45)
+                        enemy.pillar_cooldown = pillar_cds[min(2, phase - 1)]
+                        self._spawn_fire_pillars(1 + phase, bcfg, delay_override=pillar_delays[min(2, phase - 1)])
 
-                    # Attack 2 (Phase 2+): 3-second spinning spiral barrage
-                    if enemy.boss_phase >= 2:
+                    # Attack 2: Shockwave knock-up + stun (escalates each phase)
+                    enemy.shockwave_cooldown -= dt
+                    if enemy.shockwave_cooldown <= 0.0:
+                        shock_cds = (8.5, 7.0, 5.8)
+                        enemy.shockwave_cooldown = shock_cds[min(2, phase - 1)]
+                        shock_count = 2 if phase >= 3 else 1
+                        self._spawn_shockwave_stun(shock_count, bcfg, phase)
+
+                    # Attack 3 (Phase 2+): 3-second spinning spiral barrage (faster & wider in Phase 3)
+                    if phase >= 2:
                         if enemy.spin_timer > 0.0:
                             enemy.spin_timer -= dt
-                            enemy.spin_angle += 5.4 * dt
+                            enemy.spin_angle += (6.6 if phase >= 3 else 5.4) * dt
                             enemy.spin_fire_cd -= dt
                             if enemy.spin_fire_cd <= 0.0:
-                                enemy.spin_fire_cd = 0.13
-                                pspeed = float(bcfg.get("projectile_speed", 150.0))
+                                enemy.spin_fire_cd = 0.11 if phase >= 3 else 0.13
+                                pspeed = float(bcfg.get("projectile_speed", 150.0)) * (1.12 if phase >= 3 else 1.0)
                                 pdmg = float(bcfg.get("projectile_damage", 15.0)) * self.diff_cfg["damage_mult"] * self.world_dmg_mult
-                                arms = 4 if enemy.boss_phase >= 3 else 3
+                                arms = 4 if phase >= 3 else 3
                                 for i in range(arms):
                                     ang = enemy.spin_angle + (2.0 * math.pi * i) / arms
                                     self.projectiles.append(
@@ -1249,28 +1327,29 @@ class WorldSim:
                                             lifetime=3.0,
                                             kind="enemy_orb",
                                             friendly=False,
-                                            color="#ff5d73",
+                                            color="#facc15" if phase >= 3 else "#ff5d73",
                                         )
                                     )
                         else:
                             enemy.spin_cooldown -= dt
                             if enemy.spin_cooldown <= 0.0:
                                 enemy.spin_timer = float(bcfg.get("spin_duration", 3.0))
-                                enemy.spin_cooldown = float(bcfg.get("spin_cooldown", 7.5))
+                                enemy.spin_cooldown = 5.8 if phase >= 3 else 7.0
                                 enemy.spin_fire_cd = 0.0
 
-                    # Attack 3 (Phase 3): Summon tough mirror elites with high HP
-                    if enemy.boss_phase >= 3:
-                        enemy.summon_cooldown -= dt
-                        if enemy.summon_cooldown <= 0.0:
-                            enemy.summon_cooldown = float(bcfg.get("summon_cooldown", 9.5))
-                            active_elites = sum(1 for e in self.enemies if not e.is_boss and e.hp > 0)
-                            if active_elites < 6:
-                                count = int(bcfg.get("summon_count", 2))
-                                for i in range(count):
-                                    ang = self.rng.uniform(0.0, 2.0 * math.pi)
-                                    self.spawn_enemy("mirror_elite", enemy.x + math.cos(ang) * 70.0, enemy.y + math.sin(ang) * 70.0)
-                                self.set_toast("Des Reflets d'Élite surgissent !", duration=2.5)
+                    # Attack 4 (All phases, escalating): Summon tough mirror elites
+                    enemy.summon_cooldown -= dt
+                    if enemy.summon_cooldown <= 0.0:
+                        summon_cds = (11.0, 9.5, 8.0)
+                        enemy.summon_cooldown = summon_cds[min(2, phase - 1)]
+                        active_elites = sum(1 for e in self.enemies if not e.is_boss and e.hp > 0)
+                        cap = 5 + phase
+                        if active_elites < cap:
+                            count = 1 if phase == 1 else int(bcfg.get("summon_count", 2))
+                            for _ in range(count):
+                                ang = self.rng.uniform(0.0, 2.0 * math.pi)
+                                self.spawn_enemy("mirror_elite", enemy.x + math.cos(ang) * 70.0, enemy.y + math.sin(ang) * 70.0)
+                            self.set_toast("Des Reflets d'Élite surgissent !", duration=2.5)
 
                 phase_speed_mult = 1.0 + 0.12 * (enemy.boss_phase - 1)
                 if enemy.spin_timer > 0.0:
@@ -1433,8 +1512,22 @@ class WorldSim:
                 p.dash_cooldown = max(0.0, p.dash_cooldown - dt)
             if p.dash_timer > 0.0:
                 p.dash_timer = max(0.0, p.dash_timer - dt)
+            if p.stun_timer > 0.0:
+                p.stun_timer = max(0.0, p.stun_timer - dt)
+            if p.knockup_timer > 0.0:
+                p.knockup_timer = max(0.0, p.knockup_timer - dt)
 
             pinp = input_map.get(pid) or InputState()
+            if p.knockup_timer > 0.0:
+                nx = p.x + p.knock_vx * dt
+                ny = p.y + p.knock_vy * dt
+                p.knock_vx *= math.pow(0.08, dt)
+                p.knock_vy *= math.pow(0.08, dt)
+                p.x, p.y = self._resolve_obstacles(nx, ny, p.radius)
+                continue
+            if p.stun_timer > 0.0:
+                continue
+
             mx = float(pinp.move_x)
             my = float(pinp.move_y)
             mag = math.hypot(mx, my)

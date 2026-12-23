@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import socket
 import time
 from dataclasses import asdict
@@ -259,6 +260,7 @@ class SoulTourServer:
                         "hp": round(boss.hp, 1),
                         "max_hp": round(boss.max_hp, 1),
                         "phase": boss.boss_phase,
+                        "max_phases": boss.boss_max_phases,
                     }
                     if boss is not None
                     else None
@@ -266,6 +268,7 @@ class SoulTourServer:
                 "hazards": [
                     {
                         "id": hz.id,
+                        "kind": hz.kind,
                         "x": round(hz.x, 1),
                         "y": round(hz.y, 1),
                         "radius": round(hz.radius, 1),
@@ -294,6 +297,12 @@ class SoulTourServer:
                         "dash_cd": round(p.dash_cooldown, 2),
                         "dash_cd_max": round(p.dash_cooldown_max, 2),
                         "dashing": p.dash_timer > 0.0,
+                        "stunned": p.stun_timer > 0.0,
+                        "knockup_arc": (
+                            round(math.sin(math.pi * (p.knockup_timer / p.knockup_duration)), 3)
+                            if p.knockup_timer > 0.0 and p.knockup_duration > 0.0
+                            else 0.0
+                        ),
                         "damage_mult": round(p.damage_mult, 2),
                         "passives": dict(p.passives),
                         "god_mode": p.god_mode,
@@ -546,6 +555,17 @@ class SoulTourServer:
                 self.state = "WORLD_MAP"
             elif action == "replay":
                 self._start_run(self.active_world_id)
+            elif action == "reset_save":
+                self.save.reset_all()
+                self.dev_god_mode = False
+                self.sim = None
+                self.paused = False
+                self.state = "HUB"
+                for c in self.clients.values():
+                    c.class_id = None
+                self._save_if_enabled()
+                await self.broadcast()
+                return
             elif action == "update_settings":
                 diff = str(msg.get("difficulty", self.save.settings.difficulty)).lower()
                 if diff in VALID_DIFFICULTIES:
