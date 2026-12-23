@@ -68,6 +68,12 @@ class SoulTourClient {
     this.camX = 0;
     this.camY = 0;
     this.zoom = 3;
+    this.userZoomFactor = 1.0;
+    this.mapZoom = 1.0;
+    this.mapPanX = 0;
+    this.mapPanY = 0;
+    this._mapDrag = null;
+    this._suppressNextMapClick = false;
     this.timeS = 0;
     this.lastFrame = performance.now();
     this.inputTimer = 0;
@@ -902,9 +908,52 @@ class SoulTourClient {
     window.addEventListener("mousemove", (e) => {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
+      if (this._mapDrag && this.localScreen === "WORLD_MAP") {
+        const dx = e.clientX - this._mapDrag.startX;
+        const dy = e.clientY - this._mapDrag.startY;
+        if (Math.hypot(dx, dy) > 5) this._mapDrag.moved = true;
+        this.mapPanX = this._mapDrag.origPanX + dx;
+        this.mapPanY = this._mapDrag.origPanY + dy;
+        this._clampMapPan();
+      }
     });
+    this.canvas.addEventListener("mousedown", (e) => {
+      if (this.localScreen === "WORLD_MAP" && e.button === 0 && this.mapZoom > 1.01 && !this.transition.blocking && !this.storyBeatId) {
+        this._mapDrag = { startX: e.clientX, startY: e.clientY, origPanX: this.mapPanX, origPanY: this.mapPanY, moved: false };
+      }
+    });
+    window.addEventListener("mouseup", () => {
+      if (this._mapDrag) {
+        if (this._mapDrag.moved) this._suppressNextMapClick = true;
+        this._mapDrag = null;
+      }
+    });
+    this.canvas.addEventListener("wheel", (e) => {
+      if (this.pauseModalOpen || this.storyBeatId || this.transition.blocking) return;
+      if (this.localScreen === "RUN") {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : (1 / 1.12);
+        this.userZoomFactor = Math.max(0.5, Math.min(2.2, this.userZoomFactor * factor));
+      } else if (this.localScreen === "WORLD_MAP") {
+        e.preventDefault();
+        const oldZ = this.mapZoom;
+        const factor = e.deltaY < 0 ? 1.18 : (1 / 1.18);
+        const newZ = Math.max(1.0, Math.min(3.5, oldZ * factor));
+        const mx = e.clientX;
+        const my = e.clientY;
+        // Anchor zoom under the mouse cursor
+        this.mapPanX = mx - ((mx - this.mapPanX) / oldZ) * newZ;
+        this.mapPanY = my - ((my - this.mapPanY) / oldZ) * newZ;
+        this.mapZoom = newZ;
+        this._clampMapPan();
+      }
+    }, { passive: false });
 
     this.canvas.addEventListener("click", (e) => {
+      if (this._suppressNextMapClick) {
+        this._suppressNextMapClick = false;
+        return;
+      }
       if (this.localScreen !== "WORLD_MAP" || this.transition.blocking) return;
       const { worlds } = this._visibleMapWorlds();
       for (const wld of worlds) {
@@ -1104,14 +1153,37 @@ class SoulTourClient {
     return { route, worlds: [...route, ...secrets] };
   }
 
+  _clampMapPan() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (this.mapZoom <= 1.001) {
+      this.mapZoom = 1.0;
+      this.mapPanX = 0;
+      this.mapPanY = 0;
+      return;
+    }
+    const minX = w - w * this.mapZoom;
+    const minY = h - h * this.mapZoom;
+    this.mapPanX = Math.max(minX, Math.min(0, this.mapPanX));
+    this.mapPanY = Math.max(minY, Math.min(0, this.mapPanY));
+  }
+
   _worldNodeScreenPos(worldId) {
     const worlds = this.boot?.worlds?.worlds || [];
     const wld = worlds.find((x) => x.id === worldId) || worlds[0];
+    let bx, by;
     if (wld && Array.isArray(wld.map_coords) && wld.map_coords.length === 2) {
-      return { x: wld.map_coords[0] * window.innerWidth, y: wld.map_coords[1] * window.innerHeight };
+      bx = wld.map_coords[0] * window.innerWidth;
+      by = wld.map_coords[1] * window.innerHeight;
+    } else {
+      const [mx, my] = wld?.map_pos || [248, 108];
+      bx = mx * window.innerWidth / REF_W;
+      by = my * window.innerHeight / REF_H;
     }
-    const [mx, my] = wld?.map_pos || [248, 108];
-    return { x: mx * window.innerWidth / REF_W, y: my * window.innerHeight / REF_H };
+    return {
+      x: bx * this.mapZoom + this.mapPanX,
+      y: by * this.mapZoom + this.mapPanY,
+    };
   }
 
   _myPlayerScreenPos() {
@@ -1246,6 +1318,10 @@ class SoulTourClient {
   }
 
   _drawWorldMap(ctx, w, h) {
+    this._clampMapPan();
+    ctx.save();
+    ctx.translate(this.mapPanX, this.mapPanY);
+    ctx.scale(this.mapZoom, this.mapZoom);
     const bg = this.assets.background("world_map_bg");
     if (bg) {
       ctx.drawImage(bg, 0, 0, w, h);
@@ -1279,6 +1355,7 @@ class SoulTourClient {
         ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     }
+    ctx.restore();
 
     const allWorlds = this.boot?.worlds?.worlds || [];
     const unlockedSet = new Set(this.state?.save?.unlocked_worlds || []);
@@ -1432,7 +1509,8 @@ class SoulTourClient {
   }
 
   _drawRun(ctx, w, h, run) {
-    const zoom = Math.max(1.4, h / 340);
+    const baseZoom = Math.max(1.4, h / 340);
+    const zoom = Math.max(0.7, baseZoom * (this.userZoomFactor || 1.0));
     this.zoom = zoom;
     const viewW = w / zoom;
     const viewH = h / zoom;
