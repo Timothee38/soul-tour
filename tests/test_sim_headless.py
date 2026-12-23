@@ -382,6 +382,43 @@ def test_multiplayer_shared_xp_no_pause_and_respawn() -> None:
     assert sim.status == RunStatus.DEFEAT
 
 
+def test_worlds_json_has_20_cities_plus_hidden_finale() -> None:
+    import re
+
+    worlds_data, _, _ = load_all_game_data()
+    assert worlds_data["hub"]["id"] == "hub"
+    worlds = worlds_data["worlds"]
+    assert len(worlds) == 21
+
+    unlocked = [w for w in worlds if w["unlocked"]]
+    assert [w["id"] for w in unlocked] == ["lyon"]
+
+    off_map = [w for w in worlds if w.get("off_map")]
+    assert [w["id"] for w in off_map] == ["sanctuary_underworld"]
+    assert off_map[0]["hidden"] is True
+    assert off_map[0]["lantern_distortion"] == 1.0
+
+    # Verify 4 acts x 5 cities
+    for act in (1, 2, 3, 4):
+        assert len([w for w in worlds if w["act"] == act]) == 5
+
+    hex_re = re.compile(r"^#[0-9a-fA-F]{6}$")
+    required = ("id", "name", "country", "act", "unlocked", "map_coords", "palette", "biome_hint", "boss_id", "lantern_distortion")
+    prev_dist = -1.0
+    for w in worlds:
+        for key in required:
+            assert key in w, f"Missing {key} in {w.get('id')}"
+        coords = w["map_coords"]
+        assert len(coords) == 2 and all(0.0 <= float(c) <= 1.0 for c in coords)
+        assert 3 <= len(w["palette"]) <= 4
+        assert all(hex_re.match(c) for c in w["palette"])
+        dist = float(w["lantern_distortion"])
+        assert 0.0 <= dist <= 1.0
+        assert dist >= prev_dist
+        prev_dist = dist
+
+
+
 
 
 

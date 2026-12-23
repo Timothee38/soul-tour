@@ -385,10 +385,13 @@ class SoulTourClient {
 
     this.canvas.addEventListener("click", (e) => {
       if (this.localScreen !== "WORLD_MAP" || !this.state?.is_host || this.transition.blocking) return;
-      const worlds = this.boot?.worlds?.worlds || [];
+      const worlds = (this.boot?.worlds?.worlds || []).filter((x) => {
+        const unlocked = this.state?.save?.unlocked_worlds?.includes(x.id);
+        return !(x.hidden || x.off_map) || unlocked;
+      });
       for (const wld of worlds) {
         const pos = this._worldNodeScreenPos(wld.id);
-        if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= 44) {
+        if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= 26) {
           if (wld.playable && this.state.save.unlocked_worlds.includes(wld.id)) {
             this._send({ type: "action", action: "start_run", world_id: wld.id });
           }
@@ -481,6 +484,9 @@ class SoulTourClient {
   _worldNodeScreenPos(worldId) {
     const worlds = this.boot?.worlds?.worlds || [];
     const wld = worlds.find((x) => x.id === worldId) || worlds[0];
+    if (wld && Array.isArray(wld.map_coords) && wld.map_coords.length === 2) {
+      return { x: wld.map_coords[0] * window.innerWidth, y: wld.map_coords[1] * window.innerHeight };
+    }
     const [mx, my] = wld?.map_pos || [248, 108];
     return { x: mx * window.innerWidth / REF_W, y: my * window.innerHeight / REF_H };
   }
@@ -608,10 +614,13 @@ class SoulTourClient {
       }
     }
 
-    const worlds = this.boot?.worlds?.worlds || [];
+    const worlds = (this.boot?.worlds?.worlds || []).filter((x) => {
+      const unlocked = this.state?.save?.unlocked_worlds?.includes(x.id);
+      return !(x.hidden || x.off_map) || unlocked;
+    });
     const lyon = this._worldNodeScreenPos("lyon");
-    ctx.strokeStyle = "#58728e";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(88,114,142,0.55)";
+    ctx.lineWidth = 1.5;
     for (const wld of worlds) {
       if (wld.id === "lyon") continue;
       const p = this._worldNodeScreenPos(wld.id);
@@ -621,7 +630,7 @@ class SoulTourClient {
     let hovered = null;
     for (const wld of worlds) {
       const p = this._worldNodeScreenPos(wld.id);
-      const isHov = Math.hypot(this.mouseX - p.x, this.mouseY - p.y) <= 44;
+      const isHov = Math.hypot(this.mouseX - p.x, this.mouseY - p.y) <= 26;
       if (isHov) hovered = wld;
       const unlocked = this.state?.save?.unlocked_worlds?.includes(wld.id);
       const completed = this.state?.save?.completed_worlds?.includes(wld.id);
@@ -629,37 +638,48 @@ class SoulTourClient {
       const active = wld.playable && unlocked;
 
       if (active) {
-        const pulse = 22 + Math.sin(this.timeS * 4.5) * 6;
+        const pulse = 20 + Math.sin(this.timeS * 4.5) * 6;
         ctx.strokeStyle = isHov ? "#ffffff" : (wld.theme_color || "#5ad49a");
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = wld.theme_color || "#5ad49a";
-        ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
         if (completed) {
           ctx.fillStyle = "#fde047";
-          ctx.beginPath(); ctx.arc(p.x + 16, p.y - 16, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x + 15, p.y - 15, 5, 0, Math.PI * 2); ctx.fill();
         }
         if (hasCorpse) {
           ctx.fillStyle = "#c4b5fd";
-          ctx.fillRect(p.x - 22, p.y - 22, 10, 10);
+          ctx.fillRect(p.x - 20, p.y - 20, 9, 9);
         }
       } else {
-        ctx.fillStyle = unlocked ? "#94a3b8" : "#475569";
-        ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
+        const dotCol = isHov ? (wld.theme_color || "#cbd5e1") : (unlocked ? "#94a3b8" : "#475569");
+        ctx.fillStyle = dotCol;
+        ctx.beginPath(); ctx.arc(p.x, p.y, isHov ? 8 : 6, 0, Math.PI * 2); ctx.fill();
+        if (isHov && Array.isArray(wld.palette) && wld.palette[1]) {
+          ctx.strokeStyle = wld.palette[1];
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.stroke();
+        }
       }
-      ctx.font = "700 16px 'Segoe UI', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = active ? "#f8fafc" : "#94a3b8";
-      ctx.fillText(wld.short_name || wld.id, p.x, p.y + 34);
+      if (active || unlocked || isHov) {
+        ctx.font = "700 14px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = active || isHov ? "#f8fafc" : "#94a3b8";
+        ctx.fillText(wld.short_name || wld.id, p.x, p.y + 28);
+      }
     }
 
     const info = document.getElementById("map-info");
     if (hovered) {
+      const actTag = hovered.act ? `Acte ${hovered.act}` : "";
+      const country = hovered.country ? `${hovered.country} — ` : "";
       if (hovered.playable && this.state?.save?.unlocked_worlds?.includes(hovered.id)) {
         const extra = this.state?.save?.corpses?.includes(hovered.id) ? " • Dépouille présente !" : "";
-        info.textContent = `${hovered.name}${extra} — Cliquer pour jouer`;
+        info.textContent = `${actTag} • ${country}${hovered.name}${extra} — Cliquer pour jouer`;
       } else {
-        info.textContent = `${hovered.name} — Verrouillé (${hovered.coming_soon_note || "V2"})`;
+        const biome = hovered.biome_hint ? ` • ${hovered.biome_hint}` : "";
+        info.textContent = `${actTag} • ${country}${hovered.name} (verrouillé)${biome}`;
       }
     } else {
       info.textContent = this.state?.is_host
