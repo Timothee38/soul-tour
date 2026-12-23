@@ -71,10 +71,20 @@ class InputState:
     aim_y: float | None = None
 
 
+MAX_PLAYERS = 4
+RESPAWN_TIME = 15.0
+PLAYER_COLORS = ["#7dd3fc", "#f9a8d4", "#86efac", "#fde047"]
+
+
 @dataclass
 class PlayerState:
     x: float
     y: float
+    player_id: str = "p1"
+    name: str = "Passeur"
+    color: str = "#7dd3fc"
+    alive: bool = True
+    respawn_timer: float = 0.0
     radius: float = 8.0
     facing_x: float = 1.0
     facing_y: float = 0.0
@@ -100,6 +110,8 @@ class PlayerState:
     weapons: dict[str, int] = field(default_factory=lambda: {"soul_bow": 1})
     passives: dict[str, int] = field(default_factory=dict)
     weapon_cooldowns: dict[str, float] = field(default_factory=lambda: {"soul_bow": 0.15})
+    pending_cards: list[UpgradeCard] = field(default_factory=list)
+    pending_level_ups: int = 0
 
 
 @dataclass
@@ -235,20 +247,25 @@ class WorldSim:
         sx, sy = float(spawn_pos[0]), float(spawn_pos[1])
         sx, sy = self._resolve_obstacles(sx, sy, 8.0)
 
-        starter_weapon = "soul_bow"
+        self._starter_weapon = "soul_bow"
         for wid, wcfg in weapons_data.get("weapons", {}).items():
             if wcfg.get("starter"):
-                starter_weapon = wid
+                self._starter_weapon = wid
                 break
 
         self.player = PlayerState(
             x=sx,
             y=sy,
+            player_id="p1",
+            name="Passeur 1",
+            color=PLAYER_COLORS[0],
             xp_next=xp_for_next_level(1),
-            weapons={starter_weapon: 1},
-            weapon_cooldowns={starter_weapon: 0.15},
+            weapons={self._starter_weapon: 1},
+            weapon_cooldowns={self._starter_weapon: 0.15},
         )
         recompute_player_stats(self.player, upgrades_data)
+        self.players: dict[str, PlayerState] = {"p1": self.player}
+        self._color_cursor = 1
 
         self.status: RunStatus = RunStatus.PLAYING
         self.tick: int = 0
@@ -296,6 +313,64 @@ class WorldSim:
     def emit_event(self, event_name: str) -> None:
         """Queue a lightweight event name for optional audio/UI consumers."""
         self.events.append(event_name)
+
+    def add_player(self, player_id: str, name: str | None = None) -> PlayerState:
+        """Add a co-op player (up to MAX_PLAYERS) near an existing living player."""
+        if player_id in self.players:
+            return self.players[player_id]
+        if len(self.players) >= MAX_PLAYERS:
+            raise ValueError(f"Maximum {MAX_PLAYERS} players reached")
+        anchor = self._living_players()[0] if self._living_players() else self.player
+        offset_ang = self._color_cursor * 1.6
+        sx, sy = self._resolve_obstacles(
+            anchor.x + math.cos(offset_ang) * 28.0,
+            anchor.y + math.sin(offset_ang) * 28.0,
+            8.0,
+        )
+        color = PLAYER_COLORS[self._color_cursor % len(PLAYER_COLORS)]
+        self._color_cursor += 1
+        p = PlayerState(
+            x=sx,
+            y=sy,
+            player_id=player_id,
+            name=name or f"Passeur {len(self.players) + 1}",
+            color=color,
+            level=self.player.level,
+            xp=self.player.xp,
+            xp_next=self.player.xp_next,
+            weapons={self._starter_weapon: 1},
+            weapon_cooldowns={self._starter_weapon: 0.15},
+        )
+        recompute_player_stats(p, self.upgrades_data)
+        self.players[player_id] = p
+        if p.level > 1:
+            p.pending_level_ups = p.level - 1
+            self._open_level_up_for_player(p)
+        return p
+
+    def remove_player(self, player_id: str) -> None:
+        """Remove a disconnected player safely."""
+        if player_id not in self.players or len(self.players) <= 1:
+            return
+        self.players.pop(player_id, None)
+        if self.player.player_id == player_id:
+            self.player = next(iter(self.players.values()))
+
+    def _living_players(self) -> list[PlayerState]:
+        return [p for p in self.players.values() if p.alive]
+
+    def _nearest_living_player(self, x: float, y: float) -> PlayerState | None:
+        living = self._living_players()
+        if not living:
+            return None
+        best = living[0]
+        best_sq = (best.x - x) ** 2 + (best.y - y) ** 2
+        for p in living[1:]:
+            d_sq = (p.x - x) ** 2 + (p.y - y) ** 2
+            if d_sq < best_sq:
+                best_sq = d_sq
+                best = p
+        return best
 
     def consume_events(self) -> list[str]:
         """Return and clear all queued simulation events."""
@@ -611,9 +686,10 @@ class WorldSim:
         )
         return count
 
-    def _recover_corpse(self) -> None:
+    def _recover_corpse(self, collector: PlayerState | None = None) -> None:
         if self.corpse is None or self.corpse.recovered:
             return
+        target = collector or self.player
         rec = self.corpse.record
         self.corpse.recovered = True
 
@@ -634,15 +710,15 @@ class WorldSim:
             if not cfg:
                 continue
             max_level = int(cfg.get("max_level", 5))
-            current = int(self.player.weapons.get(wid, 0))
+            current = int(target.weapons.get(wid, 0))
             if current == 0:
                 new_lv = min(max_level, max(1, saved_level))
             elif current < saved_level:
                 new_lv = min(max_level, saved_level)
             else:
                 new_lv = min(max_level, current + 1)
-            self.player.weapons[wid] = new_lv
-            self.player.weapon_cooldowns.setdefault(wid, 0.05)
+            target.weapons[wid] = new_lv
+            target.weapon_cooldowns.setdefault(wid, 0.05)
             recovered_labels.append(f"{cfg.get('name', wid)} Niv. {new_lv}")
             slots -= 1
 
@@ -654,15 +730,15 @@ class WorldSim:
                 if not cfg:
                     continue
                 max_level = int(cfg.get("max_level", 5))
-                current = int(self.player.passives.get(pid, 0))
+                current = int(target.passives.get(pid, 0))
                 new_lv = min(max_level, max(current + 1, saved_level))
-                self.player.passives[pid] = new_lv
+                target.passives[pid] = new_lv
                 recovered_labels.append(f"{cfg.get('name', pid)} Rang {new_lv}")
                 slots -= 1
-            recompute_player_stats(self.player, self.upgrades_data)
+            recompute_player_stats(target, self.upgrades_data)
 
         if rec.souls_dropped > 0:
-            self.player.souls += max(5, rec.souls_dropped // 2)
+            target.souls += max(5, rec.souls_dropped // 2)
 
         self._spawn_corpse_ambush(self.corpse.x, self.corpse.y)
         summary = ", ".join(recovered_labels) if recovered_labels else "équipement spectral"
@@ -696,70 +772,119 @@ class WorldSim:
                 self.set_toast("Gardien de Lyon vaincu !", duration=4.0)
                 self.emit_event("victory")
 
-    def _damage_player(self, amount: float) -> None:
-        if self.status != RunStatus.PLAYING or self.player.invuln_timer > 0.0:
+    def _damage_player(self, target_or_amount: PlayerState | float, amount: float | None = None) -> None:
+        if isinstance(target_or_amount, PlayerState):
+            target = target_or_amount
+            dmg = float(amount or 0.0)
+        else:
+            target = self.player
+            dmg = float(target_or_amount)
+        if self.status != RunStatus.PLAYING or not target.alive or target.invuln_timer > 0.0:
             return
-        self.player.hp -= amount
-        self.player.invuln_timer = 0.45
-        self.player.hurt_flash = 0.20
-        if self.player.hp <= 0.0:
-            self.player.hp = 0.0
-            self.status = RunStatus.DEFEAT
-            self.set_toast("Vous êtes tombé... Votre dépouille demeure.", duration=4.0)
-            self.emit_event("defeat")
+        target.hp -= dmg
+        target.invuln_timer = 0.45
+        target.hurt_flash = 0.20
+        if target.hp <= 0.0:
+            target.hp = 0.0
+            target.alive = False
+            if self._living_players():
+                target.respawn_timer = RESPAWN_TIME
+                self.set_toast(f"{target.name} est tombé ! Retour dans {int(RESPAWN_TIME)} s.", duration=3.5)
+                self.emit_event("player_hurt")
+            else:
+                self.status = RunStatus.DEFEAT
+                self.set_toast("L'équipe est tombée... Votre dépouille demeure.", duration=4.0)
+                self.emit_event("defeat")
         else:
             self.emit_event("player_hurt")
 
-    def _grant_xp(self, amount: int) -> None:
-        self.player.xp += amount
-        while self.player.xp >= self.player.xp_next:
-            self.player.xp -= self.player.xp_next
-            self.player.level += 1
-            self.player.xp_next = xp_for_next_level(self.player.level)
-            self.pending_level_ups += 1
-            self.effects.append(
-                VisualEffect(
-                    kind="level_ring",
-                    x=self.player.x,
-                    y=self.player.y,
-                    max_radius=62.0,
-                    duration=0.45,
-                    color="#7dd3fc",
-                )
-            )
-
-        if self.pending_level_ups > 0 and self.status == RunStatus.PLAYING:
-            self._open_level_up_prompt()
-            self.emit_event("level_up")
-
-    def _open_level_up_prompt(self) -> None:
-        self.status = RunStatus.LEVEL_UP
-        self.pending_cards = roll_upgrade_cards(
-            self.player.weapons,
-            self.player.passives,
+    def _open_level_up_for_player(self, target: PlayerState) -> None:
+        target.pending_cards = roll_upgrade_cards(
+            target.weapons,
+            target.passives,
             self.weapons_data,
             self.upgrades_data,
             rng=self.rng,
             count=3,
         )
+        if target is self.player:
+            self.pending_cards = list(target.pending_cards)
 
-    def select_upgrade(self, index: int) -> bool:
-        """Select one of the 3 presented level-up cards and resume play."""
-        if self.status != RunStatus.LEVEL_UP:
+    def _grant_xp(self, amount: int) -> None:
+        self.player.xp += amount
+        levels_gained = 0
+        while self.player.xp >= self.player.xp_next:
+            self.player.xp -= self.player.xp_next
+            self.player.level += 1
+            self.player.xp_next = xp_for_next_level(self.player.level)
+            levels_gained += 1
+            for p in self._living_players():
+                self.effects.append(
+                    VisualEffect(
+                        kind="level_ring",
+                        x=p.x,
+                        y=p.y,
+                        max_radius=62.0,
+                        duration=0.45,
+                        color=p.color,
+                    )
+                )
+
+        # Mirror shared team XP/level on every player
+        for p in self.players.values():
+            p.level = self.player.level
+            p.xp = self.player.xp
+            p.xp_next = self.player.xp_next
+
+        if levels_gained <= 0:
+            return
+
+        if len(self.players) == 1:
+            self.pending_level_ups += levels_gained
+            self.player.pending_level_ups = self.pending_level_ups
+            if self.status == RunStatus.PLAYING:
+                self._open_level_up_prompt()
+                self.emit_event("level_up")
+        else:
+            # Shared XP WITHOUT pause in multiplayer: each player drafts independently
+            for p in self.players.values():
+                p.pending_level_ups += levels_gained
+                if not p.pending_cards:
+                    self._open_level_up_for_player(p)
+            self.pending_level_ups = self.player.pending_level_ups
+            self.pending_cards = list(self.player.pending_cards)
+            self.emit_event("level_up")
+
+    def _open_level_up_prompt(self) -> None:
+        self.status = RunStatus.LEVEL_UP
+        self._open_level_up_for_player(self.player)
+
+    def select_upgrade(self, index: int, player_id: str | None = None) -> bool:
+        """Select one of the 3 presented level-up cards for `player_id` (default host)."""
+        target = self.players.get(player_id or self.player.player_id)
+        if target is None:
             return False
-        if index < 0 or index >= len(self.pending_cards):
+        is_solo = len(self.players) == 1
+        if is_solo and self.status != RunStatus.LEVEL_UP:
+            return False
+        cards = target.pending_cards or (self.pending_cards if target is self.player else [])
+        if index < 0 or index >= len(cards):
             return False
 
-        card = self.pending_cards[index]
-        label = apply_upgrade_card(self.player, card, self.weapons_data, self.upgrades_data)
-        self.pending_level_ups = max(0, self.pending_level_ups - 1)
-        self.pending_cards = []
-        self.set_toast(f"Acquis : {label}", duration=2.2)
+        card = cards[index]
+        label = apply_upgrade_card(target, card, self.weapons_data, self.upgrades_data)
+        target.pending_level_ups = max(0, target.pending_level_ups - 1)
+        target.pending_cards = []
+        if target is self.player:
+            self.pending_level_ups = target.pending_level_ups
+            self.pending_cards = []
+
+        self.set_toast(f"{target.name} : {label}" if not is_solo else f"Acquis : {label}", duration=2.2)
         self.emit_event("card_select")
 
-        if self.pending_level_ups > 0:
-            self._open_level_up_prompt()
-        else:
+        if target.pending_level_ups > 0:
+            self._open_level_up_for_player(target)
+        elif is_solo:
             self.status = RunStatus.PLAYING
         return True
 
@@ -810,7 +935,7 @@ class WorldSim:
     def _update_enemies(self, dt: float) -> None:
         bcfg = self.world_cfg.get("boss", {})
         alive: list[EnemyState] = []
-        px, py = self.player.x, self.player.y
+        living_players = self._living_players()
 
         for enemy in self.enemies:
             if enemy.hp <= 0:
@@ -819,10 +944,14 @@ class WorldSim:
             if enemy.hit_flash > 0.0:
                 enemy.hit_flash = max(0.0, enemy.hit_flash - dt)
 
-            dx = px - enemy.x
-            dy = py - enemy.y
-            dist = math.hypot(dx, dy) or 1.0
-            nx, ny = dx / dist, dy / dist
+            target = self._nearest_living_player(enemy.x, enemy.y)
+            if target is not None:
+                dx = target.x - enemy.x
+                dy = target.y - enemy.y
+                dist = math.hypot(dx, dy) or 1.0
+                nx, ny = dx / dist, dy / dist
+            else:
+                nx, ny = 0.0, 0.0
 
             if enemy.is_boss:
                 if enemy.dash_timer > 0.0:
@@ -874,12 +1003,15 @@ class WorldSim:
             enemy.y += (move_vy + enemy.vy) * dt
             enemy.x, enemy.y = self._resolve_obstacles(enemy.x, enemy.y, enemy.radius)
 
-            # Soft contact damage check
-            contact = self.player.radius + enemy.radius
-            cdx = self.player.x - enemy.x
-            cdy = self.player.y - enemy.y
-            if cdx * cdx + cdy * cdy <= contact * contact:
-                self._damage_player(enemy.damage)
+            # Soft contact damage check against every living player
+            for p in living_players:
+                if not p.alive:
+                    continue
+                contact = p.radius + enemy.radius
+                cdx = p.x - enemy.x
+                cdy = p.y - enemy.y
+                if cdx * cdx + cdy * cdy <= contact * contact:
+                    self._damage_player(p, enemy.damage)
 
             alive.append(enemy)
 
@@ -887,94 +1019,135 @@ class WorldSim:
 
     def _update_souls(self, dt: float) -> None:
         kept: list[SoulOrb] = []
-        mag_sq = self.player.magnet_radius * self.player.magnet_radius
-        pickup_r = self.player.radius + 7.0
-        pickup_sq = pickup_r * pickup_r
         xp_gained = 0
+        living_players = self._living_players()
 
         for orb in self.soul_orbs:
             orb.age += dt
-            dx = self.player.x - orb.x
-            dy = self.player.y - orb.y
-            d_sq = dx * dx + dy * dy
-            if d_sq <= mag_sq:
+            target: PlayerState | None = None
+            best_sq = float("inf")
+            for p in living_players:
+                dx = p.x - orb.x
+                dy = p.y - orb.y
+                d_sq = dx * dx + dy * dy
+                if d_sq <= p.magnet_radius * p.magnet_radius or orb.magnetized:
+                    if d_sq < best_sq:
+                        best_sq = d_sq
+                        target = p
+            if target is not None:
                 orb.magnetized = True
-            if orb.magnetized:
-                d = math.sqrt(d_sq) or 1.0
+                dx = target.x - orb.x
+                dy = target.y - orb.y
+                d = math.sqrt(best_sq) or 1.0
                 pull_speed = 215.0
                 orb.x += (dx / d) * pull_speed * dt
                 orb.y += (dy / d) * pull_speed * dt
-                dx = self.player.x - orb.x
-                dy = self.player.y - orb.y
-                d_sq = dx * dx + dy * dy
-
-            if d_sq <= pickup_sq:
-                xp_gained += orb.xp
-                self.player.souls += 1
-                self.emit_event("soul")
-            else:
-                kept.append(orb)
+                dx = target.x - orb.x
+                dy = target.y - orb.y
+                pickup_r = target.radius + 7.0
+                if dx * dx + dy * dy <= pickup_r * pickup_r:
+                    xp_gained += orb.xp
+                    self.player.souls += 1
+                    if target is not self.player:
+                        target.souls += 1
+                    self.emit_event("soul")
+                    continue
+            kept.append(orb)
 
         self.soul_orbs = kept
         if xp_gained > 0 and self.status == RunStatus.PLAYING:
             self._grant_xp(xp_gained)
 
-    def step_fixed(self, inp: InputState, dt: float = FIXED_DT) -> None:
-        """Advance the simulation by one fixed timestep."""
+    def _update_respawns(self, dt: float) -> None:
+        living = self._living_players()
+        if not living:
+            return
+        for p in self.players.values():
+            if p.alive or p.respawn_timer <= 0.0:
+                continue
+            p.respawn_timer = max(0.0, p.respawn_timer - dt)
+            if p.respawn_timer <= 0.0:
+                ally = living[0]
+                rx, ry = self._resolve_obstacles(ally.x + 24.0, ally.y, p.radius)
+                p.x = rx
+                p.y = ry
+                p.alive = True
+                p.hp = max(1.0, p.max_hp * 0.70)
+                p.invuln_timer = 2.0
+                self.effects.append(
+                    VisualEffect(kind="level_ring", x=p.x, y=p.y, max_radius=56.0, duration=0.5, color=p.color)
+                )
+                self.set_toast(f"{p.name} réapparaît !", duration=2.5)
+                self.emit_event("level_up")
+
+    def step_fixed(self, inp: InputState | dict[str, InputState], dt: float = FIXED_DT) -> None:
+        """Advance the simulation by one fixed timestep (solo InputState or per-player dict)."""
         if self.toast_timer > 0.0:
             self.toast_timer = max(0.0, self.toast_timer - dt)
             if self.toast_timer <= 0.0:
                 self.toast_message = ""
 
-        # Keep visual pulses running softly even during end/level overlays
         if self.status != RunStatus.PLAYING:
             return
 
         self.tick += 1
         self.elapsed += dt
 
-        if self.player.invuln_timer > 0.0:
-            self.player.invuln_timer = max(0.0, self.player.invuln_timer - dt)
-        if self.player.hurt_flash > 0.0:
-            self.player.hurt_flash = max(0.0, self.player.hurt_flash - dt)
+        input_map: dict[str, InputState] = (
+            inp if isinstance(inp, dict) else {self.player.player_id: inp}
+        )
 
-        # Normalized player movement
-        mx = float(inp.move_x)
-        my = float(inp.move_y)
-        mag = math.hypot(mx, my)
-        if mag > 1e-4:
-            mx /= mag
-            my /= mag
-            self.player.facing_x = mx
-            self.player.facing_y = my
-            self.player.facing_angle = math.atan2(my, mx)
-            self.player.walk_time += dt
-        else:
-            mx = 0.0
-            my = 0.0
+        # Auto-respawn downed co-op allies after 15 s
+        self._update_respawns(dt)
 
-        nx = self.player.x + mx * self.player.speed * dt
-        ny = self.player.y + my * self.player.speed * dt
-        self.player.x, self.player.y = self._resolve_obstacles(nx, ny, self.player.radius)
+        # Move and orient every living player
+        for pid, p in self.players.items():
+            if not p.alive:
+                continue
+            if p.invuln_timer > 0.0:
+                p.invuln_timer = max(0.0, p.invuln_timer - dt)
+            if p.hurt_flash > 0.0:
+                p.hurt_flash = max(0.0, p.hurt_flash - dt)
 
-        # Mouse aim overrides facing direction when provided (world coordinates)
-        if inp.aim_x is not None and inp.aim_y is not None:
-            adx = float(inp.aim_x) - self.player.x
-            ady = float(inp.aim_y) - self.player.y
-            amag = math.hypot(adx, ady)
-            if amag > 1e-4:
-                self.player.facing_x = adx / amag
-                self.player.facing_y = ady / amag
-                self.player.facing_angle = math.atan2(ady, adx)
+            pinp = input_map.get(pid) or InputState()
+            mx = float(pinp.move_x)
+            my = float(pinp.move_y)
+            mag = math.hypot(mx, my)
+            if mag > 1e-4:
+                mx /= mag
+                my /= mag
+                p.facing_x = mx
+                p.facing_y = my
+                p.facing_angle = math.atan2(my, mx)
+                p.walk_time += dt
+            else:
+                mx = 0.0
+                my = 0.0
 
-        # Corpse recovery on immediate contact
+            nx = p.x + mx * p.speed * dt
+            ny = p.y + my * p.speed * dt
+            p.x, p.y = self._resolve_obstacles(nx, ny, p.radius)
+
+            # Mouse aim overrides facing direction when provided (world coordinates)
+            if pinp.aim_x is not None and pinp.aim_y is not None:
+                adx = float(pinp.aim_x) - p.x
+                ady = float(pinp.aim_y) - p.y
+                amag = math.hypot(adx, ady)
+                if amag > 1e-4:
+                    p.facing_x = adx / amag
+                    p.facing_y = ady / amag
+                    p.facing_angle = math.atan2(ady, adx)
+
+        # Corpse recovery on immediate contact with any living player
         if self.corpse is not None and not self.corpse.recovered:
             self.corpse.pulse_age += dt
-            cdx = self.player.x - self.corpse.x
-            cdy = self.player.y - self.corpse.y
-            reach = self.player.radius + self.corpse.radius
-            if cdx * cdx + cdy * cdy <= reach * reach:
-                self._recover_corpse()
+            for p in self._living_players():
+                cdx = p.x - self.corpse.x
+                cdy = p.y - self.corpse.y
+                reach = p.radius + self.corpse.radius
+                if cdx * cdx + cdy * cdy <= reach * reach:
+                    self._recover_corpse(collector=p)
+                    break
 
         # Chest spawning and pickup (heal or 3-4 mob ambush)
         if self.chest_cfg:
@@ -987,13 +1160,21 @@ class WorldSim:
 
         if self.chests:
             kept_chests: list[ChestEntity] = []
+            living = self._living_players()
             for chest in self.chests:
                 chest.pulse_age += dt
-                cdx = self.player.x - chest.x
-                cdy = self.player.y - chest.y
-                reach = self.player.radius + chest.radius
-                if cdx * cdx + cdy * cdy <= reach * reach:
-                    self.open_chest(chest)
+                for p in living:
+                    cdx = p.x - chest.x
+                    cdy = p.y - chest.y
+                    reach = p.radius + chest.radius
+                    if cdx * cdx + cdy * cdy <= reach * reach:
+                        prev_player = self.player
+                        self.player = p
+                        try:
+                            self.open_chest(chest)
+                        finally:
+                            self.player = prev_player
+                        break
                 if not chest.opened:
                     kept_chests.append(chest)
             self.chests = kept_chests
@@ -1011,38 +1192,39 @@ class WorldSim:
         # Build spatial hash once for weapon/projectile queries
         enemy_by_id = self._rebuild_spatial_grid()
 
-        # Auto-fire all owned weapons
-        for wid, lv in list(self.player.weapons.items()):
-            cd = self.player.weapon_cooldowns.get(wid, 0.0) - dt
-            if cd <= 0.0:
-                cd = fire_weapon(
-                    weapon_id=wid,
-                    level=lv,
-                    weapons_data=self.weapons_data,
-                    player=self.player,
-                    enemies=self.enemies,
-                    grid=self.grid,
-                    enemy_by_id=enemy_by_id,
-                    slashes=self.slashes,
-                    projectiles=self.projectiles,
-                    effects=self.effects,
-                    next_proj_id=self._alloc_proj_id,
-                    on_hit_enemy=self._on_hit_enemy,
-                )
-                wtype = self.weapons_data.get("weapons", {}).get(wid, {}).get("type", "")
-                if wtype == "bow_arrow":
-                    self.emit_event("bow")
-                elif wtype == "arc_slash":
-                    self.emit_event("scythe")
-                else:
-                    self.emit_event("projectile")
-            self.player.weapon_cooldowns[wid] = cd
+        # Auto-fire all owned weapons for every living player
+        for p in self._living_players():
+            for wid, lv in list(p.weapons.items()):
+                cd = p.weapon_cooldowns.get(wid, 0.0) - dt
+                if cd <= 0.0:
+                    cd = fire_weapon(
+                        weapon_id=wid,
+                        level=lv,
+                        weapons_data=self.weapons_data,
+                        player=p,
+                        enemies=self.enemies,
+                        grid=self.grid,
+                        enemy_by_id=enemy_by_id,
+                        slashes=self.slashes,
+                        projectiles=self.projectiles,
+                        effects=self.effects,
+                        next_proj_id=self._alloc_proj_id,
+                        on_hit_enemy=self._on_hit_enemy,
+                    )
+                    wtype = self.weapons_data.get("weapons", {}).get(wid, {}).get("type", "")
+                    if wtype == "bow_arrow":
+                        self.emit_event("bow")
+                    elif wtype == "arc_slash":
+                        self.emit_event("scythe")
+                    else:
+                        self.emit_event("projectile")
+                p.weapon_cooldowns[wid] = cd
 
         # Advance combat objects
-        update_slashes(dt, self.player, self.slashes, self.grid, enemy_by_id, self._on_hit_enemy)
+        update_slashes(dt, self.players, self.slashes, self.grid, enemy_by_id, self._on_hit_enemy)
         update_projectiles(
             dt,
-            self.player,
+            self.players,
             self.enemies,
             self.projectiles,
             self.effects,

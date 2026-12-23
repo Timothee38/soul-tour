@@ -28,20 +28,21 @@ def _make_sim(seed: int = 10, corpse_record=None) -> WorldSim:
     )
 
 
-def test_sim_and_net_never_import_pygame() -> None:
+def test_sim_and_net_never_import_pygame_or_aiohttp() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     targets = list((repo_root / "src" / "soul_tour" / "sim").rglob("*.py")) + list(
         (repo_root / "src" / "soul_tour" / "net").rglob("*.py")
     )
     assert targets
+    banned = ("pygame", "aiohttp")
     for py_file in targets:
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    assert not alias.name.startswith("pygame"), f"pygame imported in {py_file}"
+                    assert not alias.name.startswith(banned), f"{alias.name} imported in {py_file}"
             elif isinstance(node, ast.ImportFrom) and node.module:
-                assert not node.module.startswith("pygame"), f"pygame imported in {py_file}"
+                assert not node.module.startswith(banned), f"{node.module} imported in {py_file}"
 
 
 def test_movement_arena_clamp_and_lake_collision() -> None:
@@ -337,6 +338,49 @@ def test_world_obstacles_collision_and_projectile_blocking() -> None:
         sim.step_fixed(InputState(aim_x=bldg.x + bldg.w * 0.5, aim_y=bldg.y + bldg.h * 0.5))
         sim.player.weapon_cooldowns["soul_bow"] = 99.0
     assert all(p.x < bldg.x + bldg.w for p in sim.projectiles if p.kind == "arrow")
+
+
+def test_multiplayer_shared_xp_no_pause_and_respawn() -> None:
+    sim = _make_sim(seed=21)
+    p1 = sim.player
+    p2 = sim.add_player("p2", "Allié")
+    assert len(sim.players) == 2
+
+    # Shared XP levels up BOTH players WITHOUT pausing the game
+    sim._grant_xp(p1.xp_next)
+    assert sim.status == RunStatus.PLAYING
+    assert p1.level == 2 and p2.level == 2
+    assert len(p1.pending_cards) == 3
+    assert len(p2.pending_cards) == 3
+
+    # Independent card selections
+    assert sim.select_upgrade(0, player_id="p2") is True
+    assert len(p2.pending_cards) == 0
+    assert len(p1.pending_cards) == 3
+
+    # Killing one player in co-op starts a 15s respawn timer instead of Game Over
+    sim._damage_player(p2, 999.0)
+    assert p2.alive is False
+    assert p2.respawn_timer == 15.0
+    assert sim.status == RunStatus.PLAYING
+
+    # Advance 15.5 seconds: p2 automatically respawns near p1
+    ticks = int(15.5 / FIXED_DT)
+    for _ in range(ticks):
+        sim.enemies.clear()
+        p1.invuln_timer = 1.0
+        sim.step_fixed({"p1": InputState(), "p2": InputState()})
+    assert p2.alive is True
+    assert p2.hp > 0.0
+
+    # Team defeat triggers only when ALL players fall
+    p1.invuln_timer = 0.0
+    p2.invuln_timer = 0.0
+    sim._damage_player(p1, 999.0)
+    assert sim.status == RunStatus.PLAYING
+    sim._damage_player(p2, 999.0)
+    assert sim.status == RunStatus.DEFEAT
+
 
 
 

@@ -63,6 +63,7 @@ class ScytheSlash:
     duration: float = 0.22
     age: float = 0.0
     color: str = "#7dd3fc"
+    owner_id: str = "p1"
     hit_ids: set[int] = field(default_factory=set)
 
     @property
@@ -225,6 +226,7 @@ def fire_weapon(
                     knockback=knockback,
                     duration=0.20,
                     color=color,
+                    owner_id=getattr(player, "player_id", "p1"),
                 )
             )
         return cooldown
@@ -340,19 +342,21 @@ def fire_weapon(
 
 def update_slashes(
     dt: float,
-    player: Any,
+    players: Any,
     slashes: list[ScytheSlash],
     grid: SpatialGrid,
     enemy_by_id: dict[int, Any],
     on_hit_enemy: Callable[[Any, float, float, float, float], None],
 ) -> None:
     """Advance active scythe arcs and apply spatial-grid hit checks."""
+    player_map = players if isinstance(players, dict) else {getattr(players, "player_id", "p1"): players}
     alive: list[ScytheSlash] = []
     for slash in slashes:
         slash.age += dt
-        # Follow player slightly so the swing feels anchored to the Ferryman
-        slash.x = player.x
-        slash.y = player.y
+        owner = player_map.get(slash.owner_id)
+        if owner is not None:
+            slash.x = owner.x
+            slash.y = owner.y
         half_arc = slash.arc_rad * 0.5
         for eid in grid.query_radius(slash.x, slash.y, slash.range + 22.0):
             if eid in slash.hit_ids:
@@ -376,7 +380,7 @@ def update_slashes(
 
 def update_projectiles(
     dt: float,
-    player: Any,
+    players: Any,
     enemies: list[Any],
     projectiles: list[Projectile],
     effects: list[VisualEffect],
@@ -385,10 +389,12 @@ def update_projectiles(
     arena_w: float,
     arena_h: float,
     on_hit_enemy: Callable[[Any, float, float, float, float], None],
-    on_hit_player: Callable[[float], None],
+    on_hit_player: Callable[..., None],
     is_blocked: Callable[[float, float, float], bool] | None = None,
 ) -> None:
     """Advance projectiles, perform homing steering, and resolve hits."""
+    is_multi = isinstance(players, dict)
+    player_list = list(players.values()) if is_multi else [players]
     alive: list[Projectile] = []
     for proj in projectiles:
         proj.age += dt
@@ -437,13 +443,21 @@ def update_projectiles(
             continue
 
         if not proj.friendly:
-            dx = player.x - proj.x
-            dy = player.y - proj.y
-            reach = player.radius + proj.radius
-            if dx * dx + dy * dy <= reach * reach:
-                on_hit_player(proj.damage)
-                continue
-            if proj.age < proj.lifetime:
+            hit_any = False
+            for target_p in player_list:
+                if not getattr(target_p, "alive", True):
+                    continue
+                dx = target_p.x - proj.x
+                dy = target_p.y - proj.y
+                reach = target_p.radius + proj.radius
+                if dx * dx + dy * dy <= reach * reach:
+                    if is_multi:
+                        on_hit_player(target_p, proj.damage)
+                    else:
+                        on_hit_player(proj.damage)
+                    hit_any = True
+                    break
+            if not hit_any and proj.age < proj.lifetime:
                 alive.append(proj)
             continue
 

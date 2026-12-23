@@ -1,0 +1,515 @@
+"""Authoritative aiohttp HTTP + WebSocket LAN server for Soul Tour (1-4 players)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import socket
+import time
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from aiohttp import WSMsgType, web
+
+from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data
+from soul_tour.sim.save_state import (
+    DEFAULT_KEYBINDS,
+    DEFAULT_SAVE_PATH,
+    VALID_DIFFICULTIES,
+    SaveState,
+    load_save,
+    write_save,
+)
+from soul_tour.sim.world_sim import MAX_PLAYERS, InputState, RunStatus, WorldSim
+
+WEB_DIR: Path = Path(__file__).resolve().parent / "web"
+ASSETS_DIR: Path = PROJECT_ROOT / "assets"
+
+
+def detect_lan_ip() -> str:
+    """Best-effort detection of the host machine's LAN IPv4 address."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            return sock.getsockname()[0]
+    except OSError:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except OSError:
+            return "127.0.0.1"
+
+
+class ClientSession:
+    def __init__(self, player_id: str, name: str, ws: web.WebSocketResponse) -> None:
+        self.player_id = player_id
+        self.name = name
+        self.ws = ws
+        self.inp = InputState()
+
+
+class SoulTourServer:
+    """Hosts the web client, static assets, and real-time authoritative simulation."""
+
+    def __init__(
+        self,
+        save_path: Path = DEFAULT_SAVE_PATH,
+        persist_save: bool = True,
+        data_dir: Path | None = None,
+        assets_dir: Path | None = None,
+    ) -> None:
+        self.worlds_data, self.weapons_data, self.upgrades_data = load_all_game_data(data_dir or DATA_DIR)
+        self.assets_dir = assets_dir or ASSETS_DIR
+        self.save_path = Path(save_path)
+        self.persist_save = persist_save
+        self.save: SaveState = load_save(self.save_path) if persist_save else SaveState()
+
+        self.state: str = "HUB"  # "HUB" | "WORLD_MAP" | "SETTINGS" | "RUN"
+        self.sim: WorldSim | None = None
+        self.run_outcome_saved: bool = False
+        self.active_world_id: str = "lyon"
+
+        self.clients: dict[str, ClientSession] = {}
+        self.host_id: str | None = None
+        self._next_pid_num: int = 1
+        self._sim_task: asyncio.Task[None] | None = None
+        self._shutdown = False
+        self.lan_url: str = "http://127.0.0.1:8000"
+
+    def _save_if_enabled(self) -> None:
+        if self.persist_save:
+            write_save(self.save, self.save_path)
+
+    def _alloc_player_id(self) -> str:
+        # Always give p1 when lobby is empty so first browser tab is host
+        used = set(self.clients.keys())
+        for i in range(1, MAX_PLAYERS + 1):
+            cand = f"p{i}"
+            if cand not in used:
+                return cand
+        self._next_pid_num += 1
+        return f"p{self._next_pid_num}"
+
+    def _save_summary(self) -> dict[str, Any]:
+        return {
+            "lantern_souls": self.save.lantern_souls,
+            "unlocked_worlds": list(self.save.unlocked_worlds),
+            "completed_worlds": list(self.save.completed_worlds),
+            "corpses": list(self.save.corpses.keys()),
+            "total_runs": self.save.total_runs,
+            "total_kills": self.save.total_kills,
+            "settings": self.save.settings.to_dict(),
+        }
+
+    def _lobby_payload(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": c.player_id,
+                "name": c.name,
+                "is_host": c.player_id == self.host_id,
+            }
+            for c in self.clients.values()
+        ]
+
+    def _start_run(self, world_id: str = "lyon") -> None:
+        corpse = self.save.corpses.get(world_id)
+        self.active_world_id = world_id
+        self.sim = WorldSim(
+            world_id=world_id,
+            worlds_data=self.worlds_data,
+            weapons_data=self.weapons_data,
+            upgrades_data=self.upgrades_data,
+            corpse_record=corpse,
+            difficulty=self.save.settings.difficulty,
+        )
+        # Attach connected co-op clients to the new simulation
+        ordered = sorted(self.clients.values(), key=lambda c: (0 if c.player_id == self.host_id else 1, c.player_id))
+        if ordered:
+            host_client = ordered[0]
+            # Map first client to default p1
+            if host_client.player_id != "p1":
+                p1 = self.sim.players.pop("p1")
+                p1.player_id = host_client.player_id
+                p1.name = host_client.name
+                self.sim.players[host_client.player_id] = p1
+                self.sim.player = p1
+            else:
+                self.sim.player.name = host_client.name
+            for extra in ordered[1:]:
+                self.sim.add_player(extra.player_id, extra.name)
+
+        self.run_outcome_saved = False
+        self.state = "RUN"
+        self.save.total_runs += 1
+        self._save_if_enabled()
+
+    def _persist_run_outcome(self) -> None:
+        if self.sim is None or self.run_outcome_saved:
+            return
+        if self.sim.status == RunStatus.VICTORY:
+            unlocks = self.sim.world_cfg.get("unlocks_next")
+            self.save.mark_world_completed(self.sim.world_id, self.sim.victory_souls_reward, unlocks)
+            self.save.corpses.pop(self.sim.world_id, None)
+            self.save.total_kills += sum(p.kills for p in self.sim.players.values())
+            self._save_if_enabled()
+            self.run_outcome_saved = True
+        elif self.sim.status == RunStatus.DEFEAT:
+            self.save.corpses[self.sim.world_id] = self.sim.build_corpse_record()
+            self.save.total_kills += sum(p.kills for p in self.sim.players.values())
+            self._save_if_enabled()
+            self.run_outcome_saved = True
+
+    def _build_snapshot_for_client(self, client: ClientSession, events: list[str]) -> dict[str, Any]:
+        base: dict[str, Any] = {
+            "type": "state",
+            "screen": self.state,
+            "you_id": client.player_id,
+            "is_host": client.player_id == self.host_id,
+            "lan_url": self.lan_url,
+            "max_players": MAX_PLAYERS,
+            "lobby": self._lobby_payload(),
+            "save": self._save_summary(),
+            "events": events,
+        }
+        if self.sim is not None and self.state == "RUN":
+            sim = self.sim
+            you_player = sim.players.get(client.player_id)
+            you_cards = [asdict(c) for c in (you_player.pending_cards if you_player else [])]
+            boss = sim.get_boss()
+            base["run"] = {
+                "world_id": sim.world_id,
+                "status": sim.status.value,
+                "tick": sim.tick,
+                "elapsed": round(sim.elapsed, 2),
+                "arena_w": sim.arena_w,
+                "arena_h": sim.arena_h,
+                "lake": sim.lake,
+                "boss_level": sim.boss_level,
+                "boss_spawned": sim.boss_spawned,
+                "boss_defeated": sim.boss_defeated,
+                "victory_souls_reward": sim.victory_souls_reward,
+                "difficulty": sim.difficulty,
+                "is_multi": len(sim.players) > 1,
+                "team_level": sim.player.level,
+                "team_xp": sim.player.xp,
+                "team_xp_next": sim.player.xp_next,
+                "team_souls": sim.player.souls,
+                "team_kills": sim.player.kills,
+                "toast": sim.toast_message,
+                "you_cards": you_cards,
+                "you_pending_levels": you_player.pending_level_ups if you_player else 0,
+                "boss": (
+                    {
+                        "name": boss.name,
+                        "hp": round(boss.hp, 1),
+                        "max_hp": round(boss.max_hp, 1),
+                    }
+                    if boss is not None
+                    else None
+                ),
+                "players": [
+                    {
+                        "id": p.player_id,
+                        "name": p.name,
+                        "color": p.color,
+                        "x": round(p.x, 1),
+                        "y": round(p.y, 1),
+                        "radius": p.radius,
+                        "facing_x": round(p.facing_x, 3),
+                        "facing_y": round(p.facing_y, 3),
+                        "hp": round(p.hp, 1),
+                        "max_hp": round(p.max_hp, 1),
+                        "alive": p.alive,
+                        "respawn_timer": round(p.respawn_timer, 1),
+                        "hurt_flash": p.hurt_flash > 0.0,
+                        "invuln": p.invuln_timer > 0.0,
+                        "walk_time": round(p.walk_time, 2),
+                        "weapons": dict(p.weapons),
+                    }
+                    for p in sim.players.values()
+                ],
+                "enemies": [
+                    {
+                        "id": e.id,
+                        "type": e.enemy_type,
+                        "x": round(e.x, 1),
+                        "y": round(e.y, 1),
+                        "radius": e.radius,
+                        "is_boss": e.is_boss,
+                        "hit_flash": e.hit_flash > 0.0,
+                        "anim_time": round(e.anim_time, 2),
+                    }
+                    for e in sim.enemies
+                ],
+                "slashes": [
+                    {
+                        "x": round(s.x, 1),
+                        "y": round(s.y, 1),
+                        "angle": round(s.angle, 3),
+                        "arc_rad": round(s.arc_rad, 3),
+                        "range": round(s.range, 1),
+                        "color": s.color,
+                    }
+                    for s in sim.slashes
+                ],
+                "projectiles": [
+                    {
+                        "x": round(pr.x, 1),
+                        "y": round(pr.y, 1),
+                        "vx": round(pr.vx, 1),
+                        "vy": round(pr.vy, 1),
+                        "radius": pr.radius,
+                        "kind": pr.kind,
+                        "friendly": pr.friendly,
+                        "color": pr.color,
+                    }
+                    for pr in sim.projectiles
+                ],
+                "effects": [
+                    {
+                        "kind": fx.kind,
+                        "x": round(fx.x, 1),
+                        "y": round(fx.y, 1),
+                        "radius": round(fx.radius, 1),
+                        "color": fx.color,
+                    }
+                    for fx in sim.effects
+                ],
+                "souls": [
+                    {
+                        "x": round(o.x, 1),
+                        "y": round(o.y, 1),
+                        "age": round(o.age, 2),
+                    }
+                    for o in sim.soul_orbs
+                ],
+                "chests": [
+                    {
+                        "id": ch.id,
+                        "x": round(ch.x, 1),
+                        "y": round(ch.y, 1),
+                    }
+                    for ch in sim.chests
+                ],
+                "corpse": (
+                    {
+                        "x": round(sim.corpse.x, 1),
+                        "y": round(sim.corpse.y, 1),
+                    }
+                    if sim.corpse is not None and not sim.corpse.recovered
+                    else None
+                ),
+                "obstacles": [
+                    {
+                        "id": o.id,
+                        "shape": o.shape,
+                        "sprite": o.sprite,
+                        "x": o.x,
+                        "y": o.y,
+                        "w": o.w,
+                        "h": o.h,
+                        "r": o.r,
+                        "rx": o.rx,
+                        "ry": o.ry,
+                        "blocks_projectiles": o.blocks_projectiles,
+                        "color": o.color,
+                    }
+                    for o in sim.obstacles
+                ],
+            }
+        return base
+
+    async def broadcast(self, events: list[str] | None = None) -> None:
+        ev = events or []
+        dead: list[str] = []
+        for pid, client in list(self.clients.items()):
+            if client.ws.closed:
+                dead.append(pid)
+                continue
+            payload = self._build_snapshot_for_client(client, ev)
+            try:
+                await client.ws.send_str(json.dumps(payload, separators=(",", ":")))
+            except Exception:
+                dead.append(pid)
+        for pid in dead:
+            self._disconnect_client(pid)
+
+    def _disconnect_client(self, pid: str) -> None:
+        self.clients.pop(pid, None)
+        if self.sim is not None and pid in self.sim.players and len(self.sim.players) > 1:
+            self.sim.remove_player(pid)
+        if self.host_id == pid:
+            self.host_id = next(iter(self.clients.keys()), None)
+
+    async def _sim_loop(self) -> None:
+        last = time.monotonic()
+        acc = 0.0
+        bcast_acc = 0.0
+        pending_events: list[str] = []
+        try:
+            while not self._shutdown:
+                await asyncio.sleep(1.0 / 60.0)
+                now = time.monotonic()
+                dt = max(0.0, min(0.05, now - last))
+                last = now
+                acc += dt
+                bcast_acc += dt
+
+                if self.state == "RUN" and self.sim is not None:
+                    inputs = {pid: c.inp for pid, c in self.clients.items()}
+                    while acc >= FIXED_DT:
+                        self.sim.step_fixed(inputs, FIXED_DT)
+                        acc -= FIXED_DT
+                    pending_events.extend(self.sim.consume_events())
+                    self._persist_run_outcome()
+                else:
+                    acc = 0.0
+
+                if bcast_acc >= (1.0 / 30.0):
+                    bcast_acc = 0.0
+                    if self.clients:
+                        await self.broadcast(pending_events)
+                    pending_events = []
+        except asyncio.CancelledError:
+            return
+
+    async def _handle_message(self, client: ClientSession, raw: str) -> None:
+        try:
+            msg = json.loads(raw)
+        except json.JSONDecodeError:
+            return
+        if not isinstance(msg, dict):
+            return
+        mtype = msg.get("type")
+        is_host = client.player_id == self.host_id
+
+        if mtype == "join":
+            name = str(msg.get("name", "")).strip()
+            if name:
+                client.name = name[:18]
+                if self.sim is not None and client.player_id in self.sim.players:
+                    self.sim.players[client.player_id].name = client.name
+            await self.broadcast()
+            return
+
+        if mtype == "input":
+            client.inp = InputState(
+                move_x=float(msg.get("move_x", 0.0)),
+                move_y=float(msg.get("move_y", 0.0)),
+                aim_x=float(msg["aim_x"]) if msg.get("aim_x") is not None else None,
+                aim_y=float(msg["aim_y"]) if msg.get("aim_y") is not None else None,
+            )
+            return
+
+        if mtype == "select_card" and self.sim is not None:
+            idx = int(msg.get("index", -1))
+            self.sim.select_upgrade(idx, player_id=client.player_id)
+            events = self.sim.consume_events()
+            await self.broadcast(events)
+            return
+
+        if mtype == "action" and is_host:
+            action = msg.get("action")
+            if action == "set_screen":
+                target = str(msg.get("screen", "HUB"))
+                if target in ("HUB", "WORLD_MAP", "SETTINGS"):
+                    self.state = target
+            elif action == "start_run":
+                world_id = str(msg.get("world_id", "lyon"))
+                self._start_run(world_id)
+            elif action == "exit_run":
+                self.state = "WORLD_MAP"
+            elif action == "replay":
+                self._start_run(self.active_world_id)
+            elif action == "update_settings":
+                diff = str(msg.get("difficulty", self.save.settings.difficulty)).lower()
+                if diff in VALID_DIFFICULTIES:
+                    self.save.settings.difficulty = diff
+                if "music_volume" in msg:
+                    self.save.settings.music_volume = max(0.0, min(1.0, float(msg["music_volume"])))
+                if "sfx_volume" in msg:
+                    self.save.settings.sfx_volume = max(0.0, min(1.0, float(msg["sfx_volume"])))
+                kb = msg.get("keybinds")
+                if isinstance(kb, dict):
+                    for k in DEFAULT_KEYBINDS:
+                        if isinstance(kb.get(k), str) and kb[k].strip():
+                            self.save.settings.keybinds[k] = kb[k].strip().lower()
+                self._save_if_enabled()
+            await self.broadcast()
+
+    async def handle_index(self, _request: web.Request) -> web.Response:
+        return web.FileResponse(WEB_DIR / "index.html")
+
+    async def handle_bootstrap(self, _request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "worlds": self.worlds_data,
+                "weapons": self.weapons_data,
+                "upgrades": self.upgrades_data,
+                "save": self._save_summary(),
+                "lan_url": self.lan_url,
+                "max_players": MAX_PLAYERS,
+            }
+        )
+
+    async def handle_ws(self, request: web.Request) -> web.WebSocketResponse:
+        ws = web.WebSocketResponse(heartbeat=20.0)
+        await ws.prepare(request)
+
+        if len(self.clients) >= MAX_PLAYERS:
+            await ws.send_str(json.dumps({"type": "error", "message": "Salon complet (4 joueurs max)."}))
+            await ws.close()
+            return ws
+
+        pid = self._alloc_player_id()
+        client = ClientSession(player_id=pid, name=f"Passeur {pid[1:]}", ws=ws)
+        self.clients[pid] = client
+        if self.host_id is None:
+            self.host_id = pid
+        if self.sim is not None and self.state == "RUN" and pid not in self.sim.players:
+            try:
+                self.sim.add_player(pid, client.name)
+            except ValueError:
+                pass
+
+        await self.broadcast()
+
+        try:
+            async for msg in ws:
+                if msg.type == WSMsgType.TEXT:
+                    await self._handle_message(client, msg.data)
+                elif msg.type == WSMsgType.ERROR:
+                    break
+        finally:
+            self._disconnect_client(pid)
+            await self.broadcast()
+
+        return ws
+
+    async def _on_startup(self, _app: web.Application) -> None:
+        self._shutdown = False
+        self._sim_task = asyncio.create_task(self._sim_loop())
+
+    async def _on_cleanup(self, _app: web.Application) -> None:
+        self._shutdown = True
+        if self._sim_task is not None:
+            self._sim_task.cancel()
+            try:
+                await self._sim_task
+            except asyncio.CancelledError:
+                pass
+        for client in list(self.clients.values()):
+            if not client.ws.closed:
+                await client.ws.close()
+
+    def build_app(self) -> web.Application:
+        app = web.Application()
+        app.router.add_get("/", self.handle_index)
+        app.router.add_get("/api/bootstrap", self.handle_bootstrap)
+        app.router.add_get("/ws", self.handle_ws)
+        app.router.add_static("/static/", WEB_DIR, show_index=False)
+        if self.assets_dir.exists():
+            app.router.add_static("/assets/", self.assets_dir, show_index=False)
+        app.on_startup.append(self._on_startup)
+        app.on_cleanup.append(self._on_cleanup)
+        return app

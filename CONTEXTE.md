@@ -17,18 +17,19 @@
 * **Licence** : Code en **PolyForm Noncommercial 1.0.0** ; assets, lore et identité *Soul Tour* en **All Rights Reserved**.
 
 ## 4. État actuel du dépôt
-* [x] Repo initialisé (`pyproject.toml`, `LICENSE`, `README.md`, `AGENTS.md`, `CONTEXTE.md`)
+* [x] Repo initialisé (`pyproject.toml`, `LICENSE`, `README.md`, `AGENTS.md`, `CONTEXTE.md`, `architecture/`)
 * [x] Données `data/worlds.json`, `data/weapons.json`, `data/upgrades.json`
-* [x] `src/soul_tour/sim/` (`world_sim.py`, `combat.py`, `leveling.py`, `save_state.py`)
-* [x] `src/soul_tour/render/` (`sprites.py`, `hud.py`, `world_map.py`)
+* [x] `src/soul_tour/sim/` (`world_sim.py`, `combat.py`, `leveling.py`, `save_state.py`) — compatible 1–4 joueurs
+* [x] `src/soul_tour/server.py` (`aiohttp` HTTP + WebSocket autoritaire LAN)
+* [x] `src/soul_tour/web/` (client HTML5 Canvas HD `devicePixelRatio`, audio fade, transitions, placeholders PNG)
 * [x] `src/soul_tour/net/protocol.py`
 * [x] `tests/test_leveling.py`, `tests/test_sim_headless.py`
 
 ## 5. Synchronisation Ponytail & Handoffs
 * Utiliser ce bloc pour noter les points clés à garder alignés avec **Ponytail** entre sessions :
-  * **Décision active** : MVP V1 complet livré — rendu HD natif adaptatif 1080p/4K (DPI aware, plein écran `F11`), arme de départ **Arc Spectral** (*Faux Spectrale* déblocable en carte), obstacles data-driven (`rect`/`circle`/`ellipse` dans `worlds.json`, ex. immeubles, arbres, rivière) avec `assets/obstacles/` et contours/cadres style LoL (`assets/frames/`), transitions animées (`fade`, `map_zoom`, `iris`), fade-in/out audio (musique `hub` partagée avec `WORLD_MAP`/`SETTINGS`, touche `M`), squelette d'assets PNG (`assets/sprites/`, `assets/icons/`, `assets/backgrounds/`, `assets/obstacles/`, `assets/frames/`) avec placeholders minimalistes explicites, menu **Paramètres** (volumes musique/effets, remapping touches, difficulté Facile/Normal/Difficile), coffres sur Lyon (soin ou embuscade 3–4 mobs), visée à la souris, **Gardien de Lyon** déclenché par niveau selon la difficulté (Facile: **Niv. 10**, Normal: **Niv. 20**, Difficile: **Niv. 30**), prompt 3 cartes, corpserun immédiat avec embuscade.
-  * **Risque surveillé** : Performance des collisions/entités en Python pur (grille spatiale `SpatialGrid` active dans `combat.py`).
-  * **Prochaine étape** : Remplir progressivement `assets/` (PNG et SFX/musiques, voir `assets/README.md`), itérations de game feel, puis V2 (Tokyo, NYC, Indonésie, Mexique).
+  * **Décision active** : Client Web HTML5 Canvas unique + serveur Python autoritaire LAN (`aiohttp`, 1–4 joueurs, voir [ADR-007](architecture/ADR-007-web-client-and-lan-multiplayer.md)). En coop : XP partagée **sans pause** (bandeau 3 cartes par joueur), réapparition automatique **15 s** près d'un allié, Game Over seulement si toute l'équipe tombe. Arme de départ **Arc Spectral**, obstacles data-driven, cadres style LoL, boss **Niv. 10 / 20 / 30**, musique `hub` partagée.
+  * **Risque surveillé** : Bande passante snapshots JSON à 30 Hz si les vagues grossissent beaucoup (envisager deltas/compression si besoin).
+  * **Prochaine étape** : Remplir progressivement `assets/` (PNG et SFX/musiques, voir `assets/README.md`), playtest LAN à 2–4 joueurs, puis V2 (Tokyo, NYC, Indonésie, Mexique).
 
 ## 6. Questions ouvertes / dettes connues
 * Format exact des spritesheets PNG définitifs (vs générateur placeholder V1).

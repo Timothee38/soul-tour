@@ -13,10 +13,18 @@
 
 ## Stack Technique
 
-* **Python 3.11+**
-* **`pygame-ce`** (ou `pygame`) avec boucle à *timestep* fixe
+* **Python 3.11+** + **`aiohttp`** (serveur HTTP & WebSocket autoritaire LAN, 1 à 4 joueurs)
+* **Client Web HTML5 Canvas** natif (`devicePixelRatio` HD/4K, zéro build JS)
 * Données *data-driven* en JSON (`data/`)
 * Tests *headless* (`pytest`)
+
+## Lancement & Multijoueur LAN
+
+```powershell
+.venv\Scripts\python.exe -m soul_tour.main
+```
+
+Le serveur démarre sur `http://localhost:8000` (ouvert automatiquement dans le navigateur) et affiche l'**URL LAN** à partager (ex. `http://192.168.x.x:8000`) pour que jusqu'à **3 amis** rejoignent la partie en local depuis leur navigateur sans rien installer.
 
 ## Arborescence
 

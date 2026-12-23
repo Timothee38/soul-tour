@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Soul Tour — Web & LAN Coop</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Minimal floating LAN / connection status pill -->
+  <div id="lan-bar" class="lan-bar hidden">
+    <span id="lobby-count" class="badge">1/4</span>
+    <span id="role-badge" class="badge badge-gold">Hôte</span>
+    <button id="btn-copy-lan" class="btn-mini" title="Copier l'URL pour tes amis en LAN">Copier lien LAN</button>
+    <input id="player-name-input" class="name-input" type="text" maxlength="16" placeholder="Ton pseudo" />
+  </div>
+
+  <!-- HUB Overlay (Antichambre de la Mort) -->
+  <div id="ui-hub" class="overlay hidden">
+    <div class="hub-top">
+      <div class="lantern-pill">LANTERNE : <span id="hub-souls">0</span> ÂMES</div>
+    </div>
+    <div class="hub-bottom">
+      <div class="dialogue-box" id="hub-dialogue">
+        <div class="dialogue-speaker" id="hub-speaker">La Mort</div>
+        <div class="dialogue-text" id="hub-line"></div>
+        <div class="dialogue-hint" id="hub-next-hint">Espace ou clic : suite ▶</div>
+      </div>
+      <div class="hub-actions">
+        <button id="btn-open-map" class="btn btn-primary">OUVRIR LA CARTE</button>
+        <button id="btn-hub-settings" class="btn btn-secondary">PARAMÈTRES</button>
+      </div>
+      <div id="hub-guest-wait" class="guest-note hidden">En attente de l'hôte pour choisir la carte…</div>
+    </div>
+  </div>
+
+  <!-- WORLD_MAP Overlay -->
+  <div id="ui-map" class="overlay hidden">
+    <div class="map-header">
+      <span class="map-title">CARTE DU MONDE</span>
+      <span class="map-meta">DIFFICULTÉ : <strong id="map-diff">NORMAL</strong> &nbsp;•&nbsp; LANTERNE : <strong id="map-souls">0</strong> ÂMES</span>
+    </div>
+    <div class="map-footer">
+      <button id="btn-map-back" class="btn btn-secondary btn-sm">◀ Antichambre</button>
+      <div class="map-info" id="map-info">Clique sur Lyon (ou Entrée) pour lancer la récolte d'âmes.</div>
+      <button id="btn-map-settings" class="btn btn-secondary btn-sm">Paramètres</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS Overlay -->
+  <div id="ui-settings" class="overlay hidden">
+    <div class="settings-panel">
+      <h2>PARAMÈTRES</h2>
+      <div class="settings-section">
+        <h3>AUDIO (local à ce navigateur)</h3>
+        <div class="setting-row">
+          <span>Volume musique</span>
+          <div class="slider-wrap">
+            <button id="music-minus" class="btn-mini">-</button>
+            <input id="music-slider" type="range" min="0" max="100" value="40" />
+            <button id="music-plus" class="btn-mini">+</button>
+            <span id="music-pct" class="pct">40%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Volume effets</span>
+          <div class="slider-wrap">
+            <button id="sfx-minus" class="btn-mini">-</button>
+            <input id="sfx-slider" type="range" min="0" max="100" value="65" />
+            <button id="sfx-plus" class="btn-mini">+</button>
+            <span id="sfx-pct" class="pct">65%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section" id="difficulty-section">
+        <h3>DIFFICULTÉ <span id="diff-host-note" class="muted"></span></h3>
+        <div class="diff-grid">
+          <button class="diff-btn" data-diff="easy"><strong>Facile</strong><span>×0.75 • Boss Niv. 10</span></button>
+          <button class="diff-btn" data-diff="medium"><strong>Normal</strong><span>×1.0 • Boss Niv. 20</span></button>
+          <button class="diff-btn" data-diff="hard"><strong>Difficile</strong><span>×1.35 • Boss Niv. 30</span></button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-head">
+          <h3>TOUCHES</h3>
+          <button id="btn-reset-keys" class="btn-mini">Réinitialiser (ZQSD)</button>
+        </div>
+        <div id="keybind-grid" class="keybind-grid"></div>
+        <div class="hint-line">Flèches directionnelles toujours actives en secours • Échap annule la capture</div>
+      </div>
+
+      <div class="settings-footer">
+        <button id="btn-settings-back" class="btn btn-primary">RETOUR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Card Upgrade Prompt (Modal in solo / non-blocking bottom dock in co-op) -->
+  <div id="ui-cards" class="cards-overlay hidden">
+    <div class="cards-header">
+      <div class="cards-title">MONTÉE DE NIVEAU</div>
+      <div class="cards-sub">Choisis une carte (clic ou touches 1 / 2 / 3)</div>
+    </div>
+    <div id="cards-list" class="cards-list"></div>
+  </div>
+
+  <!-- Victory / Defeat Overlay -->
+  <div id="ui-end" class="overlay hidden">
+    <div class="end-panel" id="end-panel">
+      <h2 id="end-title">VICTOIRE</h2>
+      <div id="end-stats" class="end-stats"></div>
+      <div class="end-actions">
+        <button id="btn-end-replay" class="btn btn-primary">Rejouer Lyon</button>
+        <button id="btn-end-map" class="btn btn-secondary">Carte du monde</button>
+      </div>
+      <div id="end-guest-note" class="guest-note hidden">L'hôte choisit la suite…</div>
+    </div>
+  </div>
+
+  <!-- Respawn countdown overlay in co-op -->
+  <div id="ui-respawn" class="respawn-banner hidden">
+    À terre — Réapparition dans <span id="respawn-sec">15</span> s…
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

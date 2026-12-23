@@ -1,0 +1,1000 @@
+import { AssetBank } from "/static/assets.js";
+import { AudioManager } from "/static/audio.js";
+import { TransitionManager } from "/static/transitions.js";
+
+const DEFAULT_KEYS = { up: "z", down: "s", left: "q", right: "d", mute: "m", fullscreen: "f11" };
+const KEY_LABELS = [
+  ["up", "Monter"],
+  ["down", "Descendre"],
+  ["left", "Gauche"],
+  ["right", "Droite"],
+  ["mute", "Couper / activer son"],
+  ["fullscreen", "Plein écran"],
+];
+const DIFF_NAMES = { easy: "FACILE", medium: "NORMAL", hard: "DIFFICILE" };
+const REF_W = 480;
+const REF_H = 270;
+
+function normalizeKeyValue(val) {
+  if (!val || typeof val !== "string") return "";
+  if (val.startsWith("Key") && val.length === 4) return val.slice(3).toLowerCase();
+  if (val.startsWith("Digit") && val.length === 6) return val.slice(5).toLowerCase();
+  return val.toLowerCase();
+}
+
+function prettyKey(key) {
+  if (!key) return "?";
+  const norm = normalizeKeyValue(key);
+  if (norm === " ") return "Espace";
+  return norm.toUpperCase();
+}
+
+class SoulTourClient {
+  constructor() {
+    this.canvas = document.getElementById("game-canvas");
+    this.ctx = this.canvas.getContext("2d");
+    this.assets = new AssetBank();
+    this.audio = new AudioManager();
+    this.transition = new TransitionManager();
+
+    this.boot = null;
+    this.ws = null;
+    this.state = null;
+    this.localScreen = "HUB";
+    this.lastScreen = null;
+    this.dialogueIdx = 0;
+
+    this.keysDown = new Set();
+    this.mouseX = 0;
+    this.mouseY = 0;
+    this.hoverWorld = null;
+    this.listeningAction = null;
+    this.lastRenderedCardsKey = "";
+
+    this.camX = 0;
+    this.camY = 0;
+    this.zoom = 3;
+    this.timeS = 0;
+    this.lastFrame = performance.now();
+    this.inputTimer = 0;
+
+    // Local preferences (persisted per browser, migrate legacy e.code values to e.key)
+    const saved = this._loadLocalPrefs();
+    const migratedKeys = {};
+    if (saved.keybinds && typeof saved.keybinds === "object") {
+      for (const [k, v] of Object.entries(saved.keybinds)) {
+        migratedKeys[k] = normalizeKeyValue(v) || DEFAULT_KEYS[k];
+      }
+    }
+    this.keybinds = { ...DEFAULT_KEYS, ...migratedKeys };
+    this.audio.setMusicVolume(saved.musicVolume ?? 0.4);
+    this.audio.setSfxVolume(saved.sfxVolume ?? 0.65);
+
+    this._bindDom();
+    this._resize();
+    this._init();
+  }
+
+  _loadLocalPrefs() {
+    try { return JSON.parse(localStorage.getItem("soul_tour_prefs") || "{}"); } catch { return {}; }
+  }
+
+  _saveLocalPrefs() {
+    try {
+      localStorage.setItem("soul_tour_prefs", JSON.stringify({
+        musicVolume: this.audio.musicVolume,
+        sfxVolume: this.audio.sfxVolume,
+        keybinds: this.keybinds,
+      }));
+    } catch {}
+  }
+
+  async _init() {
+    const res = await fetch("/api/bootstrap");
+    this.boot = await res.json();
+    this._renderDialogue();
+    this._renderKeybinds();
+    this._syncVolumeUi();
+    this._connectWs();
+    this.audio.playMusic("hub");
+    requestAnimationFrame((t) => this._loop(t));
+  }
+
+  _connectWs() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    this.ws = new WebSocket(`${proto}://${location.host}/ws`);
+    this.ws.onmessage = (ev) => {
+      try {
+        const pkt = JSON.parse(ev.data);
+        if (pkt.type === "error") {
+          alert(pkt.message);
+          return;
+        }
+        this._onServerState(pkt);
+      } catch {}
+    };
+    this.ws.onclose = () => {
+      setTimeout(() => this._connectWs(), 1500);
+    };
+  }
+
+  _send(obj) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(obj));
+    }
+  }
+
+  _onServerState(pkt) {
+    const prevScreen = this.lastScreen;
+    this.state = pkt;
+
+    // Trigger SFX events
+    if (Array.isArray(pkt.events)) {
+      for (const evt of pkt.events) this.audio.playSfx(evt);
+    }
+
+    // Smooth screen transition when server switches screen
+    if (prevScreen !== null && prevScreen !== pkt.screen) {
+      const targetMusic = pkt.screen === "RUN" ? (pkt.run?.world_id || "lyon") : "hub";
+      this.audio.playMusic(targetMusic);
+
+      if (prevScreen === "WORLD_MAP" && pkt.screen === "RUN") {
+        const focus = this._worldNodeScreenPos(pkt.run?.world_id || "lyon");
+        this.transition.start("map_zoom", () => { this.localScreen = pkt.screen; this._updateOverlays(); }, { focus, sourceCanvas: this.canvas });
+      } else if (prevScreen === "RUN" && pkt.screen !== "RUN") {
+        const focus = this._myPlayerScreenPos();
+        this.transition.start("iris", () => { this.localScreen = pkt.screen; this._updateOverlays(); }, { focus });
+      } else {
+        this.transition.start("fade", () => { this.localScreen = pkt.screen; this._updateOverlays(); });
+      }
+    } else {
+      this.localScreen = pkt.screen;
+      this._updateOverlays();
+    }
+    this.lastScreen = pkt.screen;
+
+    // Update LAN bar
+    const lanBar = document.getElementById("lan-bar");
+    lanBar.classList.remove("hidden");
+    document.getElementById("lobby-count").textContent = `${pkt.lobby.length}/${pkt.max_players}`;
+    document.getElementById("role-badge").textContent = pkt.is_host ? "Hôte" : "Invité";
+    document.getElementById("btn-copy-lan").dataset.url = pkt.lan_url || location.origin;
+
+    // Update save counters & difficulty
+    document.getElementById("hub-souls").textContent = pkt.save.lantern_souls;
+    document.getElementById("map-souls").textContent = pkt.save.lantern_souls;
+    const diff = pkt.save.settings?.difficulty || "medium";
+    document.getElementById("map-diff").textContent = DIFF_NAMES[diff] || "NORMAL";
+    document.querySelectorAll(".diff-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.diff === diff);
+      b.disabled = !pkt.is_host;
+    });
+    document.getElementById("diff-host-note").textContent = pkt.is_host ? "" : "(géré par l'hôte)";
+
+    // Guest hints
+    document.getElementById("btn-open-map").disabled = !pkt.is_host;
+    document.getElementById("btn-map-back").disabled = !pkt.is_host;
+    document.getElementById("btn-end-replay").disabled = !pkt.is_host;
+    document.getElementById("btn-end-map").disabled = !pkt.is_host;
+    document.getElementById("hub-guest-wait").classList.toggle("hidden", pkt.is_host);
+    document.getElementById("end-guest-note").classList.toggle("hidden", pkt.is_host);
+
+    // Update cards & end panel
+    this._updateCardsOverlay();
+    this._updateEndOverlay();
+    this._updateRespawnBanner();
+  }
+
+  _updateOverlays() {
+    const s = this.localScreen;
+    document.getElementById("ui-hub").classList.toggle("hidden", s !== "HUB");
+    document.getElementById("ui-map").classList.toggle("hidden", s !== "WORLD_MAP");
+    document.getElementById("ui-settings").classList.toggle("hidden", s !== "SETTINGS");
+    if (s !== "RUN") {
+      document.getElementById("ui-cards").classList.add("hidden");
+      document.getElementById("ui-end").classList.add("hidden");
+      document.getElementById("ui-respawn").classList.add("hidden");
+      document.body.style.cursor = "default";
+    }
+  }
+
+  _updateCardsOverlay() {
+    const el = document.getElementById("ui-cards");
+    const run = this.state?.run;
+    if (this.localScreen !== "RUN" || !run || !run.you_cards || run.you_cards.length === 0 || run.status === "VICTORY" || run.status === "DEFEAT") {
+      el.classList.add("hidden");
+      this.lastRenderedCardsKey = "";
+      return;
+    }
+    el.classList.remove("hidden");
+    el.classList.toggle("solo-modal", !run.is_multi);
+    el.classList.toggle("coop-dock", run.is_multi);
+
+    const key = JSON.stringify(run.you_cards.map((c) => `${c.kind}:${c.item_id}:${c.target_level}`));
+    if (key === this.lastRenderedCardsKey) return;
+    this.lastRenderedCardsKey = key;
+
+    const list = document.getElementById("cards-list");
+    list.innerHTML = "";
+    run.you_cards.forEach((card, idx) => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.borderColor = card.color || "#5a7294";
+      const iconId = (card.kind === "new_weapon" || card.kind === "weapon_upgrade") ? card.item_id : "seal";
+      const iconCanvas = this.assets.iconCanvas(iconId, card.color);
+      const dataUrl = iconCanvas instanceof HTMLCanvasElement ? iconCanvas.toDataURL() : iconCanvas.src;
+      div.innerHTML = `
+        <div class="card-key">[${idx + 1}]</div>
+        <img class="card-icon" src="${dataUrl}" alt="" />
+        <div class="card-title">${card.title}</div>
+        <div class="card-sub" style="color:${card.color}">${card.subtitle}</div>
+        <div class="card-desc">${card.description}</div>
+      `;
+      div.onclick = () => this._send({ type: "select_card", index: idx });
+      list.appendChild(div);
+    });
+  }
+
+  _updateEndOverlay() {
+    const el = document.getElementById("ui-end");
+    const run = this.state?.run;
+    if (this.localScreen !== "RUN" || !run || (run.status !== "VICTORY" && run.status !== "DEFEAT")) {
+      el.classList.add("hidden");
+      return;
+    }
+    el.classList.remove("hidden");
+    const victory = run.status === "VICTORY";
+    const panel = document.getElementById("end-panel");
+    panel.classList.toggle("defeat", !victory);
+    document.getElementById("end-title").textContent = victory ? "VICTOIRE — LYON PURIFIÉ" : "ÉQUIPE TOMBÉE";
+    document.getElementById("end-title").style.color = victory ? "#4ade80" : "#ff5d73";
+    const mm = String(Math.floor(run.elapsed / 60)).padStart(2, "0");
+    const ss = String(Math.floor(run.elapsed % 60)).padStart(2, "0");
+    document.getElementById("end-stats").innerHTML =
+      `Temps : <strong>${mm}:${ss}</strong> &nbsp;•&nbsp; Niveau : <strong>${run.team_level}</strong><br>` +
+      `Ennemis vaincus : <strong>${run.team_kills}</strong> &nbsp;•&nbsp; Âmes : <strong>${run.team_souls}</strong><br>` +
+      (victory
+        ? `+${run.victory_souls_reward} âmes ajoutées à la Lanterne !`
+        : "Votre dépouille attend sur Lyon (1–2 objets récupérables).");
+  }
+
+  _updateRespawnBanner() {
+    const banner = document.getElementById("ui-respawn");
+    const run = this.state?.run;
+    if (this.localScreen !== "RUN" || !run || run.status !== "PLAYING") {
+      banner.classList.add("hidden");
+      return;
+    }
+    const me = run.players.find((p) => p.id === this.state.you_id);
+    if (me && !me.alive) {
+      banner.classList.remove("hidden");
+      document.getElementById("respawn-sec").textContent = Math.max(0, Math.ceil(me.respawn_timer));
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+
+  _renderDialogue() {
+    const hub = this.boot?.worlds?.hub;
+    if (!hub) return;
+    document.getElementById("hub-speaker").textContent = hub.speaker || "La Mort";
+    const lines = hub.intro_lines || [""];
+    document.getElementById("hub-line").textContent = lines[Math.min(this.dialogueIdx, lines.length - 1)];
+    document.getElementById("hub-next-hint").classList.toggle("hidden", this.dialogueIdx + 1 >= lines.length);
+  }
+
+  _renderKeybinds() {
+    const grid = document.getElementById("keybind-grid");
+    grid.innerHTML = "";
+    for (const [action, label] of KEY_LABELS) {
+      const row = document.createElement("div");
+      row.className = "kb-row";
+      const span = document.createElement("span");
+      span.textContent = label;
+      const btn = document.createElement("button");
+      btn.className = "kb-btn" + (this.listeningAction === action ? " listening" : "");
+      btn.textContent = this.listeningAction === action ? "Touche..." : prettyKey(this.keybinds[action]);
+      btn.onclick = () => {
+        this.listeningAction = this.listeningAction === action ? null : action;
+        this._renderKeybinds();
+      };
+      row.append(span, btn);
+      grid.appendChild(row);
+    }
+  }
+
+  _syncVolumeUi() {
+    const mp = Math.round(this.audio.musicVolume * 100);
+    const sp = Math.round(this.audio.sfxVolume * 100);
+    document.getElementById("music-slider").value = mp;
+    document.getElementById("music-pct").textContent = `${mp}%`;
+    document.getElementById("sfx-slider").value = sp;
+    document.getElementById("sfx-pct").textContent = `${sp}%`;
+  }
+
+  _bindDom() {
+    window.addEventListener("resize", () => this._resize());
+    window.addEventListener("pointerdown", () => this.audio.unlock(), { once: false });
+
+    window.addEventListener("keydown", (e) => {
+      this.audio.unlock();
+      const key = (e.key || "").toLowerCase();
+      if (this.listeningAction) {
+        e.preventDefault();
+        if (e.key === "Escape") {
+          this.listeningAction = null;
+        } else if (!["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(e.key)) {
+          this.keybinds[this.listeningAction] = key;
+          this._saveLocalPrefs();
+          this.listeningAction = null;
+        }
+        this._renderKeybinds();
+        return;
+      }
+
+      if (key === this.keybinds.fullscreen || e.code === "F11") {
+        e.preventDefault();
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+        return;
+      }
+      if (key === this.keybinds.mute) {
+        this.audio.toggleMute();
+        return;
+      }
+
+      this.keysDown.add(key);
+
+      if (this.transition.blocking) return;
+
+      if (this.localScreen === "HUB") {
+        if (e.code === "Space") {
+          const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
+          if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
+        } else if (e.code === "Enter" && this.state?.is_host) {
+          this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+        }
+      } else if (this.localScreen === "WORLD_MAP") {
+        if (e.code === "Enter" && this.state?.is_host) {
+          this._send({ type: "action", action: "start_run", world_id: "lyon" });
+        } else if (e.code === "Escape" && this.state?.is_host) {
+          this._send({ type: "action", action: "set_screen", screen: "HUB" });
+        }
+      } else if (this.localScreen === "SETTINGS") {
+        if (e.code === "Escape" && this.state?.is_host) {
+          this._send({ type: "action", action: "set_screen", screen: this._settingsReturn || "HUB" });
+        }
+      } else if (this.localScreen === "RUN" && this.state?.run) {
+        const cards = this.state.run.you_cards || [];
+        if (cards.length > 0) {
+          if (e.code === "Digit1" || e.code === "Numpad1") this._send({ type: "select_card", index: 0 });
+          if (e.code === "Digit2" || e.code === "Numpad2") this._send({ type: "select_card", index: 1 });
+          if (e.code === "Digit3" || e.code === "Numpad3") this._send({ type: "select_card", index: 2 });
+        } else if (e.code === "Escape" && this.state.is_host) {
+          this._send({ type: "action", action: "exit_run" });
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => { this.keysDown.delete((e.key || "").toLowerCase()); });
+    window.addEventListener("blur", () => { this.keysDown.clear(); });
+    window.addEventListener("mousemove", (e) => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+    });
+
+    this.canvas.addEventListener("click", (e) => {
+      if (this.localScreen !== "WORLD_MAP" || !this.state?.is_host || this.transition.blocking) return;
+      const worlds = this.boot?.worlds?.worlds || [];
+      for (const wld of worlds) {
+        const pos = this._worldNodeScreenPos(wld.id);
+        if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= 44) {
+          if (wld.playable && this.state.save.unlocked_worlds.includes(wld.id)) {
+            this._send({ type: "action", action: "start_run", world_id: wld.id });
+          }
+          break;
+        }
+      }
+    });
+
+    // Buttons
+    document.getElementById("hub-dialogue").onclick = () => {
+      const len = this.boot?.worlds?.hub?.intro_lines?.length || 1;
+      if (this.dialogueIdx + 1 < len) { this.dialogueIdx++; this._renderDialogue(); }
+    };
+    document.getElementById("btn-open-map").onclick = () => this._send({ type: "action", action: "set_screen", screen: "WORLD_MAP" });
+    document.getElementById("btn-hub-settings").onclick = () => {
+      this._settingsReturn = "HUB";
+      if (this.state?.is_host) this._send({ type: "action", action: "set_screen", screen: "SETTINGS" });
+      else { this.localScreen = "SETTINGS"; this._updateOverlays(); }
+    };
+    document.getElementById("btn-map-back").onclick = () => this._send({ type: "action", action: "set_screen", screen: "HUB" });
+    document.getElementById("btn-map-settings").onclick = () => {
+      this._settingsReturn = "WORLD_MAP";
+      if (this.state?.is_host) this._send({ type: "action", action: "set_screen", screen: "SETTINGS" });
+      else { this.localScreen = "SETTINGS"; this._updateOverlays(); }
+    };
+    document.getElementById("btn-settings-back").onclick = () => {
+      this.listeningAction = null;
+      const target = this._settingsReturn || "HUB";
+      if (this.state?.is_host) this._send({ type: "action", action: "set_screen", screen: target });
+      else { this.localScreen = target; this._updateOverlays(); }
+    };
+    document.getElementById("btn-end-replay").onclick = () => this._send({ type: "action", action: "replay" });
+    document.getElementById("btn-end-map").onclick = () => this._send({ type: "action", action: "exit_run" });
+
+    document.getElementById("btn-copy-lan").onclick = (e) => {
+      const url = e.target.dataset.url || location.origin;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      e.target.textContent = "Copié !";
+      setTimeout(() => { e.target.textContent = "Copier lien LAN"; }, 1400);
+    };
+
+    document.getElementById("player-name-input").onchange = (e) => {
+      this._send({ type: "join", name: e.target.value });
+    };
+
+    // Audio sliders
+    const updateMusic = (v) => {
+      this.audio.setMusicVolume(v);
+      this._syncVolumeUi();
+      this._saveLocalPrefs();
+      if (this.state?.is_host) this._send({ type: "action", action: "update_settings", music_volume: this.audio.musicVolume });
+    };
+    const updateSfx = (v) => {
+      this.audio.setSfxVolume(v);
+      this._syncVolumeUi();
+      this._saveLocalPrefs();
+      if (this.state?.is_host) this._send({ type: "action", action: "update_settings", sfx_volume: this.audio.sfxVolume });
+    };
+    document.getElementById("music-slider").oninput = (e) => updateMusic(e.target.value / 100);
+    document.getElementById("music-minus").onclick = () => updateMusic(this.audio.musicVolume - 0.1);
+    document.getElementById("music-plus").onclick = () => updateMusic(this.audio.musicVolume + 0.1);
+    document.getElementById("sfx-slider").oninput = (e) => updateSfx(e.target.value / 100);
+    document.getElementById("sfx-minus").onclick = () => updateSfx(this.audio.sfxVolume - 0.1);
+    document.getElementById("sfx-plus").onclick = () => updateSfx(this.audio.sfxVolume + 0.1);
+
+    document.querySelectorAll(".diff-btn").forEach((b) => {
+      b.onclick = () => {
+        if (this.state?.is_host) this._send({ type: "action", action: "update_settings", difficulty: b.dataset.diff });
+      };
+    });
+    document.getElementById("btn-reset-keys").onclick = () => {
+      this.keybinds = { ...DEFAULT_KEYS };
+      this._saveLocalPrefs();
+      this.listeningAction = null;
+      this._renderKeybinds();
+    };
+  }
+
+  _resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.canvas.width = Math.floor(w * dpr);
+    this.canvas.height = Math.floor(h * dpr);
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  _worldNodeScreenPos(worldId) {
+    const worlds = this.boot?.worlds?.worlds || [];
+    const wld = worlds.find((x) => x.id === worldId) || worlds[0];
+    const [mx, my] = wld?.map_pos || [248, 108];
+    return { x: mx * window.innerWidth / REF_W, y: my * window.innerHeight / REF_H };
+  }
+
+  _myPlayerScreenPos() {
+    const run = this.state?.run;
+    if (!run) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const me = run.players.find((p) => p.id === this.state.you_id) || run.players[0];
+    return { x: (me.x - this.camX) * this.zoom, y: (me.y - this.camY) * this.zoom };
+  }
+
+  _sendInput(dt) {
+    if (this.localScreen !== "RUN" || !this.state?.run) return;
+    this.inputTimer += dt;
+    if (this.inputTimer < 1 / 60) return;
+    this.inputTimer = 0;
+
+    let mx = 0, my = 0;
+    if (this.keysDown.has(this.keybinds.right) || this.keysDown.has("arrowright")) mx += 1;
+    if (this.keysDown.has(this.keybinds.left) || this.keysDown.has("arrowleft")) mx -= 1;
+    if (this.keysDown.has(this.keybinds.down) || this.keysDown.has("arrowdown")) my += 1;
+    if (this.keysDown.has(this.keybinds.up) || this.keysDown.has("arrowup")) my -= 1;
+
+    const aimX = this.camX + this.mouseX / Math.max(0.5, this.zoom);
+    const aimY = this.camY + this.mouseY / Math.max(0.5, this.zoom);
+    this._send({ type: "input", move_x: mx, move_y: my, aim_x: aimX, aim_y: aimY });
+  }
+
+  _loop(now) {
+    const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    this.timeS += dt;
+    this.audio.update(dt);
+    this.transition.update(dt);
+    this._sendInput(dt);
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, w, h);
+
+    if (this.localScreen === "HUB" || this.localScreen === "SETTINGS") {
+      this._drawHub(ctx, w, h);
+    } else if (this.localScreen === "WORLD_MAP") {
+      this._drawWorldMap(ctx, w, h);
+    } else if (this.localScreen === "RUN" && this.state?.run) {
+      this._drawRun(ctx, w, h, this.state.run);
+    }
+
+    this.transition.draw(ctx, w, h);
+    requestAnimationFrame((t) => this._loop(t));
+  }
+
+  _drawHub(ctx, w, h) {
+    const bg = this.assets.background("hub_bg");
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#0c0a16";
+      ctx.fillRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w / 2, h * 0.38, 40, w / 2, h * 0.38, h * 0.65);
+      grad.addColorStop(0, "#2f244d");
+      grad.addColorStop(1, "#0c0a16");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      const fy = h * 0.56;
+      ctx.fillStyle = "#1b182c";
+      ctx.fillRect(0, fy, w, h - fy);
+      ctx.strokeStyle = "#5e508c";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(w, fy); ctx.stroke();
+
+      // Master silhouette & glowing eyes + Lantern
+      const bob = Math.sin(this.timeS * 1.8) * 8;
+      const mx = w / 2, my = h * 0.36 + bob;
+      ctx.fillStyle = "#1c1630";
+      ctx.beginPath();
+      ctx.moveTo(mx - 88, fy + 10); ctx.lineTo(mx, my - 86); ctx.lineTo(mx + 88, fy + 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#7dd3fc";
+      ctx.beginPath(); ctx.arc(mx - 16, my - 20, 6, 0, Math.PI * 2); ctx.arc(mx + 16, my - 20, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(mx + 78, my + 38, 16, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = "800 54px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText("SOUL TOUR", w / 2, Math.max(76, h * 0.1));
+    ctx.font = "600 18px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#c4b5fd";
+    ctx.fillText("Antichambre de la Mort", w / 2, Math.max(108, h * 0.14));
+  }
+
+  _drawWorldMap(ctx, w, h) {
+    const bg = this.assets.background("world_map_bg");
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, w, h);
+    } else {
+      ctx.fillStyle = "#122c44";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#183a58";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += w / 15) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += h / 9) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const polys = [
+        [[48,84],[92,68],[156,76],[168,108],[144,134],[118,144],[94,132],[62,116]],
+        [[104,146],[126,154],[138,174],[168,186],[158,224],[132,240],[120,206],[104,168]],
+        [[222,84],[258,72],[288,84],[282,112],[256,122],[228,116]],
+        [[224,128],[272,128],[296,154],[282,204],[254,218],[236,182],[218,150]],
+        [[282,72],[366,68],[416,86],[420,126],[392,154],[350,158],[314,134],[286,112]],
+        [[402,114],[412,116],[410,134],[400,132]],
+        [[356,168],[382,168],[392,178],[364,180]],
+        [[376,194],[418,192],[426,220],[390,226],[374,212]],
+      ];
+      for (const poly of polys) {
+        ctx.fillStyle = "#366c56";
+        ctx.strokeStyle = "#569876";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        poly.forEach(([px, py], i) => {
+          const sx = px * w / REF_W, sy = py * h / REF_H;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    const worlds = this.boot?.worlds?.worlds || [];
+    const lyon = this._worldNodeScreenPos("lyon");
+    ctx.strokeStyle = "#58728e";
+    ctx.lineWidth = 2;
+    for (const wld of worlds) {
+      if (wld.id === "lyon") continue;
+      const p = this._worldNodeScreenPos(wld.id);
+      ctx.beginPath(); ctx.moveTo(lyon.x, lyon.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+
+    let hovered = null;
+    for (const wld of worlds) {
+      const p = this._worldNodeScreenPos(wld.id);
+      const isHov = Math.hypot(this.mouseX - p.x, this.mouseY - p.y) <= 44;
+      if (isHov) hovered = wld;
+      const unlocked = this.state?.save?.unlocked_worlds?.includes(wld.id);
+      const completed = this.state?.save?.completed_worlds?.includes(wld.id);
+      const hasCorpse = this.state?.save?.corpses?.includes(wld.id);
+      const active = wld.playable && unlocked;
+
+      if (active) {
+        const pulse = 22 + Math.sin(this.timeS * 4.5) * 6;
+        ctx.strokeStyle = isHov ? "#ffffff" : (wld.theme_color || "#5ad49a");
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = wld.theme_color || "#5ad49a";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
+        if (completed) {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath(); ctx.arc(p.x + 16, p.y - 16, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        if (hasCorpse) {
+          ctx.fillStyle = "#c4b5fd";
+          ctx.fillRect(p.x - 22, p.y - 22, 10, 10);
+        }
+      } else {
+        ctx.fillStyle = unlocked ? "#94a3b8" : "#475569";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = "700 16px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = active ? "#f8fafc" : "#94a3b8";
+      ctx.fillText(wld.short_name || wld.id, p.x, p.y + 34);
+    }
+
+    const info = document.getElementById("map-info");
+    if (hovered) {
+      if (hovered.playable && this.state?.save?.unlocked_worlds?.includes(hovered.id)) {
+        const extra = this.state?.save?.corpses?.includes(hovered.id) ? " • Dépouille présente !" : "";
+        info.textContent = `${hovered.name}${extra} — Cliquer pour jouer`;
+      } else {
+        info.textContent = `${hovered.name} — Verrouillé (${hovered.coming_soon_note || "V2"})`;
+      }
+    } else {
+      info.textContent = this.state?.is_host
+        ? "Clique sur Lyon (ou Entrée) pour lancer la récolte d'âmes."
+        : "En attente de l'hôte pour lancer la partie…";
+    }
+  }
+
+  _drawRun(ctx, w, h, run) {
+    const zoom = Math.max(1.4, h / 340);
+    this.zoom = zoom;
+    const viewW = w / zoom;
+    const viewH = h / zoom;
+
+    const me = run.players.find((p) => p.id === this.state.you_id) || run.players[0];
+    const focus = (me && me.alive) ? me : (run.players.find((p) => p.alive) || me);
+    const camX = viewW >= run.arena_w ? (run.arena_w - viewW) / 2 : Math.max(0, Math.min(run.arena_w - viewW, focus.x - viewW / 2));
+    const camY = viewH >= run.arena_h ? (run.arena_h - viewH) / 2 : Math.max(0, Math.min(run.arena_h - viewH, focus.y - viewH / 2));
+    this.camX = camX;
+    this.camY = camY;
+
+    const toS = (wx, wy) => [(wx - camX) * zoom, (wy - camY) * zoom];
+
+    // Arena background
+    ctx.fillStyle = "#122018";
+    ctx.fillRect(0, 0, w, h);
+    const arenaBg = this.assets.background(`${run.world_id}_arena`);
+    if (arenaBg) {
+      const [ax, ay] = toS(0, 0);
+      ctx.drawImage(arenaBg, ax, ay, run.arena_w * zoom, run.arena_h * zoom);
+    } else {
+      // Minimalist fallback grid + avenues + lake
+      const [ax, ay] = toS(0, 0);
+      ctx.fillStyle = "#224434";
+      ctx.fillRect(ax, ay, run.arena_w * zoom, run.arena_h * zoom);
+      ctx.strokeStyle = "#2c5240";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= run.arena_w; gx += 80) {
+        const [sx] = toS(gx, 0);
+        ctx.beginPath(); ctx.moveTo(sx, ay); ctx.lineTo(sx, ay + run.arena_h * zoom); ctx.stroke();
+      }
+      for (let gy = 0; gy <= run.arena_h; gy += 80) {
+        const [, sy] = toS(0, gy);
+        ctx.beginPath(); ctx.moveTo(ax, sy); ctx.lineTo(ax + run.arena_w * zoom, sy); ctx.stroke();
+      }
+      ctx.fillStyle = "#3a4250";
+      const [, ry] = toS(0, 598);
+      ctx.fillRect(ax, ry, run.arena_w * zoom, 44 * zoom);
+      const [rx] = toS(492, 0);
+      ctx.fillRect(rx, ay, 44 * zoom, run.arena_h * zoom);
+      if (run.lake) {
+        const [lx, ly] = toS(run.lake.x, run.lake.y);
+        ctx.strokeStyle = "#705c44";
+        ctx.lineWidth = 14 * zoom;
+        ctx.beginPath(); ctx.ellipse(lx, ly, (run.lake.rx + 28) * zoom, (run.lake.ry + 24) * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#286c98";
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(lx, ly, run.lake.rx * zoom, run.lake.ry * zoom, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // LoL-style arena border
+    const borderFrame = this.assets.frame(`${run.world_id}_border`) || this.assets.frame("arena_border");
+    const [bx0, by0] = toS(0, 0);
+    if (borderFrame) {
+      ctx.drawImage(borderFrame, bx0, by0, run.arena_w * zoom, run.arena_h * zoom);
+    } else {
+      const bw = run.arena_w * zoom, bh = run.arena_h * zoom;
+      ctx.strokeStyle = "#141a24"; ctx.lineWidth = 14; ctx.strokeRect(bx0, by0, bw, bh);
+      ctx.strokeStyle = "#caa656"; ctx.lineWidth = 3; ctx.strokeRect(bx0 + 6, by0 + 6, bw - 12, bh - 12);
+    }
+
+    // Helper for obstacles
+    const drawObs = (o) => {
+      const spr = this.assets.obstacle(o.sprite, o.shape, o.shape === "circle" ? o.r * 4 : o.w * 2, o.shape === "circle" ? o.r * 4 : o.h * 2, o.color);
+      if (o.shape === "circle") {
+        const [ox, oy] = toS(o.x - o.r, o.y - o.r);
+        const sz = o.r * 2 * zoom;
+        if (o.blocks_projectiles) {
+          ctx.fillStyle = "rgba(10,16,14,0.45)";
+          ctx.beginPath(); ctx.ellipse(ox + sz / 2 + 6, oy + sz / 2 + 10, sz / 2, sz / 2, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.drawImage(spr, ox, oy, sz, sz);
+      } else if (o.shape === "ellipse") {
+        const [ox, oy] = toS(o.x - o.rx, o.y - o.ry);
+        ctx.drawImage(spr, ox, oy, o.rx * 2 * zoom, o.ry * 2 * zoom);
+      } else {
+        const [ox, oy] = toS(o.x, o.y);
+        const ow = o.w * zoom, oh = o.h * zoom;
+        if (o.blocks_projectiles) {
+          ctx.fillStyle = "rgba(10,14,20,0.45)";
+          ctx.fillRect(ox + 8, oy + 10, ow, oh);
+        }
+        ctx.drawImage(spr, ox, oy, ow, oh);
+      }
+    };
+
+    for (const o of run.obstacles) if (!o.blocks_projectiles) drawObs(o);
+
+    // Visual effects
+    for (const fx of run.effects) {
+      const [fxX, fxY] = toS(fx.x, fx.y);
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = fx.kind === "explosion" ? 5 : 3;
+      ctx.beginPath(); ctx.arc(fxX, fxY, Math.max(3, fx.radius * zoom), 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Chests
+    const chestSpr = this.assets.sprite("chest", 84, 84, "#fde047");
+    for (const ch of run.chests) {
+      const [cx, cy] = toS(ch.x, ch.y);
+      const pulse = (13 + Math.sin(this.timeS * 4 + ch.id) * 3) * zoom;
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.stroke();
+      const sz = 26 * zoom;
+      ctx.drawImage(chestSpr, cx - sz / 2, cy - sz / 2, sz, sz);
+    }
+
+    // Corpse
+    if (run.corpse) {
+      const [cx, cy] = toS(run.corpse.x, run.corpse.y);
+      const pulse = (16 + Math.sin(this.timeS * 5) * 4) * zoom;
+      ctx.strokeStyle = "#c4b5fd"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, Math.PI * 2); ctx.stroke();
+      const spr = this.assets.sprite("corpse", 96, 112, "#c4b5fd");
+      ctx.drawImage(spr, cx - 13 * zoom, cy - 20 * zoom, 26 * zoom, 30 * zoom);
+    }
+
+    // Soul orbs
+    const soulSpr = this.assets.sprite("soul", 48, 48, "#5eead4");
+    const osz = 11 * zoom;
+    for (const s of run.souls) {
+      const [ox, oy] = toS(s.x, s.y + Math.sin(s.age * 5) * 1.5);
+      if (ox < -osz || ox > w + osz || oy < -osz || oy > h + osz) continue;
+      ctx.drawImage(soulSpr, ox - osz / 2, oy - osz / 2, osz, osz);
+    }
+
+    // Enemies
+    for (const e of run.enemies) {
+      const [ex, ey] = toS(e.x, e.y);
+      if (ex < -160 || ex > w + 160 || ey < -160 || ey > h + 160) continue;
+      const dim = e.is_boss ? 42 * zoom : Math.max(14, e.radius * 2.4) * zoom;
+      const name = e.is_boss ? "boss_lyon" : e.type;
+      const spr = this.assets.sprite(name, e.is_boss ? 160 : 96, e.is_boss ? 160 : 96, e.is_boss ? "#ff5d73" : "#a78bfa");
+      ctx.save();
+      if (e.hit_flash) ctx.filter = "brightness(2.4)";
+      ctx.drawImage(spr, ex - dim / 2, ey - dim / 2, dim, dim);
+      ctx.restore();
+    }
+
+    // Players
+    const pSpr = this.assets.sprite("player", 96, 112, "#7dd3fc");
+    for (const p of run.players) {
+      const [px, py] = toS(p.x, p.y);
+      const pw = 20 * zoom, ph = 24 * zoom;
+      ctx.save();
+      if (!p.alive) ctx.globalAlpha = 0.3;
+      else if (p.hurt_flash) ctx.filter = "brightness(2.2) saturate(2)";
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, py + 7 * zoom, 10 * zoom, 5 * zoom, 0, 0, Math.PI * 2); ctx.stroke();
+      if (p.facing_x < -0.1) {
+        ctx.translate(px, py); ctx.scale(-1, 1); ctx.drawImage(pSpr, -pw / 2, -ph / 2, pw, ph);
+      } else {
+        ctx.drawImage(pSpr, px - pw / 2, py - ph / 2, pw, ph);
+      }
+      ctx.restore();
+
+      if (run.is_multi || p.id !== this.state.you_id) {
+        ctx.font = "700 13px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.alive ? p.name : `${p.name} (${Math.ceil(p.respawn_timer)}s)`, px, py - ph / 2 - 12);
+        const bw = 42, bh = 5;
+        ctx.fillStyle = "#2d1018"; ctx.fillRect(px - bw / 2, py - ph / 2 - 8, bw, bh);
+        ctx.fillStyle = p.color; ctx.fillRect(px - bw / 2, py - ph / 2 - 8, bw * Math.max(0, p.hp / Math.max(1, p.max_hp)), bh);
+      }
+    }
+
+    // Scythe slashes
+    for (const sl of run.slashes) {
+      const [sx, sy] = toS(sl.x, sl.y);
+      const r = sl.range * zoom;
+      const ri = Math.max(10 * zoom, (sl.range - 14) * zoom);
+      ctx.fillStyle = sl.color;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, sl.angle - sl.arc_rad / 2, sl.angle + sl.arc_rad / 2, false);
+      ctx.arc(sx, sy, ri, sl.angle + sl.arc_rad / 2, sl.angle - sl.arc_rad / 2, true);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Projectiles
+    for (const pr of run.projectiles) {
+      const [qx, qy] = toS(pr.x, pr.y);
+      if (pr.kind === "arrow") {
+        const ang = Math.atan2(pr.vy, pr.vx);
+        const hl = 11 * zoom * 0.7;
+        const tx = qx + Math.cos(ang) * hl, ty = qy + Math.sin(ang) * hl;
+        const bx = qx - Math.cos(ang) * hl, by = qy - Math.sin(ang) * hl;
+        ctx.strokeStyle = pr.color; ctx.lineWidth = Math.max(2, zoom * 0.8);
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = "#f0fdff";
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - Math.cos(ang - 0.55) * hl * 0.55, ty - Math.sin(ang - 0.55) * hl * 0.55);
+        ctx.lineTo(tx - Math.cos(ang + 0.55) * hl * 0.55, ty - Math.sin(ang + 0.55) * hl * 0.55);
+        ctx.closePath(); ctx.fill();
+      } else if (pr.kind === "ofuda") {
+        ctx.save(); ctx.translate(qx, qy); ctx.rotate(Math.atan2(pr.vy, pr.vx) + Math.PI / 2);
+        const rw = 8 * zoom * 0.9, rh = 12 * zoom * 0.9;
+        ctx.fillStyle = pr.color; ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
+        ctx.fillStyle = "#dc2626"; ctx.fillRect(-1.5, -rh / 3, 3, rh * 0.66);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath(); ctx.arc(qx, qy, Math.max(4, pr.radius * zoom), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Solid obstacles rendered above ground
+    for (const o of run.obstacles) if (o.blocks_projectiles) drawObs(o);
+
+    // Optional LoL ornamental screen frame
+    const hudFrame = this.assets.frame("hud_frame");
+    if (hudFrame) {
+      ctx.drawImage(hudFrame, 0, 0, w, h);
+    } else {
+      ctx.strokeStyle = "#c4a256"; ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+    }
+
+    // HUD
+    this._drawRunHud(ctx, w, h, run, me, camX, camY, zoom);
+
+    // Spectral reticle during active play
+    const showCrosshair = run.status === "PLAYING" && !(run.you_cards?.length > 0 && !run.is_multi);
+    document.body.style.cursor = showCrosshair ? "none" : "default";
+    if (showCrosshair) {
+      ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(this.mouseX, this.mouseY, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath(); ctx.arc(this.mouseX, this.mouseY, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  _drawRunHud(ctx, w, h, run, me, camX, camY, zoom) {
+    // Top XP bar
+    const xpRatio = Math.min(1, run.team_xp / Math.max(1, run.team_xp_next));
+    ctx.fillStyle = "#0c1222"; ctx.fillRect(0, 0, w, 12);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(1, 1, (w - 2) * xpRatio, 10);
+
+    // Left status card
+    ctx.fillStyle = "rgba(14,20,38,0.88)"; ctx.strokeStyle = "#52627e"; ctx.lineWidth = 2;
+    ctx.fillRect(16, 56, 260, 56); ctx.strokeRect(16, 56, 260, 56);
+    ctx.font = "800 18px 'Segoe UI', sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#7dd3fc";
+    ctx.fillText(`NIV. ${run.team_level}`, 28, 90);
+    const hpRatio = me ? Math.max(0, Math.min(1, me.hp / Math.max(1, me.max_hp))) : 0;
+    ctx.fillStyle = "#30101a"; ctx.fillRect(108, 68, 152, 16);
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(108, 68, 152 * hpRatio, 16);
+    ctx.font = "600 12px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff0f0";
+    ctx.fillText(`${Math.ceil(me?.hp || 0)} / ${Math.round(me?.max_hp || 100)} PV`, 184, 102);
+
+    // Center timer / Boss level target
+    const mm = String(Math.floor(run.elapsed / 60)).padStart(2, "0");
+    const ss = String(Math.floor(run.elapsed % 60)).padStart(2, "0");
+    ctx.font = "800 22px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#f8fafc";
+    ctx.fillText(`${mm}:${ss}`, w / 2, 42);
+    ctx.font = "700 13px 'Segoe UI', sans-serif";
+    ctx.fillStyle = run.boss_spawned ? "#ff5d73" : ((run.boss_level - run.team_level) <= 2 ? "#fde047" : "#a8b6cc");
+    ctx.fillText(run.boss_spawned ? "BOSS ACTIF" : `BOSS NIV. ${run.boss_level}`, w / 2, 60);
+
+    // Right counters
+    ctx.fillStyle = "rgba(14,20,38,0.88)"; ctx.strokeStyle = "#52627e";
+    ctx.fillRect(w - 220, 22, 204, 44); ctx.strokeRect(w - 220, 22, 204, 44);
+    ctx.font = "700 15px 'Segoe UI', sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "#5eead4";
+    ctx.fillText(`ÂMES ${run.team_souls}`, w - 204, 49);
+    ctx.textAlign = "right"; ctx.fillStyle = "#fde68a";
+    ctx.fillText(`KO ${run.team_kills}`, w - 32, 49);
+
+    // Boss HP bar
+    if (run.boss) {
+      const bw = Math.min(540, w * 0.5), bx = w / 2 - bw / 2, by = 74;
+      ctx.fillStyle = "#1c0a12"; ctx.fillRect(bx - 2, by - 2, bw + 4, 20);
+      ctx.fillStyle = "#ff5d73"; ctx.fillRect(bx, by, bw * Math.max(0, run.boss.hp / Math.max(1, run.boss.max_hp)), 16);
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2; ctx.strokeRect(bx - 2, by - 2, bw + 4, 20);
+      ctx.font = "700 13px 'Segoe UI', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fef08a";
+      ctx.fillText(run.boss.name.toUpperCase(), w / 2, by + 32);
+    }
+
+    // Bottom-left weapon chips
+    if (me?.weapons) {
+      let wx = 16;
+      for (const [wid, lv] of Object.entries(me.weapons)) {
+        ctx.fillStyle = "rgba(14,20,38,0.9)"; ctx.strokeStyle = "#64748b";
+        ctx.fillRect(wx, h - 66, 56, 48); ctx.strokeRect(wx, h - 66, 56, 48);
+        const ic = this.assets.iconCanvas(wid, "#7dd3fc");
+        ctx.drawImage(ic, wx + 4, h - 62, 34, 34);
+        ctx.font = "800 14px 'Segoe UI', sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#f8fafc";
+        ctx.fillText(String(lv), wx + 52, h - 22);
+        wx += 64;
+      }
+    }
+
+    // Off-screen corpse arrow
+    if (run.corpse) {
+      const sx = (run.corpse.x - camX) * zoom, sy = (run.corpse.y - camY) * zoom;
+      if (sx < 24 || sx > w - 24 || sy < 24 || sy > h - 24) {
+        const ang = Math.atan2(sy - h / 2, sx - w / 2);
+        const ix = Math.max(50, Math.min(w - 50, w / 2 + Math.cos(ang) * w * 0.42));
+        const iy = Math.max(90, Math.min(h - 60, h / 2 + Math.sin(ang) * h * 0.38));
+        ctx.fillStyle = "#c4b5fd";
+        ctx.beginPath();
+        ctx.moveTo(ix + Math.cos(ang) * 16, iy + Math.sin(ang) * 16);
+        ctx.lineTo(ix + Math.cos(ang + 2.4) * 12, iy + Math.sin(ang + 2.4) * 12);
+        ctx.lineTo(ix + Math.cos(ang - 2.4) * 12, iy + Math.sin(ang - 2.4) * 12);
+        ctx.closePath(); ctx.fill();
+        ctx.font = "700 12px 'Segoe UI', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("CORPS", ix, iy + 22);
+      }
+    }
+
+    // Toast
+    if (run.toast) {
+      ctx.font = "700 15px 'Segoe UI', sans-serif"; ctx.textAlign = "center";
+      const tw = ctx.measureText(run.toast).width + 32;
+      ctx.fillStyle = "rgba(14,20,38,0.92)"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+      ctx.fillRect(w / 2 - tw / 2, h - 78, tw, 34); ctx.strokeRect(w / 2 - tw / 2, h - 78, tw, 34);
+      ctx.fillStyle = "#fef9c3"; ctx.fillText(run.toast, w / 2, h - 56);
+    }
+
+    // Controls hint
+    ctx.font = "600 12px 'Segoe UI', sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "#bac6d8";
+    ctx.fillText("ZQSD : bouger • Souris : viser • M : son • F11 : plein écran", w - 16, h - 18);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => { new SoulTourClient(); });
