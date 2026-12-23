@@ -183,6 +183,17 @@ class SoulTourClient {
       b.disabled = !pkt.is_host;
     });
     document.getElementById("diff-host-note").textContent = pkt.is_host ? "" : "(géré par l'hôte)";
+    const cityCount = Math.max(5, Math.min(20, Number(pkt.save.settings?.city_count || 20)));
+    const cSlider = document.getElementById("cities-slider");
+    const cVal = document.getElementById("cities-val");
+    const cMinus = document.getElementById("cities-minus");
+    const cPlus = document.getElementById("cities-plus");
+    if (cSlider) { cSlider.value = String(cityCount); cSlider.disabled = !pkt.is_host; }
+    if (cVal) cVal.textContent = `${cityCount}`;
+    if (cMinus) cMinus.disabled = !pkt.is_host;
+    if (cPlus) cPlus.disabled = !pkt.is_host;
+    const cNote = document.getElementById("cities-host-note");
+    if (cNote) cNote.textContent = pkt.is_host ? "" : "(géré par l'hôte)";
 
     // Guest hints
     document.getElementById("btn-open-map").disabled = !pkt.is_host;
@@ -524,10 +535,7 @@ class SoulTourClient {
 
     this.canvas.addEventListener("click", (e) => {
       if (this.localScreen !== "WORLD_MAP" || this.transition.blocking) return;
-      const worlds = (this.boot?.worlds?.worlds || []).filter((x) => {
-        const unlocked = this.state?.save?.unlocked_worlds?.includes(x.id);
-        return !(x.hidden || x.off_map) || unlocked;
-      });
+      const { worlds } = this._visibleMapWorlds();
       for (const wld of worlds) {
         const pos = this._worldNodeScreenPos(wld.id);
         if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= 26) {
@@ -634,6 +642,19 @@ class SoulTourClient {
         if (this.state?.is_host) this._send({ type: "action", action: "update_settings", difficulty: b.dataset.diff });
       };
     });
+    const updateCityCount = (n) => {
+      if (!this.state?.is_host) return;
+      const clamped = Math.max(5, Math.min(20, Math.round(Number(n) || 20)));
+      this.selectedLockedWorld = null;
+      const cVal = document.getElementById("cities-val");
+      const cSlider = document.getElementById("cities-slider");
+      if (cVal) cVal.textContent = `${clamped}`;
+      if (cSlider) cSlider.value = String(clamped);
+      this._send({ type: "action", action: "update_settings", city_count: clamped });
+    };
+    document.getElementById("cities-slider").oninput = (e) => updateCityCount(e.target.value);
+    document.getElementById("cities-minus").onclick = () => updateCityCount((Number(this.state?.save?.settings?.city_count) || 20) - 1);
+    document.getElementById("cities-plus").onclick = () => updateCityCount((Number(this.state?.save?.settings?.city_count) || 20) + 1);
     document.getElementById("btn-reset-keys").onclick = () => {
       this.keybinds = { ...DEFAULT_KEYS };
       this._saveLocalPrefs();
@@ -651,6 +672,23 @@ class SoulTourClient {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  _visibleMapWorlds() {
+    const allWorlds = this.boot?.worlds?.worlds || [];
+    const unlockedSet = new Set(this.state?.save?.unlocked_worlds || []);
+    const activeIds = this.state?.save?.active_city_ids;
+    let route;
+    if (Array.isArray(activeIds) && activeIds.length > 0) {
+      const byId = new Map(allWorlds.map((w) => [w.id, w]));
+      route = activeIds.map((id) => byId.get(id)).filter(Boolean);
+    } else {
+      route = allWorlds
+        .filter((x) => !(x.hidden || x.off_map))
+        .sort((a, b) => Number(a.unlock_cost || 0) - Number(b.unlock_cost || 0));
+    }
+    const secrets = allWorlds.filter((x) => (x.hidden || x.off_map) && unlockedSet.has(x.id));
+    return { route, worlds: [...route, ...secrets] };
   }
 
   _worldNodeScreenPos(worldId) {
@@ -819,12 +857,8 @@ class SoulTourClient {
     const reqClearWorld = reqClearId ? allWorlds.find((x) => x.id === reqClearId) : null;
     const nextUnlockWorld = nextUnlockId ? allWorlds.find((x) => x.id === nextUnlockId) : null;
 
-    // Ordered journey path across the 20 main cities sorted by unlock_cost
-    const route = allWorlds
-      .filter((x) => !(x.hidden || x.off_map))
-      .sort((a, b) => Number(a.unlock_cost || 0) - Number(b.unlock_cost || 0));
-
-    const worlds = allWorlds.filter((x) => !(x.hidden || x.off_map) || unlockedSet.has(x.id));
+    // Ordered journey path across the active cities (5 to 20)
+    const { route, worlds } = this._visibleMapWorlds();
 
     // Draw sequential journey segments
     ctx.save();

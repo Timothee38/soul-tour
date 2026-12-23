@@ -731,6 +731,42 @@ def test_three_classes_stats_starters_and_exclusive_weapon_pools() -> None:
     assert SaveState.from_dict({"selected_class": "paladin"}).selected_class is None
 
 
+def test_city_count_setting_clamps_and_unlocks_ossuary_early() -> None:
+    from soul_tour.sim.save_state import MAX_CITY_COUNT, MIN_CITY_COUNT, SaveState
+
+    worlds_data, _, _ = load_all_game_data()
+    all_cities = [
+        str(w["id"])
+        for w in sorted(
+            (w for w in worlds_data["worlds"] if not w.get("hidden") and not w.get("off_map")),
+            key=lambda w: int(w.get("unlock_cost", 0)),
+        )
+    ]
+    assert len(all_cities) == 20
+
+    save = SaveState()
+    assert save.settings.city_count == MAX_CITY_COUNT
+
+    # Clamping via from_dict / to_dict
+    assert SaveState.from_dict({"settings": {"city_count": 2}}).settings.city_count == MIN_CITY_COUNT
+    assert SaveState.from_dict({"settings": {"city_count": 99}}).settings.city_count == MAX_CITY_COUNT
+    save.settings.city_count = 5
+    restored = SaveState.from_dict(save.to_dict())
+    assert restored.settings.city_count == 5
+
+    # Beating only the first 5 cities unlocks mirror_ossuary when city_count == 5
+    for cid in all_cities[:5]:
+        if cid not in restored.unlocked_worlds:
+            restored.unlocked_worlds.append(cid)
+        if cid not in restored.completed_worlds:
+            restored.completed_worlds.append(cid)
+
+    assert restored.check_secret_unlocks(all_cities[:20]) is False
+    assert "mirror_ossuary" not in restored.unlocked_worlds
+    assert restored.check_secret_unlocks(all_cities[:5]) is True
+    assert "mirror_ossuary" in restored.unlocked_worlds
+
+
 
 
 

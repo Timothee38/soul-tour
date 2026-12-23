@@ -12,6 +12,16 @@ DEFAULT_SAVE_PATH = Path("save_state.json")
 
 VALID_DIFFICULTIES = ("easy", "medium", "hard")
 VALID_CLASSES = ("archer", "brawler", "mage")
+MIN_CITY_COUNT = 5
+MAX_CITY_COUNT = 20
+
+
+def _clamp_city_count(value: Any) -> int:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        n = MAX_CITY_COUNT
+    return max(MIN_CITY_COUNT, min(MAX_CITY_COUNT, n))
 
 DEFAULT_KEYBINDS: dict[str, str] = {
     "up": "z",
@@ -34,6 +44,7 @@ class UserSettings:
     music_volume: float = 0.40
     sfx_volume: float = 0.65
     difficulty: str = "medium"
+    city_count: int = MAX_CITY_COUNT
     keybinds: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_KEYBINDS))
 
     def to_dict(self) -> dict[str, Any]:
@@ -44,6 +55,7 @@ class UserSettings:
             "music_volume": round(_clamp01(self.music_volume), 3),
             "sfx_volume": round(_clamp01(self.sfx_volume), 3),
             "difficulty": diff,
+            "city_count": _clamp_city_count(self.city_count),
             "keybinds": merged,
         }
 
@@ -52,6 +64,7 @@ class UserSettings:
         diff = str(raw.get("difficulty", "medium")).lower()
         if diff not in VALID_DIFFICULTIES:
             diff = "medium"
+        city_count = _clamp_city_count(raw.get("city_count", MAX_CITY_COUNT))
         kb_raw = raw.get("keybinds") or {}
         merged = dict(DEFAULT_KEYBINDS)
         if isinstance(kb_raw, dict):
@@ -71,6 +84,7 @@ class UserSettings:
             music_volume=music_vol,
             sfx_volume=sfx_vol,
             difficulty=diff,
+            city_count=city_count,
             keybinds=merged,
         )
 

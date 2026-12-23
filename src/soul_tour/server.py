@@ -16,6 +16,8 @@ from soul_tour.sim import DATA_DIR, FIXED_DT, PROJECT_ROOT, load_all_game_data, 
 from soul_tour.sim.save_state import (
     DEFAULT_KEYBINDS,
     DEFAULT_SAVE_PATH,
+    MAX_CITY_COUNT,
+    MIN_CITY_COUNT,
     VALID_CLASSES,
     VALID_DIFFICULTIES,
     SaveState,
@@ -72,7 +74,7 @@ class SoulTourServer:
         self.dev_god_mode: bool = bool(dev_god_mode)
         self.save: SaveState = load_save(self.save_path) if persist_save else SaveState()
         if dev_unlock_all:
-            self.save.unlock_all_dev(self._all_city_ids())
+            self.save.unlock_all_dev(self._all_city_ids(include_all=True))
 
         self.state: str = "HUB"  # "HUB" | "WORLD_MAP" | "SETTINGS" | "RUN"
         self.paused: bool = False
@@ -112,6 +114,7 @@ class SoulTourServer:
             "corpses": list(self.save.corpses.keys()),
             "next_unlock_world": next_world,
             "next_unlock_requires_clear": req_clear,
+            "active_city_ids": ordered,
             "dev_mode": self.dev_mode,
             "dev_god_mode": self.dev_god_mode,
             "permanent_passives": dict(self.save.permanent_passives),
@@ -170,14 +173,18 @@ class SoulTourServer:
         self.save.total_runs += 1
         self._save_if_enabled()
 
-    def _all_city_ids(self) -> list[str]:
+    def _all_city_ids(self, include_all: bool = False) -> list[str]:
         cities = [
             (int(w.get("unlock_cost", 0)), idx, str(w["id"]))
             for idx, w in enumerate(self.worlds_data.get("worlds", []))
             if not w.get("hidden") and not w.get("off_map")
         ]
         cities.sort(key=lambda item: (item[0], item[1]))
-        return [cid for _, _, cid in cities]
+        ordered = [cid for _, _, cid in cities]
+        if include_all:
+            return ordered
+        limit = max(MIN_CITY_COUNT, min(MAX_CITY_COUNT, int(self.save.settings.city_count)))
+        return ordered[:limit]
 
     def _persist_run_outcome(self) -> None:
         if self.sim is None or self.run_outcome_saved:
@@ -522,7 +529,7 @@ class SoulTourServer:
                         await self.broadcast(["level_up" if secret_unlocked else "card_select"])
                         return
             elif action == "dev_unlock_all" and self.dev_mode:
-                self.save.unlock_all_dev(self._all_city_ids())
+                self.save.unlock_all_dev(self._all_city_ids(include_all=True))
                 await self.broadcast(["level_up"])
                 return
             elif action == "dev_toggle_god" and self.dev_mode:
@@ -543,6 +550,13 @@ class SoulTourServer:
                 diff = str(msg.get("difficulty", self.save.settings.difficulty)).lower()
                 if diff in VALID_DIFFICULTIES:
                     self.save.settings.difficulty = diff
+                if "city_count" in msg:
+                    try:
+                        n = int(msg["city_count"])
+                    except (TypeError, ValueError):
+                        n = MAX_CITY_COUNT
+                    self.save.settings.city_count = max(MIN_CITY_COUNT, min(MAX_CITY_COUNT, n))
+                    self.save.check_secret_unlocks(self._all_city_ids())
                 if "music_volume" in msg:
                     self.save.settings.music_volume = max(0.0, min(1.0, float(msg["music_volume"])))
                 if "sfx_volume" in msg:
