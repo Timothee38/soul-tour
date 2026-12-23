@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "weapons": {
+    "soul_bow": {
+      "id": "soul_bow",
+      "name": "Arc Spectral",
+      "short_desc": "Flèches rapides tirées vers le curseur.",
+      "type": "bow_arrow",
+      "starter": true,
+      "color": "#7dd3fc",
+      "max_level": 5,
+      "levels": [
+        { "damage": 20, "cooldown": 0.62, "count": 1, "speed": 340, "radius": 5, "pierce": 1, "lifetime": 1.35, "knockback": 45 },
+        { "damage": 25, "cooldown": 0.56, "count": 2, "speed": 355, "radius": 5, "pierce": 1, "lifetime": 1.40, "knockback": 50 },
+        { "damage": 30, "cooldown": 0.50, "count": 2, "speed": 370, "radius": 5, "pierce": 2, "lifetime": 1.45, "knockback": 56 },
+        { "damage": 36, "cooldown": 0.45, "count": 3, "speed": 385, "radius": 6, "pierce": 2, "lifetime": 1.50, "knockback": 62 },
+        { "damage": 44, "cooldown": 0.40, "count": 4, "speed": 400, "radius": 6, "pierce": 3, "lifetime": 1.55, "knockback": 70 }
+      ]
+    },
+    "spectral_scythe": {
+      "id": "spectral_scythe",
+      "name": "Faux Spectrale",
+      "short_desc": "Balayage en arc devant le Passeur.",
+      "type": "arc_slash",
+      "starter": false,
+      "color": "#7dd3fc",
+      "max_level": 5,
+      "levels": [
+        { "damage": 20, "cooldown": 0.92, "range": 56, "arc_deg": 115, "slashes": 1, "knockback": 75 },
+        { "damage": 26, "cooldown": 0.84, "range": 62, "arc_deg": 130, "slashes": 1, "knockback": 85 },
+        { "damage": 32, "cooldown": 0.78, "range": 68, "arc_deg": 140, "slashes": 2, "knockback": 95 },
+        { "damage": 38, "cooldown": 0.70, "range": 74, "arc_deg": 155, "slashes": 2, "knockback": 105 },
+        { "damage": 48, "cooldown": 0.62, "range": 82, "arc_deg": 170, "slashes": 2, "knockback": 120 }
+      ]
+    },
+    "ofuda": {
+      "id": "ofuda",
+      "name": "Ofuda",
+      "short_desc": "Talismans rapides à tête chercheuse.",
+      "type": "homing_projectile",
+      "starter": false,
+      "color": "#fde68a",
+      "max_level": 5,
+      "levels": [
+        { "damage": 14, "cooldown": 1.15, "count": 1, "speed": 210, "radius": 5, "lifetime": 1.8, "knockback": 30 },
+        { "damage": 17, "cooldown": 1.05, "count": 2, "speed": 225, "radius": 5, "lifetime": 1.9, "knockback": 32 },
+        { "damage": 21, "cooldown": 0.94, "count": 2, "speed": 240, "radius": 6, "lifetime": 2.0, "knockback": 36 },
+        { "damage": 25, "cooldown": 0.86, "count": 3, "speed": 255, "radius": 6, "lifetime": 2.1, "knockback": 40 },
+        { "damage": 31, "cooldown": 0.76, "count": 4, "speed": 270, "radius": 6, "lifetime": 2.2, "knockback": 45 }
+      ]
+    },
+    "exorcism_chains": {
+      "id": "exorcism_chains",
+      "name": "Chaînes d'Exorcisme",
+      "short_desc": "Traits perforants à fort recul.",
+      "type": "piercing_bolt",
+      "starter": false,
+      "color": "#c4b5fd",
+      "max_level": 5,
+      "levels": [
+        { "damage": 22, "cooldown": 1.35, "count": 1, "speed": 265, "radius": 5, "pierce": 3, "lifetime": 0.95, "knockback": 125 },
+        { "damage": 27, "cooldown": 1.22, "count": 1, "speed": 280, "radius": 5, "pierce": 4, "lifetime": 1.0, "knockback": 140 },
+        { "damage": 32, "cooldown": 1.10, "count": 2, "speed": 295, "radius": 6, "pierce": 4, "lifetime": 1.05, "knockback": 150 },
+        { "damage": 38, "cooldown": 1.00, "count": 2, "speed": 310, "radius": 6, "pierce": 5, "lifetime": 1.1, "knockback": 165 },
+        { "damage": 45, "cooldown": 0.88, "count": 3, "speed": 325, "radius": 6, "pierce": 6, "lifetime": 1.15, "knockback": 180 }
+      ]
+    },
+    "censer": {
+      "id": "censer",
+      "name": "Encensoir",
+      "short_desc": "Onde spirituelle autour du Passeur.",
+      "type": "radial_pulse",
+      "starter": false,
+      "color": "#86efac",
+      "max_level": 5,
+      "levels": [
+        { "damage": 13, "cooldown": 1.80, "radius": 58, "knockback": 50 },
+        { "damage": 17, "cooldown": 1.62, "radius": 68, "knockback": 60 },
+        { "damage": 22, "cooldown": 1.48, "radius": 78, "knockback": 70 },
+        { "damage": 28, "cooldown": 1.32, "radius": 88, "knockback": 80 },
+        { "damage": 35, "cooldown": 1.18, "radius": 100, "knockback": 95 }
+      ]
+    },
+    "chastise_cannon": {
+      "id": "chastise_cannon",
+      "name": "Canon de Châtier",
+      "short_desc": "Orbe lourd explosif de zone.",
+      "type": "explosive_orb",
+      "starter": false,
+      "color": "#fb923c",
+      "max_level": 5,
+      "levels": [
+        { "damage": 34, "cooldown": 2.15, "speed": 145, "radius": 8, "explosion_radius": 44, "lifetime": 2.1, "knockback": 90 },
+        { "damage": 42, "cooldown": 1.95, "speed": 155, "radius": 8, "explosion_radius": 52, "lifetime": 2.2, "knockback": 105 },
+        { "damage": 52, "cooldown": 1.75, "speed": 165, "radius": 9, "explosion_radius": 60, "lifetime": 2.3, "knockback": 120 },
+        { "damage": 64, "cooldown": 1.55, "speed": 175, "radius": 9, "explosion_radius": 68, "lifetime": 2.4, "knockback": 135 },
+        { "damage": 80, "cooldown": 1.35, "speed": 190, "radius": 10, "explosion_radius": 78, "lifetime": 2.5, "knockback": 150 }
+      ]
+    }
+  }
+}

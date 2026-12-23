@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "category_weights": {
+    "weapon_upgrade": 42,
+    "new_weapon": 28,
+    "passive": 30
+  },
+  "passives": {
+    "seal_haste": {
+      "id": "seal_haste",
+      "name": "Sceau de Célérité",
+      "short_desc": "+10% cadence d'attaque.",
+      "stat": "cooldown_mult",
+      "mode": "mult",
+      "per_level": -0.10,
+      "min_value": 0.45,
+      "max_level": 5,
+      "color": "#38bdf8"
+    },
+    "seal_reach": {
+      "id": "seal_reach",
+      "name": "Sceau d'Envergure",
+      "short_desc": "+14% portée et zone.",
+      "stat": "area_mult",
+      "mode": "add",
+      "per_level": 0.14,
+      "max_level": 5,
+      "color": "#a78bfa"
+    },
+    "seal_magnet": {
+      "id": "seal_magnet",
+      "name": "Sceau d'Aimant",
+      "short_desc": "+22 px rayon d'attraction des âmes.",
+      "stat": "magnet_bonus",
+      "mode": "add",
+      "per_level": 22.0,
+      "max_level": 5,
+      "color": "#5eead4"
+    },
+    "seal_vitality": {
+      "id": "seal_vitality",
+      "name": "Sceau de Vitalité",
+      "short_desc": "+20 PV max et soin immédiat.",
+      "stat": "max_hp_bonus",
+      "mode": "add",
+      "per_level": 20.0,
+      "max_level": 5,
+      "color": "#4ade80"
+    },
+    "seal_swiftness": {
+      "id": "seal_swiftness",
+      "name": "Sceau du Vent",
+      "short_desc": "+10% vitesse de déplacement.",
+      "stat": "speed_mult",
+      "mode": "add",
+      "per_level": 0.10,
+      "max_level": 5,
+      "color": "#facc15"
+    },
+    "seal_might": {
+      "id": "seal_might",
+      "name": "Sceau de Puissance",
+      "short_desc": "+15% dégâts d'armes.",
+      "stat": "damage_mult",
+      "mode": "add",
+      "per_level": 0.15,
+      "max_level": 5,
+      "color": "#fb7185"
+    }
+  }
+}

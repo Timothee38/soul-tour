@@ -1,0 +1,31 @@
+"""Headless simulation layer for Soul Tour (no pygame imports allowed)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+FIXED_DT: float = 1.0 / 60.0
+MAX_DT: float = 0.05
+
+# src/soul_tour/sim/__init__.py -> repo root is 3 parents up
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[3]
+DATA_DIR: Path = PROJECT_ROOT / "data"
+
+
+def load_json_data(filename: str, data_dir: Path | None = None) -> dict[str, Any]:
+    """Load a JSON file from the data directory."""
+    target = (data_dir or DATA_DIR) / filename
+    with target.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_all_game_data(data_dir: Path | None = None) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Return (worlds_data, weapons_data, upgrades_data)."""
+    base = data_dir or DATA_DIR
+    return (
+        load_json_data("worlds.json", base),
+        load_json_data("weapons.json", base),
+        load_json_data("upgrades.json", base),
+    )

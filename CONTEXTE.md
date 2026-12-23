@@ -17,18 +17,18 @@
 * **Licence** : Code en **PolyForm Noncommercial 1.0.0** ; assets, lore et identité *Soul Tour* en **All Rights Reserved**.
 
 ## 4. État actuel du dépôt
-* [ ] Repo initialisé (`pyproject.toml`, `LICENSE`, `README.md`, `AGENTS.md`, `CONTEXTE.md`)
-* [ ] Données `data/worlds.json`, `data/weapons.json`, `data/upgrades.json`
-* [ ] `src/soul_tour/sim/` (`world_sim.py`, `combat.py`, `leveling.py`, `save_state.py`)
-* [ ] `src/soul_tour/render/` (`sprites.py`, `hud.py`, `world_map.py`)
-* [ ] `src/soul_tour/net/protocol.py`
-* [ ] `tests/test_leveling.py`, `tests/test_sim_headless.py`
+* [x] Repo initialisé (`pyproject.toml`, `LICENSE`, `README.md`, `AGENTS.md`, `CONTEXTE.md`)
+* [x] Données `data/worlds.json`, `data/weapons.json`, `data/upgrades.json`
+* [x] `src/soul_tour/sim/` (`world_sim.py`, `combat.py`, `leveling.py`, `save_state.py`)
+* [x] `src/soul_tour/render/` (`sprites.py`, `hud.py`, `world_map.py`)
+* [x] `src/soul_tour/net/protocol.py`
+* [x] `tests/test_leveling.py`, `tests/test_sim_headless.py`
 
 ## 5. Synchronisation Ponytail & Handoffs
 * Utiliser ce bloc pour noter les points clés à garder alignés avec **Ponytail** entre sessions :
-  * **Décision active** : Garder la V1 centrée sur Lyon + 3 cartes + corpserun.
-  * **Risque surveillé** : Performance des collisions/entités en Python pur (prévoir grille spatiale dès l'étape combat).
-  * **Prochaine étape** : Étape 1 de la spec (squelette repo + `data/*.json` + tests headless).
+  * **Décision active** : MVP V1 complet livré — rendu HD natif adaptatif 1080p/4K (DPI aware, plein écran `F11`), arme de départ **Arc Spectral** (*Faux Spectrale* déblocable en carte), obstacles data-driven (`rect`/`circle`/`ellipse` dans `worlds.json`, ex. immeubles, arbres, rivière) avec `assets/obstacles/` et contours/cadres style LoL (`assets/frames/`), transitions animées (`fade`, `map_zoom`, `iris`), fade-in/out audio (musique `hub` partagée avec `WORLD_MAP`/`SETTINGS`, touche `M`), squelette d'assets PNG (`assets/sprites/`, `assets/icons/`, `assets/backgrounds/`, `assets/obstacles/`, `assets/frames/`) avec placeholders minimalistes explicites, menu **Paramètres** (volumes musique/effets, remapping touches, difficulté Facile/Normal/Difficile), coffres sur Lyon (soin ou embuscade 3–4 mobs), visée à la souris, **Gardien de Lyon** déclenché par niveau selon la difficulté (Facile: **Niv. 10**, Normal: **Niv. 20**, Difficile: **Niv. 30**), prompt 3 cartes, corpserun immédiat avec embuscade.
+  * **Risque surveillé** : Performance des collisions/entités en Python pur (grille spatiale `SpatialGrid` active dans `combat.py`).
+  * **Prochaine étape** : Remplir progressivement `assets/` (PNG et SFX/musiques, voir `assets/README.md`), itérations de game feel, puis V2 (Tokyo, NYC, Indonésie, Mexique).
 
 ## 6. Questions ouvertes / dettes connues
 * Format exact des spritesheets PNG définitifs (vs générateur placeholder V1).

@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "hub": {
+    "id": "hub",
+    "name": "Antichambre de la Mort",
+    "speaker": "La Mort",
+    "intro_lines": [
+      "Lève-toi, Passeur. La Lanterne a faim d'âmes errantes.",
+      "Commence par Lyon. Son grand parc retient trop de spectres.",
+      "Si tu tombes, reviens vers ta dépouille pour reprendre ce qu'il te reste."
+    ]
+  },
+  "worlds": [
+    {
+      "id": "lyon",
+      "name": "Lyon — Parc de la Tête d'Or",
+      "short_name": "Lyon",
+      "region": "Europe",
+      "playable": true,
+      "unlocked_by_default": true,
+      "map_pos": [248, 108],
+      "theme_color": "#5ad49a",
+      "arena_size": [1600, 1200],
+      "spawn_pos": [520, 620],
+      "boss_levels": {
+        "easy": 10,
+        "medium": 20,
+        "hard": 30
+      },
+      "unlocks_next": "tokyo",
+      "lantern_souls": 40,
+      "lake": {
+        "x": 960,
+        "y": 560,
+        "rx": 180,
+        "ry": 120
+      },
+      "obstacles": [
+        { "id": "bldg_nw", "shape": "rect", "sprite": "building", "x": 150, "y": 180, "w": 220, "h": 95, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "bldg_ne", "shape": "rect", "sprite": "building", "x": 1240, "y": 210, "w": 190, "h": 90, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "river_se", "shape": "rect", "sprite": "river", "x": 1080, "y": 880, "w": 320, "h": 72, "blocks_projectiles": false, "color": "#38bdf8" },
+        { "id": "tree_1", "shape": "circle", "sprite": "tree", "x": 260, "y": 420, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "tree_2", "shape": "circle", "sprite": "tree", "x": 290, "y": 860, "r": 30, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "tree_3", "shape": "circle", "sprite": "tree", "x": 760, "y": 260, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "tree_4", "shape": "circle", "sprite": "tree", "x": 790, "y": 930, "r": 28, "blocks_projectiles": true, "color": "#4ade80" }
+      ],
+      "ambush_wave": {
+        "count": 7,
+        "enemy_type": "shade_runner",
+        "radius": 95
+      },
+      "chests": {
+        "initial_count": 3,
+        "max_active": 5,
+        "spawn_interval": 24.0,
+        "heal_chance": 0.55,
+        "heal_amount": 35,
+        "ambush_min": 3,
+        "ambush_max": 4,
+        "ambush_radius": 75,
+        "ambush_enemy_types": ["wisp", "shade_runner", "bell_stalker"]
+      },
+      "enemies": {
+        "wisp": {
+          "name": "Feu-follet du Rhône",
+          "hp": 18,
+          "speed": 58,
+          "damage": 7,
+          "radius": 7,
+          "xp": 10,
+          "color": "#7ee8fa"
+        },
+        "shade_runner": {
+          "name": "Ombre de l'Allée",
+          "hp": 26,
+          "speed": 88,
+          "damage": 10,
+          "radius": 8,
+          "xp": 14,
+          "color": "#a78bfa"
+        },
+        "bell_stalker": {
+          "name": "Sonneur Brumeux",
+          "hp": 48,
+          "speed": 64,
+          "damage": 13,
+          "radius": 9,
+          "xp": 22,
+          "color": "#fbbf24"
+        },
+        "lantern_brute": {
+          "name": "Colosse de Fonte",
+          "hp": 96,
+          "speed": 46,
+          "damage": 18,
+          "radius": 12,
+          "xp": 36,
+          "color": "#f87171"
+        }
+      },
+      "waves": [
+        {
+          "start_time": 0.0,
+          "end_time": 28.0,
+          "spawn_interval": 1.05,
+          "batch_size": 2,
+          "max_enemies": 28,
+          "weights": {
+            "wisp": 80,
+            "shade_runner": 20
+          }
+        },
+        {
+          "start_time": 28.0,
+          "end_time": 60.0,
+          "spawn_interval": 0.85,
+          "batch_size": 3,
+          "max_enemies": 48,
+          "weights": {
+            "wisp": 45,
+            "shade_runner": 40,
+            "bell_stalker": 15
+          }
+        },
+        {
+          "start_time": 60.0,
+          "end_time": 92.0,
+          "spawn_interval": 0.72,
+          "batch_size": 4,
+          "max_enemies": 68,
+          "weights": {
+            "wisp": 20,
+            "shade_runner": 40,
+            "bell_stalker": 25,
+            "lantern_brute": 15
+          }
+        },
+        {
+          "start_time": 92.0,
+          "end_time": 9999.0,
+          "spawn_interval": 0.65,
+          "batch_size": 4,
+          "max_enemies": 85,
+          "weights": {
+            "shade_runner": 35,
+            "bell_stalker": 35,
+            "lantern_brute": 30
+          }
+        }
+      ],
+      "boss": {
+        "id": "lyon_guardian",
+        "name": "Gardien de Lyon",
+        "hp": 920,
+        "speed": 72,
+        "damage": 20,
+        "radius": 18,
+        "xp": 150,
+        "color": "#ff5d73",
+        "dash_cooldown": 4.2,
+        "dash_duration": 0.48,
+        "dash_speed": 225,
+        "volley_cooldown": 3.0,
+        "volley_count": 8,
+        "projectile_speed": 135,
+        "projectile_damage": 12
+      }
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo — Sanctuaire Électrique",
+      "short_name": "Tokyo",
+      "region": "Asie",
+      "playable": false,
+      "unlocked_by_default": false,
+      "map_pos": [406, 124],
+      "theme_color": "#ff6b9d",
+      "coming_soon_note": "Bientôt disponible (V2)"
+    },
+    {
+      "id": "nyc",
+      "name": "New York — Brume de Néon",
+      "short_name": "NYC",
+      "region": "Amérique du Nord",
+      "playable": false,
+      "unlocked_by_default": false,
+      "map_pos": [142, 118],
+      "theme_color": "#60a5fa",
+      "coming_soon_note": "Bientôt disponible (V2)"
+    },
+    {
+      "id": "indonesia",
+      "name": "Indonésie — Archipel des Cendres",
+      "short_name": "Indonésie",
+      "region": "Asie du Sud-Est",
+      "playable": false,
+      "unlocked_by_default": false,
+      "map_pos": [378, 174],
+      "theme_color": "#34d399",
+      "coming_soon_note": "Bientôt disponible (V2)"
+    },
+    {
+      "id": "mexico",
+      "name": "Mexique — Place des Bougies",
+      "short_name": "Mexique",
+      "region": "Amérique Latine",
+      "playable": false,
+      "unlocked_by_default": false,
+      "map_pos": [110, 152],
+      "theme_color": "#f59e0b",
+      "coming_soon_note": "Bientôt disponible (V2)"
+    }
+  ]
+}

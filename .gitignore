@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Soul Tour runtime / local saves
+save_state.json
+save_state.json.tmp
+.DS_Store
+Thumbs.db

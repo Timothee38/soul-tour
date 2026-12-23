@@ -1,0 +1,1072 @@
+"""Headless fixed-timestep world simulation for Soul Tour."""
+
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any
+
+from . import FIXED_DT, MAX_DT
+from .combat import (
+    Projectile,
+    ScytheSlash,
+    SpatialGrid,
+    VisualEffect,
+    fire_weapon,
+    update_effects,
+    update_projectiles,
+    update_slashes,
+)
+from .leveling import (
+    UpgradeCard,
+    apply_upgrade_card,
+    recompute_player_stats,
+    roll_upgrade_cards,
+    xp_for_next_level,
+)
+from .save_state import CorpseRecord
+
+
+class RunStatus(str, Enum):
+    PLAYING = "PLAYING"
+    LEVEL_UP = "LEVEL_UP"
+    VICTORY = "VICTORY"
+    DEFEAT = "DEFEAT"
+
+
+DIFFICULTY_PRESETS: dict[str, dict[str, float]] = {
+    "easy": {
+        "hp_mult": 0.75,
+        "damage_mult": 0.75,
+        "speed_mult": 0.90,
+        "spawn_interval_mult": 1.15,
+        "boss_level": 10,
+    },
+    "medium": {
+        "hp_mult": 1.0,
+        "damage_mult": 1.0,
+        "speed_mult": 1.0,
+        "spawn_interval_mult": 1.0,
+        "boss_level": 20,
+    },
+    "hard": {
+        "hp_mult": 1.35,
+        "damage_mult": 1.35,
+        "speed_mult": 1.12,
+        "spawn_interval_mult": 0.85,
+        "boss_level": 30,
+    },
+}
+
+
+@dataclass
+class InputState:
+    """Normalized movement command and optional world-space aim target."""
+
+    move_x: float = 0.0
+    move_y: float = 0.0
+    aim_x: float | None = None
+    aim_y: float | None = None
+
+
+@dataclass
+class PlayerState:
+    x: float
+    y: float
+    radius: float = 8.0
+    facing_x: float = 1.0
+    facing_y: float = 0.0
+    facing_angle: float = 0.0
+    hp: float = 100.0
+    max_hp: float = 100.0
+    base_max_hp: float = 100.0
+    base_speed: float = 106.0
+    speed: float = 106.0
+    base_magnet: float = 52.0
+    magnet_radius: float = 52.0
+    cooldown_mult: float = 1.0
+    area_mult: float = 1.0
+    damage_mult: float = 1.0
+    level: int = 1
+    xp: int = 0
+    xp_next: int = 24
+    souls: int = 0
+    kills: int = 0
+    invuln_timer: float = 0.0
+    hurt_flash: float = 0.0
+    walk_time: float = 0.0
+    weapons: dict[str, int] = field(default_factory=lambda: {"soul_bow": 1})
+    passives: dict[str, int] = field(default_factory=dict)
+    weapon_cooldowns: dict[str, float] = field(default_factory=lambda: {"soul_bow": 0.15})
+
+
+@dataclass
+class EnemyState:
+    id: int
+    enemy_type: str
+    name: str
+    x: float
+    y: float
+    radius: float
+    hp: float
+    max_hp: float
+    speed: float
+    damage: float
+    xp: int
+    color: str
+    is_boss: bool = False
+    vx: float = 0.0
+    vy: float = 0.0
+    hit_flash: float = 0.0
+    anim_time: float = 0.0
+    dash_timer: float = 0.0
+    dash_cooldown: float = 4.0
+    dash_dir_x: float = 1.0
+    dash_dir_y: float = 0.0
+    volley_cooldown: float = 2.6
+
+
+@dataclass
+class SoulOrb:
+    x: float
+    y: float
+    xp: int = 10
+    radius: float = 4.0
+    magnetized: bool = False
+    age: float = 0.0
+
+
+@dataclass
+class CorpseEntity:
+    x: float
+    y: float
+    record: CorpseRecord
+    radius: float = 18.0
+    recovered: bool = False
+    pulse_age: float = 0.0
+
+
+@dataclass
+class ChestEntity:
+    id: int
+    x: float
+    y: float
+    radius: float = 14.0
+    opened: bool = False
+    pulse_age: float = 0.0
+
+
+@dataclass
+class ObstacleEntity:
+    id: str
+    shape: str  # "rect" | "circle" | "ellipse"
+    sprite: str
+    x: float
+    y: float
+    w: float = 0.0
+    h: float = 0.0
+    r: float = 0.0
+    rx: float = 0.0
+    ry: float = 0.0
+    blocks_projectiles: bool = False
+    color: str = "#94a3b8"
+
+
+def find_world_config(worlds_data: dict[str, Any], world_id: str) -> dict[str, Any]:
+    """Find a world entry by id in worlds.json."""
+    for entry in worlds_data.get("worlds", []):
+        if entry.get("id") == world_id:
+            return entry
+    raise KeyError(f"Unknown world_id: {world_id}")
+
+
+class WorldSim:
+    """Pure simulation state for a single level run (no pygame dependency)."""
+
+    def __init__(
+        self,
+        world_id: str,
+        worlds_data: dict[str, Any],
+        weapons_data: dict[str, Any],
+        upgrades_data: dict[str, Any],
+        corpse_record: CorpseRecord | None = None,
+        seed: int | None = None,
+        difficulty: str = "medium",
+    ) -> None:
+        self.world_id = world_id
+        self.worlds_data = worlds_data
+        self.weapons_data = weapons_data
+        self.upgrades_data = upgrades_data
+        self.world_cfg = find_world_config(worlds_data, world_id)
+        self.rng = random.Random(seed)
+        diff_key = str(difficulty).lower()
+        self.difficulty = diff_key if diff_key in DIFFICULTY_PRESETS else "medium"
+        self.diff_cfg = DIFFICULTY_PRESETS[self.difficulty]
+
+        arena_size = self.world_cfg.get("arena_size", [1600, 1200])
+        self.arena_w = float(arena_size[0])
+        self.arena_h = float(arena_size[1])
+        self.lake = self.world_cfg.get("lake")
+
+        self.obstacles: list[ObstacleEntity] = []
+        for idx, raw_obs in enumerate(self.world_cfg.get("obstacles") or []):
+            if not isinstance(raw_obs, dict):
+                continue
+            self.obstacles.append(
+                ObstacleEntity(
+                    id=str(raw_obs.get("id", f"obs_{idx}")),
+                    shape=str(raw_obs.get("shape", "rect")).lower(),
+                    sprite=str(raw_obs.get("sprite", "obstacle")),
+                    x=float(raw_obs.get("x", 0.0)),
+                    y=float(raw_obs.get("y", 0.0)),
+                    w=float(raw_obs.get("w", 0.0)),
+                    h=float(raw_obs.get("h", 0.0)),
+                    r=float(raw_obs.get("r", 0.0)),
+                    rx=float(raw_obs.get("rx", 0.0)),
+                    ry=float(raw_obs.get("ry", 0.0)),
+                    blocks_projectiles=bool(raw_obs.get("blocks_projectiles", False)),
+                    color=str(raw_obs.get("color", "#94a3b8")),
+                )
+            )
+
+        spawn_pos = self.world_cfg.get("spawn_pos", [self.arena_w * 0.35, self.arena_h * 0.5])
+        sx, sy = float(spawn_pos[0]), float(spawn_pos[1])
+        sx, sy = self._resolve_obstacles(sx, sy, 8.0)
+
+        starter_weapon = "soul_bow"
+        for wid, wcfg in weapons_data.get("weapons", {}).items():
+            if wcfg.get("starter"):
+                starter_weapon = wid
+                break
+
+        self.player = PlayerState(
+            x=sx,
+            y=sy,
+            xp_next=xp_for_next_level(1),
+            weapons={starter_weapon: 1},
+            weapon_cooldowns={starter_weapon: 0.15},
+        )
+        recompute_player_stats(self.player, upgrades_data)
+
+        self.status: RunStatus = RunStatus.PLAYING
+        self.tick: int = 0
+        self.elapsed: float = 0.0
+        self._accumulator: float = 0.0
+
+        boss_levels = self.world_cfg.get("boss_levels") or {}
+        self.boss_level: int = int(boss_levels.get(self.difficulty, self.diff_cfg["boss_level"]))
+        self.boss_spawned: bool = False
+        self.boss_defeated: bool = False
+        self.boss_id: int | None = None
+
+        self.spawn_timer: float = 0.4
+        self._next_id: int = 1
+        self._next_proj_id: int = 1
+        self._next_chest_id: int = 1
+
+        self.enemies: list[EnemyState] = []
+        self.soul_orbs: list[SoulOrb] = []
+        self.chests: list[ChestEntity] = []
+        self.slashes: list[ScytheSlash] = []
+        self.projectiles: list[Projectile] = []
+        self.effects: list[VisualEffect] = []
+        self.grid = SpatialGrid(cell_size=64.0)
+        self.events: list[str] = []
+
+        self.pending_cards: list[UpgradeCard] = []
+        self.pending_level_ups: int = 0
+        self.toast_message: str = ""
+        self.toast_timer: float = 0.0
+
+        self.corpse: CorpseEntity | None = None
+        if corpse_record is not None:
+            cx, cy = self._resolve_obstacles(corpse_record.x, corpse_record.y, 12.0)
+            self.corpse = CorpseEntity(x=cx, y=cy, record=corpse_record)
+
+        self.chest_cfg: dict[str, Any] = dict(self.world_cfg.get("chests") or {})
+        self.chest_spawn_timer: float = float(self.chest_cfg.get("spawn_interval", 24.0))
+        initial_chests = int(self.chest_cfg.get("initial_count", 0))
+        for _ in range(initial_chests):
+            self.spawn_chest()
+
+        self.victory_souls_reward: int = int(self.world_cfg.get("lantern_souls", 40))
+
+    def emit_event(self, event_name: str) -> None:
+        """Queue a lightweight event name for optional audio/UI consumers."""
+        self.events.append(event_name)
+
+    def consume_events(self) -> list[str]:
+        """Return and clear all queued simulation events."""
+        if not self.events:
+            return []
+        out = self.events
+        self.events = []
+        return out
+
+    def _alloc_chest_id(self) -> int:
+        val = self._next_chest_id
+        self._next_chest_id += 1
+        return val
+
+    def spawn_chest(self, x: float | None = None, y: float | None = None) -> ChestEntity:
+        """Spawn a chest on the arena away from the lake and player spawn."""
+        radius = 14.0
+        if x is None or y is None:
+            cx, cy = self.player.x, self.player.y
+            for _ in range(25):
+                cand_x = self.rng.uniform(90.0, self.arena_w - 90.0)
+                cand_y = self.rng.uniform(90.0, self.arena_h - 90.0)
+                rx, ry = self._resolve_obstacles(cand_x, cand_y, radius + 12.0)
+                if math.hypot(rx - self.player.x, ry - self.player.y) < 140.0:
+                    continue
+                if any(math.hypot(rx - c.x, ry - c.y) < 110.0 for c in self.chests):
+                    continue
+                cx, cy = rx, ry
+                break
+            else:
+                cx, cy = self._resolve_obstacles(self.player.x + 180.0, self.player.y, radius)
+        else:
+            cx, cy = self._resolve_obstacles(x, y, radius)
+        chest = ChestEntity(id=self._alloc_chest_id(), x=cx, y=cy, radius=radius)
+        self.chests.append(chest)
+        return chest
+
+    def open_chest(self, chest: ChestEntity, force_heal: bool | None = None) -> str:
+        """Resolve chest pickup: restore HP or trigger a 3-4 mob ambush."""
+        if chest.opened:
+            return "already_opened"
+        chest.opened = True
+
+        heal_chance = float(self.chest_cfg.get("heal_chance", 0.55))
+        is_heal = (self.rng.random() < heal_chance) if force_heal is None else bool(force_heal)
+
+        if is_heal:
+            amount = float(self.chest_cfg.get("heal_amount", 35.0))
+            self.player.hp = min(self.player.max_hp, self.player.hp + amount)
+            self.effects.append(
+                VisualEffect(kind="pulse", x=chest.x, y=chest.y, max_radius=54.0, duration=0.45, color="#4ade80")
+            )
+            self.set_toast(f"Coffre : +{int(amount)} PV restaurés !", duration=3.0)
+            self.emit_event("chest_heal")
+            return "heal"
+
+        ambush_min = int(self.chest_cfg.get("ambush_min", 3))
+        ambush_max = max(ambush_min, int(self.chest_cfg.get("ambush_max", 4)))
+        count = self.rng.randint(ambush_min, ambush_max)
+        radius = float(self.chest_cfg.get("ambush_radius", 75.0))
+        etypes = list(self.chest_cfg.get("ambush_enemy_types") or ["shade_runner"])
+        for i in range(count):
+            ang = (2.0 * math.pi * i) / max(1, count)
+            sx = chest.x + math.cos(ang) * radius
+            sy = chest.y + math.sin(ang) * radius
+            self.spawn_enemy(self.rng.choice(etypes), sx, sy)
+        self.effects.append(
+            VisualEffect(kind="corpse_burst", x=chest.x, y=chest.y, max_radius=radius * 0.9, duration=0.48, color="#f43f5e")
+        )
+        self.set_toast(f"Coffre piégé ! {count} ennemis surgissent !", duration=3.2)
+        self.emit_event("chest_ambush")
+        return "ambush"
+
+    def _alloc_enemy_id(self) -> int:
+        val = self._next_id
+        self._next_id += 1
+        return val
+
+    def _alloc_proj_id(self) -> int:
+        val = self._next_proj_id
+        self._next_proj_id += 1
+        return val
+
+    def set_toast(self, message: str, duration: float = 3.0) -> None:
+        self.toast_message = message
+        self.toast_timer = duration
+
+    def _push_out_ellipse(self, x: float, y: float, lx: float, ly: float, rx: float, ry: float) -> tuple[float, float]:
+        if rx <= 0.0 or ry <= 0.0:
+            return (x, y)
+        nx = (x - lx) / rx
+        ny = (y - ly) / ry
+        dist_sq = nx * nx + ny * ny
+        if dist_sq < 1.0:
+            if dist_sq < 1e-6:
+                nx, ny = -1.0, 0.0
+            else:
+                d = math.sqrt(dist_sq)
+                nx /= d
+                ny /= d
+            return (lx + nx * (rx + 0.5), ly + ny * (ry + 0.5))
+        return (x, y)
+
+    def _resolve_obstacles(self, x: float, y: float, radius: float) -> tuple[float, float]:
+        """Clamp inside arena bounds and push smoothly outside lake and world obstacles."""
+        for _ in range(2):
+            x = max(radius + 16.0, min(self.arena_w - radius - 16.0, x))
+            y = max(radius + 16.0, min(self.arena_h - radius - 16.0, y))
+
+            if self.lake:
+                x, y = self._push_out_ellipse(
+                    x,
+                    y,
+                    float(self.lake.get("x", 0.0)),
+                    float(self.lake.get("y", 0.0)),
+                    float(self.lake.get("rx", 0.0)) + radius,
+                    float(self.lake.get("ry", 0.0)) + radius,
+                )
+
+            for obs in self.obstacles:
+                if obs.shape == "circle":
+                    dx = x - obs.x
+                    dy = y - obs.y
+                    min_d = obs.r + radius
+                    dist_sq = dx * dx + dy * dy
+                    if dist_sq < min_d * min_d:
+                        if dist_sq < 1e-6:
+                            x = obs.x - min_d - 0.5
+                        else:
+                            d = math.sqrt(dist_sq)
+                            x = obs.x + (dx / d) * (min_d + 0.5)
+                            y = obs.y + (dy / d) * (min_d + 0.5)
+                elif obs.shape == "ellipse":
+                    x, y = self._push_out_ellipse(x, y, obs.x, obs.y, obs.rx + radius, obs.ry + radius)
+                else:
+                    # Axis-aligned rect: closest point push-out
+                    left, top = obs.x, obs.y
+                    right, bottom = obs.x + obs.w, obs.y + obs.h
+                    cx = max(left, min(right, x))
+                    cy = max(top, min(bottom, y))
+                    dx = x - cx
+                    dy = y - cy
+                    dist_sq = dx * dx + dy * dy
+                    if dist_sq == 0.0 and left <= x <= right and top <= y <= bottom:
+                        # Center strictly inside rect -> push out via nearest edge
+                        d_left = x - left
+                        d_right = right - x
+                        d_top = y - top
+                        d_bottom = bottom - y
+                        best = min(d_left, d_right, d_top, d_bottom)
+                        if best == d_left:
+                            x = left - radius - 0.5
+                        elif best == d_right:
+                            x = right + radius + 0.5
+                        elif best == d_top:
+                            y = top - radius - 0.5
+                        else:
+                            y = bottom + radius + 0.5
+                    elif dist_sq < radius * radius:
+                        d = math.sqrt(dist_sq) or 1.0
+                        x = cx + (dx / d) * (radius + 0.5)
+                        y = cy + (dy / d) * (radius + 0.5)
+
+        return (x, y)
+
+    def point_blocked_by_obstacle(self, x: float, y: float, radius: float = 0.0) -> bool:
+        """Return True if a projectile at (x, y) hits an obstacle that blocks projectiles."""
+        for obs in self.obstacles:
+            if not obs.blocks_projectiles:
+                continue
+            if obs.shape == "circle":
+                dx = x - obs.x
+                dy = y - obs.y
+                reach = obs.r + radius
+                if dx * dx + dy * dy <= reach * reach:
+                    return True
+            elif obs.shape == "ellipse":
+                rx = obs.rx + radius
+                ry = obs.ry + radius
+                if rx > 0.0 and ry > 0.0:
+                    if ((x - obs.x) / rx) ** 2 + ((y - obs.y) / ry) ** 2 <= 1.0:
+                        return True
+            else:
+                left, top = obs.x, obs.y
+                right, bottom = obs.x + obs.w, obs.y + obs.h
+                cx = max(left, min(right, x))
+                cy = max(top, min(bottom, y))
+                dx = x - cx
+                dy = y - cy
+                if dx * dx + dy * dy <= radius * radius:
+                    return True
+        return False
+
+    def _active_wave(self) -> dict[str, Any]:
+        waves = self.world_cfg.get("waves", [])
+        for wave in waves:
+            if float(wave.get("start_time", 0.0)) <= self.elapsed < float(wave.get("end_time", 99999.0)):
+                return wave
+        return waves[-1] if waves else {}
+
+    def spawn_enemy(self, enemy_type: str, x: float, y: float) -> EnemyState:
+        cfg = self.world_cfg.get("enemies", {}).get(enemy_type)
+        if not cfg:
+            cfg = {"name": enemy_type, "hp": 20, "speed": 60, "damage": 8, "radius": 8, "xp": 10, "color": "#a78bfa"}
+        radius = float(cfg.get("radius", 8.0))
+        ex, ey = self._resolve_obstacles(x, y, radius)
+        hp = float(cfg.get("hp", 20.0)) * self.diff_cfg["hp_mult"]
+        speed = float(cfg.get("speed", 60.0)) * self.diff_cfg["speed_mult"]
+        damage = float(cfg.get("damage", 8.0)) * self.diff_cfg["damage_mult"]
+        enemy = EnemyState(
+            id=self._alloc_enemy_id(),
+            enemy_type=enemy_type,
+            name=str(cfg.get("name", enemy_type)),
+            x=ex,
+            y=ey,
+            radius=radius,
+            hp=hp,
+            max_hp=hp,
+            speed=speed,
+            damage=damage,
+            xp=int(cfg.get("xp", 10)),
+            color=str(cfg.get("color", "#a78bfa")),
+        )
+        self.enemies.append(enemy)
+        return enemy
+
+    def spawn_boss(self) -> EnemyState | None:
+        if self.boss_spawned:
+            return None
+        bcfg = self.world_cfg.get("boss")
+        if not bcfg:
+            return None
+        angle = self.rng.uniform(0.0, 2.0 * math.pi)
+        bx = self.player.x + math.cos(angle) * 195.0
+        by = self.player.y + math.sin(angle) * 195.0
+        radius = float(bcfg.get("radius", 18.0))
+        bx, by = self._resolve_obstacles(bx, by, radius)
+        bhp = float(bcfg.get("hp", 900.0)) * self.diff_cfg["hp_mult"]
+        bspeed = float(bcfg.get("speed", 72.0)) * self.diff_cfg["speed_mult"]
+        bdamage = float(bcfg.get("damage", 20.0)) * self.diff_cfg["damage_mult"]
+
+        boss = EnemyState(
+            id=self._alloc_enemy_id(),
+            enemy_type=str(bcfg.get("id", "boss")),
+            name=str(bcfg.get("name", "Gardien de Lyon")),
+            x=bx,
+            y=by,
+            radius=radius,
+            hp=bhp,
+            max_hp=bhp,
+            speed=bspeed,
+            damage=bdamage,
+            xp=int(bcfg.get("xp", 150)),
+            color=str(bcfg.get("color", "#ff5d73")),
+            is_boss=True,
+            dash_cooldown=float(bcfg.get("dash_cooldown", 4.2)),
+            volley_cooldown=float(bcfg.get("volley_cooldown", 3.0)),
+        )
+        self.enemies.append(boss)
+        self.boss_spawned = True
+        self.boss_id = boss.id
+        self.effects.append(
+            VisualEffect(kind="corpse_burst", x=bx, y=by, max_radius=68.0, duration=0.55, color="#ff5d73")
+        )
+        self.set_toast(f"{boss.name} apparaît !", duration=3.5)
+        self.emit_event("boss_spawn")
+        return boss
+
+    def get_boss(self) -> EnemyState | None:
+        if self.boss_id is None:
+            return None
+        for enemy in self.enemies:
+            if enemy.id == self.boss_id and enemy.hp > 0:
+                return enemy
+        return None
+
+    def _spawn_wave_batch(self) -> None:
+        wave = self._active_wave()
+        if not wave:
+            return
+        max_enemies = int(wave.get("max_enemies", 50))
+        if len(self.enemies) >= max_enemies:
+            return
+        weights_map = wave.get("weights", {"wisp": 1})
+        types = list(weights_map.keys())
+        weights = [max(1, int(weights_map[t])) for t in types]
+        batch = int(wave.get("batch_size", 2))
+        if self.boss_spawned:
+            batch = max(1, batch // 2)
+
+        for _ in range(batch):
+            if len(self.enemies) >= max_enemies:
+                break
+            etype = self.rng.choices(types, weights=weights, k=1)[0]
+            ang = self.rng.uniform(0.0, 2.0 * math.pi)
+            dist = self.rng.uniform(220.0, 295.0)
+            sx = self.player.x + math.cos(ang) * dist
+            sy = self.player.y + math.sin(ang) * dist
+            self.spawn_enemy(etype, sx, sy)
+
+    def _spawn_corpse_ambush(self, cx: float, cy: float) -> int:
+        ambush_cfg = self.world_cfg.get("ambush_wave", {})
+        count = int(ambush_cfg.get("count", 7))
+        etype = str(ambush_cfg.get("enemy_type", "shade_runner"))
+        radius = float(ambush_cfg.get("radius", 95.0))
+        for i in range(count):
+            ang = (2.0 * math.pi * i) / max(1, count)
+            sx = cx + math.cos(ang) * radius
+            sy = cy + math.sin(ang) * radius
+            self.spawn_enemy(etype, sx, sy)
+        self.effects.append(
+            VisualEffect(kind="corpse_burst", x=cx, y=cy, max_radius=radius * 0.9, duration=0.5, color="#c4b5fd")
+        )
+        return count
+
+    def _recover_corpse(self) -> None:
+        if self.corpse is None or self.corpse.recovered:
+            return
+        rec = self.corpse.record
+        self.corpse.recovered = True
+
+        recovered_labels: list[str] = []
+        slots = 2
+        weapons_cfg = self.weapons_data.get("weapons", {})
+        passives_cfg = self.upgrades_data.get("passives", {})
+
+        # Prioritize non-starter weapons, then starter weapon upgrades, then passives
+        weapon_items = sorted(
+            rec.weapons.items(),
+            key=lambda kv: (0 if not weapons_cfg.get(kv[0], {}).get("starter") else 1, -kv[1]),
+        )
+        for wid, saved_level in weapon_items:
+            if slots <= 0:
+                break
+            cfg = weapons_cfg.get(wid)
+            if not cfg:
+                continue
+            max_level = int(cfg.get("max_level", 5))
+            current = int(self.player.weapons.get(wid, 0))
+            if current == 0:
+                new_lv = min(max_level, max(1, saved_level))
+            elif current < saved_level:
+                new_lv = min(max_level, saved_level)
+            else:
+                new_lv = min(max_level, current + 1)
+            self.player.weapons[wid] = new_lv
+            self.player.weapon_cooldowns.setdefault(wid, 0.05)
+            recovered_labels.append(f"{cfg.get('name', wid)} Niv. {new_lv}")
+            slots -= 1
+
+        if slots > 0:
+            for pid, saved_level in rec.passives.items():
+                if slots <= 0:
+                    break
+                cfg = passives_cfg.get(pid)
+                if not cfg:
+                    continue
+                max_level = int(cfg.get("max_level", 5))
+                current = int(self.player.passives.get(pid, 0))
+                new_lv = min(max_level, max(current + 1, saved_level))
+                self.player.passives[pid] = new_lv
+                recovered_labels.append(f"{cfg.get('name', pid)} Rang {new_lv}")
+                slots -= 1
+            recompute_player_stats(self.player, self.upgrades_data)
+
+        if rec.souls_dropped > 0:
+            self.player.souls += max(5, rec.souls_dropped // 2)
+
+        self._spawn_corpse_ambush(self.corpse.x, self.corpse.y)
+        summary = ", ".join(recovered_labels) if recovered_labels else "équipement spectral"
+        self.set_toast(f"Dépouille récupérée : {summary} ! Embuscade !", duration=4.0)
+        self.emit_event("corpse_recover")
+
+    def _on_hit_enemy(self, enemy: EnemyState, damage: float, dir_x: float, dir_y: float, knockback: float) -> None:
+        if enemy.hp <= 0:
+            return
+        enemy.hp -= damage
+        enemy.hit_flash = 0.12
+        self.emit_event("hit")
+        mag = math.hypot(dir_x, dir_y)
+        if mag > 1e-4 and knockback > 0.0:
+            kb_scale = 0.25 if enemy.is_boss else 1.0
+            nx = dir_x / mag
+            ny = dir_y / mag
+            enemy.vx += nx * knockback * kb_scale
+            enemy.vy += ny * knockback * kb_scale
+
+        if enemy.hp <= 0:
+            self.player.kills += 1
+            self.soul_orbs.append(SoulOrb(x=enemy.x, y=enemy.y, xp=enemy.xp))
+            if enemy.is_boss:
+                self.boss_defeated = True
+                self.status = RunStatus.VICTORY
+                self.player.souls += self.victory_souls_reward
+                self.effects.append(
+                    VisualEffect(kind="explosion", x=enemy.x, y=enemy.y, max_radius=95.0, duration=0.65, color="#fde68a")
+                )
+                self.set_toast("Gardien de Lyon vaincu !", duration=4.0)
+                self.emit_event("victory")
+
+    def _damage_player(self, amount: float) -> None:
+        if self.status != RunStatus.PLAYING or self.player.invuln_timer > 0.0:
+            return
+        self.player.hp -= amount
+        self.player.invuln_timer = 0.45
+        self.player.hurt_flash = 0.20
+        if self.player.hp <= 0.0:
+            self.player.hp = 0.0
+            self.status = RunStatus.DEFEAT
+            self.set_toast("Vous êtes tombé... Votre dépouille demeure.", duration=4.0)
+            self.emit_event("defeat")
+        else:
+            self.emit_event("player_hurt")
+
+    def _grant_xp(self, amount: int) -> None:
+        self.player.xp += amount
+        while self.player.xp >= self.player.xp_next:
+            self.player.xp -= self.player.xp_next
+            self.player.level += 1
+            self.player.xp_next = xp_for_next_level(self.player.level)
+            self.pending_level_ups += 1
+            self.effects.append(
+                VisualEffect(
+                    kind="level_ring",
+                    x=self.player.x,
+                    y=self.player.y,
+                    max_radius=62.0,
+                    duration=0.45,
+                    color="#7dd3fc",
+                )
+            )
+
+        if self.pending_level_ups > 0 and self.status == RunStatus.PLAYING:
+            self._open_level_up_prompt()
+            self.emit_event("level_up")
+
+    def _open_level_up_prompt(self) -> None:
+        self.status = RunStatus.LEVEL_UP
+        self.pending_cards = roll_upgrade_cards(
+            self.player.weapons,
+            self.player.passives,
+            self.weapons_data,
+            self.upgrades_data,
+            rng=self.rng,
+            count=3,
+        )
+
+    def select_upgrade(self, index: int) -> bool:
+        """Select one of the 3 presented level-up cards and resume play."""
+        if self.status != RunStatus.LEVEL_UP:
+            return False
+        if index < 0 or index >= len(self.pending_cards):
+            return False
+
+        card = self.pending_cards[index]
+        label = apply_upgrade_card(self.player, card, self.weapons_data, self.upgrades_data)
+        self.pending_level_ups = max(0, self.pending_level_ups - 1)
+        self.pending_cards = []
+        self.set_toast(f"Acquis : {label}", duration=2.2)
+        self.emit_event("card_select")
+
+        if self.pending_level_ups > 0:
+            self._open_level_up_prompt()
+        else:
+            self.status = RunStatus.PLAYING
+        return True
+
+    def build_corpse_record(self) -> CorpseRecord:
+        """Create a corpse snapshot capturing position and 1-2 weapons/upgrades."""
+        saved_weapons: dict[str, int] = {}
+        saved_passives: dict[str, int] = {}
+        slots = 2
+        weapons_cfg = self.weapons_data.get("weapons", {})
+
+        # Keep up to 2 best weapons (prefer non-starters so corpserun feels rewarding)
+        ordered_weapons = sorted(
+            self.player.weapons.items(),
+            key=lambda kv: (0 if not weapons_cfg.get(kv[0], {}).get("starter") else 1, -kv[1]),
+        )
+        for wid, lv in ordered_weapons:
+            if slots <= 0:
+                break
+            saved_weapons[wid] = max(1, int(lv))
+            slots -= 1
+
+        if slots > 0:
+            ordered_passives = sorted(self.player.passives.items(), key=lambda kv: -kv[1])
+            for pid, lv in ordered_passives:
+                if slots <= 0:
+                    break
+                saved_passives[pid] = max(1, int(lv))
+                slots -= 1
+
+        return CorpseRecord(
+            x=self.player.x,
+            y=self.player.y,
+            weapons=saved_weapons,
+            passives=saved_passives,
+            souls_dropped=self.player.souls,
+        )
+
+    def _rebuild_spatial_grid(self) -> dict[int, EnemyState]:
+        self.grid.clear()
+        enemy_by_id: dict[int, EnemyState] = {}
+        for enemy in self.enemies:
+            if enemy.hp <= 0:
+                continue
+            enemy_by_id[enemy.id] = enemy
+            self.grid.insert(enemy.id, enemy.x, enemy.y, enemy.radius)
+        return enemy_by_id
+
+    def _update_enemies(self, dt: float) -> None:
+        bcfg = self.world_cfg.get("boss", {})
+        alive: list[EnemyState] = []
+        px, py = self.player.x, self.player.y
+
+        for enemy in self.enemies:
+            if enemy.hp <= 0:
+                continue
+            enemy.anim_time += dt
+            if enemy.hit_flash > 0.0:
+                enemy.hit_flash = max(0.0, enemy.hit_flash - dt)
+
+            dx = px - enemy.x
+            dy = py - enemy.y
+            dist = math.hypot(dx, dy) or 1.0
+            nx, ny = dx / dist, dy / dist
+
+            if enemy.is_boss:
+                if enemy.dash_timer > 0.0:
+                    enemy.dash_timer -= dt
+                    dash_speed = float(bcfg.get("dash_speed", 225.0))
+                    move_vx = enemy.dash_dir_x * dash_speed
+                    move_vy = enemy.dash_dir_y * dash_speed
+                else:
+                    move_vx = nx * enemy.speed
+                    move_vy = ny * enemy.speed
+                    enemy.dash_cooldown -= dt
+                    if enemy.dash_cooldown <= 0.0:
+                        enemy.dash_timer = float(bcfg.get("dash_duration", 0.48))
+                        enemy.dash_cooldown = float(bcfg.get("dash_cooldown", 4.2))
+                        enemy.dash_dir_x, enemy.dash_dir_y = nx, ny
+
+                enemy.volley_cooldown -= dt
+                if enemy.volley_cooldown <= 0.0:
+                    enemy.volley_cooldown = float(bcfg.get("volley_cooldown", 3.0))
+                    vcount = int(bcfg.get("volley_count", 8))
+                    pspeed = float(bcfg.get("projectile_speed", 135.0))
+                    pdmg = float(bcfg.get("projectile_damage", 12.0)) * self.diff_cfg["damage_mult"]
+                    base_ang = math.atan2(ny, nx)
+                    for i in range(vcount):
+                        ang = base_ang + (2.0 * math.pi * i) / max(1, vcount)
+                        self.projectiles.append(
+                            Projectile(
+                                id=self._alloc_proj_id(),
+                                x=enemy.x,
+                                y=enemy.y,
+                                vx=math.cos(ang) * pspeed,
+                                vy=math.sin(ang) * pspeed,
+                                radius=5.0,
+                                damage=pdmg,
+                                knockback=0.0,
+                                lifetime=3.2,
+                                kind="enemy_orb",
+                                friendly=False,
+                                color="#ff5d73",
+                            )
+                        )
+            else:
+                move_vx = nx * enemy.speed
+                move_vy = ny * enemy.speed
+
+            enemy.vx *= math.pow(0.06, dt)
+            enemy.vy *= math.pow(0.06, dt)
+            enemy.x += (move_vx + enemy.vx) * dt
+            enemy.y += (move_vy + enemy.vy) * dt
+            enemy.x, enemy.y = self._resolve_obstacles(enemy.x, enemy.y, enemy.radius)
+
+            # Soft contact damage check
+            contact = self.player.radius + enemy.radius
+            cdx = self.player.x - enemy.x
+            cdy = self.player.y - enemy.y
+            if cdx * cdx + cdy * cdy <= contact * contact:
+                self._damage_player(enemy.damage)
+
+            alive.append(enemy)
+
+        self.enemies = alive
+
+    def _update_souls(self, dt: float) -> None:
+        kept: list[SoulOrb] = []
+        mag_sq = self.player.magnet_radius * self.player.magnet_radius
+        pickup_r = self.player.radius + 7.0
+        pickup_sq = pickup_r * pickup_r
+        xp_gained = 0
+
+        for orb in self.soul_orbs:
+            orb.age += dt
+            dx = self.player.x - orb.x
+            dy = self.player.y - orb.y
+            d_sq = dx * dx + dy * dy
+            if d_sq <= mag_sq:
+                orb.magnetized = True
+            if orb.magnetized:
+                d = math.sqrt(d_sq) or 1.0
+                pull_speed = 215.0
+                orb.x += (dx / d) * pull_speed * dt
+                orb.y += (dy / d) * pull_speed * dt
+                dx = self.player.x - orb.x
+                dy = self.player.y - orb.y
+                d_sq = dx * dx + dy * dy
+
+            if d_sq <= pickup_sq:
+                xp_gained += orb.xp
+                self.player.souls += 1
+                self.emit_event("soul")
+            else:
+                kept.append(orb)
+
+        self.soul_orbs = kept
+        if xp_gained > 0 and self.status == RunStatus.PLAYING:
+            self._grant_xp(xp_gained)
+
+    def step_fixed(self, inp: InputState, dt: float = FIXED_DT) -> None:
+        """Advance the simulation by one fixed timestep."""
+        if self.toast_timer > 0.0:
+            self.toast_timer = max(0.0, self.toast_timer - dt)
+            if self.toast_timer <= 0.0:
+                self.toast_message = ""
+
+        # Keep visual pulses running softly even during end/level overlays
+        if self.status != RunStatus.PLAYING:
+            return
+
+        self.tick += 1
+        self.elapsed += dt
+
+        if self.player.invuln_timer > 0.0:
+            self.player.invuln_timer = max(0.0, self.player.invuln_timer - dt)
+        if self.player.hurt_flash > 0.0:
+            self.player.hurt_flash = max(0.0, self.player.hurt_flash - dt)
+
+        # Normalized player movement
+        mx = float(inp.move_x)
+        my = float(inp.move_y)
+        mag = math.hypot(mx, my)
+        if mag > 1e-4:
+            mx /= mag
+            my /= mag
+            self.player.facing_x = mx
+            self.player.facing_y = my
+            self.player.facing_angle = math.atan2(my, mx)
+            self.player.walk_time += dt
+        else:
+            mx = 0.0
+            my = 0.0
+
+        nx = self.player.x + mx * self.player.speed * dt
+        ny = self.player.y + my * self.player.speed * dt
+        self.player.x, self.player.y = self._resolve_obstacles(nx, ny, self.player.radius)
+
+        # Mouse aim overrides facing direction when provided (world coordinates)
+        if inp.aim_x is not None and inp.aim_y is not None:
+            adx = float(inp.aim_x) - self.player.x
+            ady = float(inp.aim_y) - self.player.y
+            amag = math.hypot(adx, ady)
+            if amag > 1e-4:
+                self.player.facing_x = adx / amag
+                self.player.facing_y = ady / amag
+                self.player.facing_angle = math.atan2(ady, adx)
+
+        # Corpse recovery on immediate contact
+        if self.corpse is not None and not self.corpse.recovered:
+            self.corpse.pulse_age += dt
+            cdx = self.player.x - self.corpse.x
+            cdy = self.player.y - self.corpse.y
+            reach = self.player.radius + self.corpse.radius
+            if cdx * cdx + cdy * cdy <= reach * reach:
+                self._recover_corpse()
+
+        # Chest spawning and pickup (heal or 3-4 mob ambush)
+        if self.chest_cfg:
+            max_active = int(self.chest_cfg.get("max_active", 5))
+            if len(self.chests) < max_active:
+                self.chest_spawn_timer -= dt
+                if self.chest_spawn_timer <= 0.0:
+                    self.spawn_chest()
+                    self.chest_spawn_timer = float(self.chest_cfg.get("spawn_interval", 24.0))
+
+        if self.chests:
+            kept_chests: list[ChestEntity] = []
+            for chest in self.chests:
+                chest.pulse_age += dt
+                cdx = self.player.x - chest.x
+                cdy = self.player.y - chest.y
+                reach = self.player.radius + chest.radius
+                if cdx * cdx + cdy * cdy <= reach * reach:
+                    self.open_chest(chest)
+                if not chest.opened:
+                    kept_chests.append(chest)
+            self.chests = kept_chests
+
+        # Wave & boss spawning
+        wave = self._active_wave()
+        self.spawn_timer -= dt
+        if self.spawn_timer <= 0.0:
+            self._spawn_wave_batch()
+            self.spawn_timer = float(wave.get("spawn_interval", 1.0)) * self.diff_cfg["spawn_interval_mult"]
+
+        if not self.boss_spawned and self.player.level >= self.boss_level:
+            self.spawn_boss()
+
+        # Build spatial hash once for weapon/projectile queries
+        enemy_by_id = self._rebuild_spatial_grid()
+
+        # Auto-fire all owned weapons
+        for wid, lv in list(self.player.weapons.items()):
+            cd = self.player.weapon_cooldowns.get(wid, 0.0) - dt
+            if cd <= 0.0:
+                cd = fire_weapon(
+                    weapon_id=wid,
+                    level=lv,
+                    weapons_data=self.weapons_data,
+                    player=self.player,
+                    enemies=self.enemies,
+                    grid=self.grid,
+                    enemy_by_id=enemy_by_id,
+                    slashes=self.slashes,
+                    projectiles=self.projectiles,
+                    effects=self.effects,
+                    next_proj_id=self._alloc_proj_id,
+                    on_hit_enemy=self._on_hit_enemy,
+                )
+                wtype = self.weapons_data.get("weapons", {}).get(wid, {}).get("type", "")
+                if wtype == "bow_arrow":
+                    self.emit_event("bow")
+                elif wtype == "arc_slash":
+                    self.emit_event("scythe")
+                else:
+                    self.emit_event("projectile")
+            self.player.weapon_cooldowns[wid] = cd
+
+        # Advance combat objects
+        update_slashes(dt, self.player, self.slashes, self.grid, enemy_by_id, self._on_hit_enemy)
+        update_projectiles(
+            dt,
+            self.player,
+            self.enemies,
+            self.projectiles,
+            self.effects,
+            self.grid,
+            enemy_by_id,
+            self.arena_w,
+            self.arena_h,
+            self._on_hit_enemy,
+            self._damage_player,
+            is_blocked=self.point_blocked_by_obstacle,
+        )
+        update_effects(dt, self.effects)
+
+        # Advance enemies & souls
+        self._update_enemies(dt)
+        self._update_souls(dt)
+
+    def update(self, dt: float, inp: InputState) -> int:
+        """Clamp dt and advance using a fixed timestep accumulator. Returns ticks run."""
+        clamped = max(0.0, min(MAX_DT, float(dt)))
+        self._accumulator += clamped
+        steps = 0
+        while self._accumulator >= FIXED_DT:
+            self.step_fixed(inp, FIXED_DT)
+            self._accumulator -= FIXED_DT
+            steps += 1
+        return steps
