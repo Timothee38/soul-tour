@@ -11,14 +11,23 @@ Tous les fichiers de ce dossier sont **optionnels** : tant qu'un fichier n'est p
 Format recommandé : **PNG avec fond transparent (RGBA)**.
 Pour chaque entité animable, le jeu cherche d'abord une paire d'animation (`<nom>_0.png` et `<nom>_1.png`), puis un fichier unique (`<nom>.png`).
 
+### Classes jouables & personnages
 | Fichier | Description | Taille conseillée |
 | :--- | :--- | :--- |
-| `player.png` *(ou `player_0.png` / `player_1.png`)* | Le Passeur d'âmes (tourné vers la droite ; retourné auto à gauche) | `128×128` ou `192×224` |
-| `wisp.png` *(ou `_0` / `_1`)* | Feu-follet du Rhône | `96×96` |
+| `player_archer.png` *(ou `_0` / `_1`)* | **Archer** (*Chasseur d'Âmes*) — tourné vers la droite ; retourné auto à gauche | `128×128` ou `192×224` |
+| `player_brawler.png` *(ou `_0` / `_1`)* | **Cogneur** (*Briseur de Lanternes*) | `128×128` ou `192×224` |
+| `player_mage.png` *(ou `_0` / `_1`)* | **Mage** (*Tisseur d'Arcanes*) | `128×128` ou `192×224` |
+| `death.png` *(ou `death_0.png`)* | **La Mort** (portrait dans les dialogues / cinématiques) | `168×196` ou `256×256` |
+
+### Ennemis, boss & objets
+| Fichier | Description | Taille conseillée |
+| :--- | :--- | :--- |
+| `wisp.png` *(ou `_0` / `_1`)* | Feu-follet | `96×96` |
 | `shade_runner.png` *(ou `_0` / `_1`)* | Ombre de l'Allée | `96×96` |
 | `bell_stalker.png` *(ou `_0` / `_1`)* | Sonneur Brumeux | `128×128` |
 | `lantern_brute.png` *(ou `_0` / `_1`)* | Colosse de Fonte | `160×160` |
-| `boss_lyon.png` *(ou `_0` / `_1`)* | **Gardien de Lyon** (boss) | `256×256` |
+| `mirror_elite.png` *(ou `_0` / `_1`)* | **Reflet d'Élite** (invoqué dans *L'Ossuaire des Miroirs*) | `160×160` |
+| `boss_<world_id>.png` *(ou `_0` / `_1`)* | Boss de chaque monde (`boss_lyon.png`, `boss_nyc.png`, `boss_tokyo.png`, …, `boss_mirror_ossuary.png`) | `256×256` |
 | `corpse.png` | Dépouille / balise du joueur (*Corpserun*) | `128×128` |
 | `soul.png` | Orbe d'âme (XP) | `64×64` |
 | `chest.png` | Coffre de la carte (soin ou embuscade 3–4 mobs) | `96×96` |
@@ -30,15 +39,34 @@ Pour chaque entité animable, le jeu cherche d'abord une paire d'animation (`<no
 Format recommandé : **PNG transparent RGBA**, carré (`128×128` ou `256×256`).
 Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 
+### Archer
 | Fichier | Rôle |
 | :--- | :--- |
-| `soul_bow.png` | Arc Spectral (arme de départ) |
-| `spectral_scythe.png` | Faux Spectrale |
-| `ofuda.png` | Ofuda |
+| `soul_bow.png` | Arc Spectral *(départ)* |
+| `arrow_volley.png` | Pluie de Flèches |
 | `exorcism_chains.png` | Chaînes d'Exorcisme |
-| `censer.png` | Encensoir |
+| `spirit_hawk.png` | Faucon Spectral |
+
+### Cogneur
+| Fichier | Rôle |
+| :--- | :--- |
+| `spectral_scythe.png` | Faux Spectrale *(départ)* |
+| `iron_gauntlets.png` | Gantelets de Fer |
+| `ground_slam.png` | Onde Sismique |
 | `chastise_cannon.png` | Canon de Châtier |
-| `seal.png` | Icône générique de sceau passif *(ou `seal_haste.png`, `seal_reach.png`, `seal_magnet.png`, `seal_vitality.png`, `seal_swiftness.png`, `seal_might.png`)* |
+
+### Mage
+| Fichier | Rôle |
+| :--- | :--- |
+| `ofuda.png` | Ofuda *(départ)* |
+| `censer.png` | Encensoir |
+| `arcane_nova.png` | Nova Arcanique |
+| `soul_lance.png` | Lance d'Âme |
+
+### Sceaux passifs (partagés)
+| Fichier | Rôle |
+| :--- | :--- |
+| `seal.png` | Icône générique de sceau passif *(ou individuelles : `seal_haste.png`, `seal_reach.png`, `seal_magnet.png`, `seal_vitality.png`, `seal_swiftness.png`, `seal_might.png`)* |
 
 *(Note : le chargeur accepte aussi `assets/sprites/icon_<id>.png` en secours.)*
 
@@ -46,13 +74,13 @@ Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 
 ## 3. Obstacles (`assets/obstacles/`)
 
-Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre (ex. `building`, `tree`, `river`, `wall`, `fountain`…). Format recommandé : **PNG transparent RGBA**.
+Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre. Format recommandé : **PNG transparent RGBA**.
 
-| Fichier (exemples Lyon) | Forme dans `worlds.json` | Bloque les projectiles ? |
-| :--- | :--- | :--- |
-| `building.png` | `rect` (barre d'immeuble) | Oui (`blocks_projectiles: true`) |
-| `tree.png` | `circle` (arbre) | Oui (`blocks_projectiles: true`) |
-| `river.png` | `rect` (bras de rivière) | Non (`blocks_projectiles: false`) |
+- **Acte 1** : `building`, `tree`, `river`, `skyscraper`, `subway_vent`, `street_lamp`, `clock_tower`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
+- **Acte 2** : `neon_tower`, `torii`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
+- **Acte 3** : `pyramid`, `candle_altar`, `colonial_arch`, `sea_cliff`, `boulder`, `inca_wall`, `sun_altar`, `great_pyramid`, `nile_canal`, `obelisk`, `riad_wall`, `courtyard_basin`, `market_stall`
+- **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `basalt_pillar`, `hot_spring`, `ice_spire`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`
+- **Ossuaire des Miroirs** : `mirror_pillar`
 
 ---
 
@@ -62,37 +90,51 @@ Optionnels — tant qu'ils sont absents, un cadre ornemental doré/fer forgé mi
 
 | Fichier | Rôle | Taille conseillée |
 | :--- | :--- | :--- |
-| `lyon_border.png` *(ou générique `arena_border.png`)* | Contour décoratif superposé aux bords de l'arène | `3200×2400` (centre transparent) |
+| `<world_id>_border.png` *(ou générique `arena_border.png`)* | Contour décoratif superposé aux bords de l'arène | `3200×2400` (centre transparent) |
 | `hud_frame.png` | Cadre d'écran ornemental affiché par-dessus le jeu pendant `RUN` | `1920×1080` ou `3840×2160` (centre transparent) |
 
 ---
 
-## 5. Fonds / Arènes (`assets/backgrounds/`)
+## 5. Fonds / Arènes & Cinématiques (`assets/backgrounds/`)
 
 Optionnels — si présents, ils remplacent le fond dessiné par défaut.
 
-* **Zone jouable (`playable_area`)** : `1600×1200` monde (`20×15` cases de `80 px`).
-* **Bande décorative extérieure (`border_tiles: 3`)** : **3 cases (`240 px`) tout autour**, soit une surface totale visible de **`2080×1680`** monde. La caméra déborde sur cette bande quand le joueur approche des bords, mais il reste bloqué dans `playable_area`.
-* Tu peux aussi placer des sprites purement décoratifs (sans collision) dans `"decorations"` de `data/worlds.json` (coordonnées pouvant être négatives, ex. `x: -160, y: -80, w: 80, h: 80, sprite: "tree"`).
+* **Villes normales (`playable_area`)** : `1600×1200` monde (`20×15` cases de `80 px`) + **3 cases décoratives (`240 px`) tout autour** = `2080×1680` monde.
+* **Salle de boss (`mirror_ossuary`)** : `960×720` monde + bande décorative autour.
+* **IDs de mondes** : `lyon`, `nyc`, `london`, `venice`, `barcelona`, `tokyo`, `seoul`, `bali_ubud`, `bangkok`, `varanasi`, `mexico_city`, `rio`, `cusco`, `cairo`, `marrakech`, `cape_town`, `sydney`, `reykjavik`, `athens`, `istanbul`, `mirror_ossuary`.
 
+### Arènes & menus
 | Fichier | Rôle | Taille conseillée |
 | :--- | :--- | :--- |
-| `lyon_arena.png` *(ou `<world_id>_arena.png`)* | Carte complète incluant les 3 cases décoratives autour (`2080×1680` monde) | `4160×3360` (ou `2080×1680`) |
+| `<world_id>_arena.png` *(ex. `lyon_arena.png`, `mirror_ossuary_arena.png`)* | Carte complète incluant les 3 cases décoratives autour | `4160×3360` (ou `2080×1680`) |
 | `hub_bg.png` | Antichambre de la Mort (`HUB`) | `1920×1080` ou `3840×2160` |
 | `world_map_bg.png` | Fond de la Carte du Monde (`WORLD_MAP`) | `1920×1080` ou `3840×2160` |
+
+### Arrière-plans des dialogues narratifs (`data/story.json`)
+| Fichier | Scène |
+| :--- | :--- |
+| `story_sanctuary.png` | Dialogue d'introduction (`intro`) |
+| `story_doubt.png` | Réflexion au 1/3 du jeu (`act_third`) |
+| `story_suspicion.png` | Réflexion aux 2/3 du jeu (`act_two_thirds`) |
+| `story_revelation.png` | Révélation avant l'Ossuaire (`ossuary_reveal`) |
+| `story_confrontation.png` | Confrontation contre La Mort (`ossuary_confrontation`) |
+| `story_paradise.png` | Épilogue — libération des âmes (`epilogue_paradise`) |
+| `story_bg.png` | *(Optionnel)* Fallback commun si une scène n'a pas son propre PNG |
 
 ---
 
 ## 6. Audio (`assets/audio/`)
 
 Le jeu est **silencieux sans erreur** si les fichiers sont absents. Touche **`M`** en jeu pour couper/réactiver le son.
+*(Note : les petits bips de voix lors du défilement des dialogues sont synthétisés directement en Web Audio API et suivent le volume des effets.)*
 
 ### Bruitages — `assets/audio/sfx/` (`.wav` ou `.ogg`)
 | Fichier | Déclencheur |
 | :--- | :--- |
-| `bow.wav` / `.ogg` | Tir de l'Arc Spectral *(retombe sur `projectile` si absent)* |
-| `scythe.wav` / `.ogg` | Coup de Faux Spectrale |
+| `bow.wav` / `.ogg` | Tir de l'Arc / flèches *(retombe sur `projectile` si absent)* |
+| `scythe.wav` / `.ogg` | Coup de Faux / mêlée |
 | `projectile.wav` / `.ogg` | Tir d'arme à projectile / onde |
+| `dash.wav` / `.ogg` | Dash du joueur (`Espace`) |
 | `hit.wav` / `.ogg` | Ennemi touché (anti-spam intégré) |
 | `soul.wav` / `.ogg` | Âme collectée (anti-spam intégré) |
 | `level_up.wav` / `.ogg` | Montée de niveau |
@@ -100,7 +142,7 @@ Le jeu est **silencieux sans erreur** si les fichiers sont absents. Touche **`M`
 | `chest_heal.wav` / `.ogg` | Coffre de soin ouvert |
 | `chest_ambush.wav` / `.ogg` | Coffre piégé (embuscade) |
 | `corpse_recover.wav` / `.ogg` | Dépouille récupérée |
-| `boss_spawn.wav` / `.ogg` | Apparition du boss |
+| `boss_spawn.wav` / `.ogg` | Apparition / changement de phase du boss |
 | `player_hurt.wav` / `.ogg` | Dégâts subis par le joueur |
 | `victory.wav` / `.ogg` | Victoire |
 | `defeat.wav` / `.ogg` | Défaite |
@@ -109,4 +151,4 @@ Le jeu est **silencieux sans erreur** si les fichiers sont absents. Touche **`M`
 | Fichier | Écran |
 | :--- | :--- |
 | `hub.ogg` | Antichambre de la Mort & Carte du Monde |
-| `lyon.ogg` | Niveau Lyon |
+| `<world_id>.ogg` *(ex. `lyon.ogg`, `tokyo.ogg`, `mirror_ossuary.ogg`)* | Musique dédiée par niveau |
