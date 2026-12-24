@@ -1608,15 +1608,6 @@ class SoulTourClient {
       }
     }
 
-    // Optional outer-border decorations (non-colliding sprites placed in the 3-tile margin)
-    for (const dec of (run.decorations || [])) {
-      const dw = Number(dec.w || tileSize);
-      const dh = Number(dec.h || tileSize);
-      const [dx, dy] = toS(dec.x, dec.y);
-      const spr = this.assets.obstacle(dec.sprite || "tree", dec.shape || "rect", dw * 2, dh * 2, dec.color || "#64748b");
-      ctx.drawImage(spr, dx, dy, dw * zoom, dh * zoom);
-    }
-
     // LoL-style arena border
     const borderFrame = this.assets.frame(`${run.world_id}_border`) || this.assets.frame("arena_border");
     const [bx0, by0] = toS(0, 0);
@@ -1687,6 +1678,13 @@ class SoulTourClient {
             const drawH = drawW / natRatio;
             ctx.drawImage(spr, ox, oy + oh - drawH, drawW, drawH);
           }
+        } else if (boxRatio > natRatio * 1.5) {
+          // Wide flat river/canal: tile unstretched segments horizontally
+          const cols = Math.max(2, Math.round(boxRatio / natRatio));
+          const tileW = ow / cols;
+          for (let i = 0; i < cols; i++) {
+            ctx.drawImage(spr, ox + i * tileW, oy, tileW, oh);
+          }
         } else {
           ctx.drawImage(spr, ox, oy, ow, oh);
         }
@@ -1695,6 +1693,19 @@ class SoulTourClient {
     };
 
     for (const o of run.obstacles) if (!o.blocks_projectiles) drawObs(o);
+
+    // Non-colliding decorations (bridges over rivers, outer-border props) drawn above flat water
+    for (const dec of (run.decorations || [])) {
+      const dw = Number(dec.w || tileSize);
+      const dh = Number(dec.h || tileSize);
+      const [dx, dy] = toS(dec.x, dec.y);
+      const spr = this.assets.obstacle(dec.sprite || "tree", dec.shape || "rect", dw * 2, dh * 2, dec.color || "#64748b");
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(spr, dx, dy, dw * zoom, dh * zoom);
+      ctx.restore();
+    }
 
     // Telegraphed ground hazards (fire pillars & shockwave knock-up/stun rings)
     for (const hz of (run.hazards || [])) {

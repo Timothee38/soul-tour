@@ -427,7 +427,11 @@
     },
     {
       "id": "london",
-      "layout_style": "city_grid",
+      "layout_style": "custom",
+      "spawn_pos": [
+        780,
+        440
+      ],
       "name": "Londres — Quais de la Tamise",
       "short_name": "Londres",
       "country": "Royaume-Uni",
@@ -454,53 +458,33 @@
         "#f59e0b",
         "#cbd5e1"
       ],
-      "biome_hint": "Ruelles pavées brumeuses, ponts victoriens, réverbères à gaz et quais fluviaux",
+      "biome_hint": "Palais de Westminster, maisons victoriennes, London Eye et pont sur la Tamise",
       "boss_id": "london_fog_bellringer",
       "lantern_distortion": 0.08,
+      "decorations": [
+        { "sprite": "thames_canal", "shape": "rect", "x": 670, "y": 620, "w": 260, "h": 175, "color": "#334155" },
+        { "sprite": "westminster_bridge", "shape": "rect", "x": 695, "y": 598, "w": 210, "h": 218, "color": "#94a3b8" }
+      ],
       "obstacles": [
-        {
-          "id": "ldn_thames",
-          "shape": "rect",
-          "sprite": "thames_canal",
-          "x": 80,
-          "y": 900,
-          "w": 520,
-          "h": 76,
-          "blocks_projectiles": false,
-          "color": "#475569"
-        },
-        {
-          "id": "ldn_tower",
-          "shape": "rect",
-          "sprite": "clock_tower",
-          "x": 1220,
-          "y": 170,
-          "w": 120,
-          "h": 140,
-          "blocks_projectiles": true,
-          "color": "#f59e0b"
-        },
-        {
-          "id": "ldn_bridge",
-          "shape": "rect",
-          "sprite": "bridge",
-          "x": 920,
-          "y": 780,
-          "w": 260,
-          "h": 74,
-          "blocks_projectiles": true,
-          "color": "#94a3b8"
-        },
-        {
-          "id": "ldn_lamp_1",
-          "shape": "circle",
-          "sprite": "street_lamp",
-          "x": 280,
-          "y": 320,
-          "r": 24,
-          "blocks_projectiles": true,
-          "color": "#fde68a"
-        }
+        { "id": "ldn_thames_w", "shape": "rect", "sprite": "thames_canal", "x": 0, "y": 620, "w": 740, "h": 175, "blocks_projectiles": false, "color": "#334155" },
+        { "id": "ldn_thames_e", "shape": "rect", "sprite": "thames_canal", "x": 860, "y": 620, "w": 740, "h": 175, "blocks_projectiles": false, "color": "#334155" },
+
+        { "id": "ldn_palace", "shape": "rect", "sprite": "westminster_palace", "x": 940, "y": 80, "w": 620, "h": 300, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ldn_rowhouses_nw", "shape": "rect", "sprite": "london_rowhouses", "x": 70, "y": 110, "w": 460, "h": 195, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "ldn_rowhouses_mw", "shape": "rect", "sprite": "london_rowhouses", "x": 70, "y": 355, "w": 420, "h": 180, "blocks_projectiles": true, "color": "#94a3b8" },
+
+        { "id": "ldn_park_tree_1", "shape": "circle", "sprite": "tree", "x": 555, "y": 440, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "ldn_park_tree_2", "shape": "circle", "sprite": "tree", "x": 585, "y": 245, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "ldn_park_tree_3", "shape": "circle", "sprite": "tree", "x": 1120, "y": 490, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "ldn_lamp_nw", "shape": "circle", "sprite": "street_lamp", "x": 685, "y": 578, "r": 20, "blocks_projectiles": true, "color": "#fde68a" },
+        { "id": "ldn_lamp_ne", "shape": "circle", "sprite": "street_lamp", "x": 915, "y": 578, "r": 20, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "ldn_eye", "shape": "rect", "sprite": "london_eye", "x": 1160, "y": 845, "w": 320, "h": 280, "blocks_projectiles": true, "color": "#cbd5e1" },
+        { "id": "ldn_rowhouses_sw", "shape": "rect", "sprite": "london_rowhouses", "x": 70, "y": 900, "w": 440, "h": 190, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "ldn_rowhouses_sc", "shape": "rect", "sprite": "london_rowhouses", "x": 560, "y": 935, "w": 440, "h": 190, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "ldn_park_tree_4", "shape": "circle", "sprite": "tree", "x": 1065, "y": 995, "r": 28, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "ldn_lamp_sw", "shape": "circle", "sprite": "street_lamp", "x": 685, "y": 838, "r": 20, "blocks_projectiles": true, "color": "#fde68a" },
+        { "id": "ldn_lamp_se", "shape": "circle", "sprite": "street_lamp", "x": 915, "y": 838, "r": 20, "blocks_projectiles": true, "color": "#fde68a" }
       ]
     },
     {

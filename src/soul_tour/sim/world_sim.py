@@ -491,7 +491,7 @@ class WorldSim:
                             )
                         )
                     continue
-                if obs.vis_h > 250.0:
+                if obs.vis_h > 250.0 and box_ratio < aspect * 0.65:
                     rows = max(2, int(round(obs.vis_h / max(175.0, obs.vis_w / aspect))))
                     tile_h = obs.vis_h / rows
                     for i in range(rows):
