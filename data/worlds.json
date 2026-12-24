@@ -799,7 +799,11 @@
     },
     {
       "id": "bangkok",
-      "layout_style": "city_grid",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        610
+      ],
       "name": "Bangkok — Flèche des Canaux",
       "short_name": "Bangkok",
       "country": "Thaïlande",
@@ -826,52 +830,31 @@
         "#fb7185",
         "#5eead4"
       ],
-      "biome_hint": "Marchés flottants éclairés, stupas dorés, passerelles en bois et brume de mousson",
+      "biome_hint": "Grand marché nocturne en labyrinthe, stupa doré, pont sculpté et barques du marché flottant",
       "boss_id": "bangkok_yaksha_guardian",
       "lantern_distortion": 0.39,
       "obstacles": [
-        {
-          "id": "bkk_canal",
-          "shape": "rect",
-          "sprite": "floating_canal",
-          "x": 960,
-          "y": 460,
-          "w": 460,
-          "h": 84,
-          "blocks_projectiles": false,
-          "color": "#5eead4"
-        },
-        {
-          "id": "bkk_stupa_1",
-          "shape": "circle",
-          "sprite": "golden_stupa",
-          "x": 260,
-          "y": 270,
-          "r": 42,
-          "blocks_projectiles": true,
-          "color": "#facc15"
-        },
-        {
-          "id": "bkk_stall_1",
-          "shape": "rect",
-          "sprite": "market_stall",
-          "x": 200,
-          "y": 860,
-          "w": 220,
-          "h": 76,
-          "blocks_projectiles": true,
-          "color": "#fb7185"
-        },
-        {
-          "id": "bkk_stupa_2",
-          "shape": "circle",
-          "sprite": "golden_stupa",
-          "x": 1220,
-          "y": 870,
-          "r": 38,
-          "blocks_projectiles": true,
-          "color": "#facc15"
-        }
+        { "id": "bkk_stupa", "shape": "rect", "sprite": "golden_stupa", "x": 570, "y": -15, "w": 460, "h": 410, "blocks_projectiles": true, "color": "#facc15" },
+
+        { "id": "bkk_stall_w1", "shape": "rect", "sprite": "market_stall", "x": 25, "y": 40, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_w2", "shape": "rect", "sprite": "market_stall", "x": 185, "y": 255, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_w3", "shape": "rect", "sprite": "market_stall", "x": 25, "y": 470, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_w4", "shape": "rect", "sprite": "market_stall", "x": 185, "y": 675, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+
+        { "id": "bkk_stall_e1", "shape": "rect", "sprite": "market_stall", "x": 1185, "y": 40, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_e2", "shape": "rect", "sprite": "market_stall", "x": 1025, "y": 255, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_e3", "shape": "rect", "sprite": "market_stall", "x": 1185, "y": 470, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+        { "id": "bkk_stall_e4", "shape": "rect", "sprite": "market_stall", "x": 1025, "y": 675, "w": 390, "h": 195, "blocks_projectiles": true, "color": "#fb7185" },
+
+        { "id": "bkk_water_w", "shape": "rect", "sprite": "water_blocker", "x": 0, "y": 865, "w": 688, "h": 335, "blocks_projectiles": false, "color": "#0d4a4e" },
+        { "id": "bkk_water_e", "shape": "rect", "sprite": "water_blocker", "x": 912, "y": 865, "w": 688, "h": 335, "blocks_projectiles": false, "color": "#0d4a4e" }
+      ],
+      "decorations": [
+        { "sprite": "bangkok_bridge", "shape": "rect", "x": 540, "y": 785, "w": 520, "h": 550, "color": "#a16207" },
+        { "sprite": "floating_boat", "shape": "rect", "x": 110, "y": 950, "w": 220, "h": 110, "color": "#d97706" },
+        { "sprite": "floating_boat", "shape": "rect", "x": 405, "y": 1060, "w": 220, "h": 110, "color": "#d97706" },
+        { "sprite": "floating_boat", "shape": "rect", "x": 965, "y": 945, "w": 220, "h": 110, "color": "#d97706" },
+        { "sprite": "floating_boat", "shape": "rect", "x": 1265, "y": 1065, "w": 220, "h": 110, "color": "#d97706" }
       ]
     },
     {
