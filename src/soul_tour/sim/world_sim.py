@@ -406,6 +406,7 @@ class WorldSim:
         self.boss_spawned: bool = False
         self.boss_defeated: bool = False
         self.boss_id: int | None = None
+        self.boss_death_info: dict[str, Any] | None = None
 
         self.spawn_timer: float = 0.4
         self._next_id: int = 1
@@ -1050,17 +1051,25 @@ class WorldSim:
                 )
                 self.set_toast(f"{enemy.name} — PHASE {enemy.boss_phase}/{enemy.boss_max_phases} !", duration=3.5)
                 self.emit_event("boss_spawn")
+                self.emit_event(f"boss_phase_{enemy.boss_phase}")
                 return
             self.player.kills += 1
             self.soul_orbs.append(SoulOrb(x=enemy.x, y=enemy.y, xp=enemy.xp))
             if enemy.is_boss:
                 self.boss_defeated = True
+                self.boss_death_info = {
+                    "x": round(enemy.x, 1),
+                    "y": round(enemy.y, 1),
+                    "name": enemy.name,
+                    "phase": enemy.boss_phase,
+                }
                 self.status = RunStatus.VICTORY
                 self.player.souls += self.victory_souls_reward
                 self.effects.append(
-                    VisualEffect(kind="explosion", x=enemy.x, y=enemy.y, max_radius=95.0, duration=0.65, color="#fde68a")
+                    VisualEffect(kind="explosion", x=enemy.x, y=enemy.y, max_radius=120.0, duration=0.85, color="#fde68a")
                 )
                 self.set_toast(f"{enemy.name} vaincu !", duration=4.0)
+                self.emit_event("boss_death")
                 self.emit_event("victory")
 
     def _damage_player(self, target_or_amount: PlayerState | float, amount: float | None = None) -> None:
@@ -1429,7 +1438,7 @@ class WorldSim:
                                             y=enemy.y,
                                             vx=math.cos(ang) * pspeed,
                                             vy=math.sin(ang) * pspeed,
-                                            radius=5.0,
+                                            radius=9.0 if self.boss_room else 5.0,
                                             damage=pdmg,
                                             knockback=0.0,
                                             lifetime=3.0,
@@ -1494,7 +1503,7 @@ class WorldSim:
                                     y=enemy.y,
                                     vx=math.cos(ang) * pspeed,
                                     vy=math.sin(ang) * pspeed,
-                                    radius=5.0,
+                                    radius=9.0 if self.boss_room else 5.0,
                                     damage=pdmg,
                                     knockback=0.0,
                                     lifetime=3.2,

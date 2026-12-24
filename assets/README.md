@@ -27,7 +27,8 @@ Pour chaque entité animable, le jeu cherche d'abord une paire d'animation (`<no
 | `bell_stalker.png` *(ou `_0` / `_1`)* | Sonneur Brumeux | `128×128` |
 | `lantern_brute.png` *(ou `_0` / `_1`)* | Colosse de Fonte | `160×160` |
 | `mirror_elite.png` *(ou `_0` / `_1`)* | **Reflet d'Élite** (invoqué dans *L'Ossuaire des Miroirs*) | `160×160` |
-| `boss_<world_id>.png` *(ou `_0` / `_1`)* | Boss de chaque monde (`boss_lyon.png`, `boss_nyc.png`, `boss_tokyo.png`, …, `boss_mirror_ossuary.png`) | `256×256` |
+| `boss_<world_id>.png` *(ou `_0` / `_1`)* | Boss de chaque ville (`boss_lyon.png`, `boss_nyc.png`, `boss_tokyo.png`, …) | `256×256` |
+| `death.png`, `boss_mirror_ossuary_p2.png`, `boss_mirror_ossuary_p3.png` | **Boss Final (Ossuaire)** — 1 sprite par phase (Phase 1 = `death.png`, Phase 2 = `_p2`, Phase 3 = `_p3`) | `384×512` |
 | `corpse.png` | Dépouille / balise du joueur (*Corpserun*) | `128×128` |
 | `soul.png` | Orbe d'âme (XP) | `64×64` |
 | `chest.png` | Coffre de la carte (soin ou embuscade 3–4 mobs) | `96×96` |

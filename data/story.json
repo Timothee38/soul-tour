@@ -82,6 +82,30 @@
         { "speaker": "death", "name": "La Mort", "text": "Ces {souls} âmes m'appartiennent. Puisque tu oses me défier, je vais prendre la tienne de mes propres mains !" }
       ]
     },
+    "ossuary_phase_2": {
+      "id": "ossuary_phase_2",
+      "mood": "confrontation",
+      "background": "story_confrontation",
+      "death_sprite": "boss_mirror_ossuary_p2",
+      "show_death": true,
+      "lines": [
+        { "speaker": "death", "name": "La Mort — Forme Fissurée", "text": "Tu oses fissurer mon masque, disciple ? Regarde ce que deviennent les miroirs quand la colère les traverse !", "effect": "portal_map" },
+        { "speaker": "hero", "name": "Le Passeur", "text": "Ta faux vacille, Maître ! Les âmes que tu as volées crient derrière chaque éclat !" },
+        { "speaker": "death", "name": "La Mort — Forme Fissurée", "text": "Alors danse dans mon tourbillon d'éclats ! La seconde mort t'attend !" }
+      ]
+    },
+    "ossuary_phase_3": {
+      "id": "ossuary_phase_3",
+      "mood": "revelation",
+      "background": "story_revelation",
+      "death_sprite": "boss_mirror_ossuary_p3",
+      "show_death": true,
+      "lines": [
+        { "speaker": "death", "name": "La Mort — Essence Déchaînée", "text": "ASSEZ ! S'il faut réduire l'Ossuaire en cendres pour garder ces {souls} âmes, je brûlerai jusqu'au ciel !", "effect": "portal_map" },
+        { "speaker": "hero", "name": "Le Passeur", "text": "C'est ta dernière forme ! Je vais briser la Lanterne et les rendre toutes à la lumière !" },
+        { "speaker": "death", "name": "La Mort — Essence Déchaînée", "text": "Viens donc, Passeur… Affronte le vrai visage de la Mort !" }
+      ]
+    },
     "epilogue_paradise": {
       "id": "epilogue_paradise",
       "mood": "paradise",

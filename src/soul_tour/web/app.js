@@ -64,6 +64,10 @@ class SoulTourClient {
     this.storyCharTimer = 0;
     this.storyEffect = null;
     this.storyParticles = [];
+    this.bossDeathAnim = null;
+    this.victoryParticles = [];
+    this.screenShake = 0;
+    this._seenBossDeathKey = "";
 
     this.camX = 0;
     this.camY = 0;
@@ -149,7 +153,26 @@ class SoulTourClient {
 
     // Trigger SFX events
     if (Array.isArray(pkt.events)) {
-      for (const evt of pkt.events) this.audio.playSfx(evt);
+      for (const evt of pkt.events) {
+        this.audio.playSfx(evt);
+        if (evt === "boss_phase_2" || evt === "boss_phase_3") {
+          this.screenShake = 0.55;
+        }
+      }
+    }
+
+    // Track epic boss death sequence lifecycle
+    if (pkt.screen !== "RUN" || !pkt.run || pkt.run.status === "PLAYING") {
+      this.bossDeathAnim = null;
+      this.victoryParticles = [];
+      this._seenBossDeathKey = "";
+    } else if (pkt.run.status === "VICTORY" && pkt.run.boss_death) {
+      const bd = pkt.run.boss_death;
+      const bdKey = `${pkt.run.world_id}:${bd.name}:${Math.round(bd.x)}:${Math.round(bd.y)}`;
+      if (this._seenBossDeathKey !== bdKey) {
+        this._seenBossDeathKey = bdKey;
+        this._startBossDeathAnim(pkt.run.world_id, bd);
+      }
     }
 
     // Smooth screen transition when server switches screen
@@ -291,6 +314,11 @@ class SoulTourClient {
     const modal = document.getElementById("ui-story");
     if (!modal) return;
 
+    // Defer Ossuary epilogue until the epic boss death sequence finishes
+    if (activeId === "epilogue_paradise" && this.bossDeathAnim && !this.bossDeathAnim.done) {
+      return;
+    }
+
     if (!activeId || (this.state && !this.state.you_class)) {
       if (this.storyBeatId !== null && !activeId) {
         this.storyBeatId = null;
@@ -360,7 +388,8 @@ class SoulTourClient {
     if (deathPort) deathPort.classList.toggle("hidden", !beat.show_death);
     const deathImg = document.getElementById("story-death-img");
     if (deathImg && beat.show_death) {
-      const dsp = this.assets.spriteSrcWithFallback("death", 168, 196, "#facc15");
+      const deathSpriteName = beat.death_sprite || "death";
+      const dsp = this.assets.spriteSrcWithFallback(deathSpriteName, 168, 196, "#facc15");
       let dStage = 0;
       deathImg.onerror = () => {
         dStage++;
@@ -730,19 +759,135 @@ class SoulTourClient {
     return wld?.short_name || wld?.name || worldId;
   }
 
+  _startBossDeathAnim(worldId, bd) {
+    const burst = [];
+    const palette = ["#fef08a", "#fde047", "#7dd3fc", "#5eead4", "#fb923c", "#ffffff"];
+    for (let i = 0; i < 96; i++) {
+      const ang = (Math.PI * 2 * i) / 96 + (Math.random() - 0.5) * 0.25;
+      const spd = 45 + Math.random() * 210;
+      burst.push({
+        x: bd.x,
+        y: bd.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (Math.random() * 35),
+        r: 2.5 + Math.random() * 5.5,
+        col: palette[i % palette.length],
+        delay: Math.random() * 0.45,
+        life: 0.9 + Math.random() * 1.4,
+        age: 0,
+        rise: Math.random() > 0.38,
+      });
+    }
+    this.bossDeathAnim = {
+      worldId,
+      x: bd.x,
+      y: bd.y,
+      name: bd.name || "Boss",
+      phase: bd.phase || 1,
+      t: 0,
+      duration: 2.6,
+      done: false,
+      flashPlayed: false,
+      particles: burst,
+    };
+    this.screenShake = 0.85;
+    this.victoryParticles = [];
+  }
+
+  _spawnVictoryParticle() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.victoryParticles.push({
+      x: Math.random() * w,
+      y: h + 16,
+      vx: (Math.random() - 0.5) * 32,
+      vy: 42 + Math.random() * 88,
+      r: 2 + Math.random() * 4.5,
+      col: Math.random() > 0.45 ? "#fde047" : (Math.random() > 0.5 ? "#7dd3fc" : "#4ade80"),
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  _updateBossEffects(dt) {
+    if (this.screenShake > 0) {
+      this.screenShake = Math.max(0, this.screenShake - dt);
+    }
+
+    const anim = this.bossDeathAnim;
+    if (anim && !anim.done) {
+      anim.t += dt;
+      // Sustain dramatic shake up through the white-gold climax at t=2.05s
+      if (anim.t < 2.05) {
+        this.screenShake = Math.max(this.screenShake, 0.25 + 0.55 * (anim.t / 2.05));
+      } else if (!anim.flashPlayed) {
+        anim.flashPlayed = true;
+        this.screenShake = 0.95;
+        this.audio.playSfx("boss_spawn");
+      }
+      for (const pt of anim.particles) {
+        if (anim.t < pt.delay) continue;
+        pt.age += dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= Math.pow(0.28, dt);
+        pt.vy *= Math.pow(0.28, dt);
+        if (pt.rise) pt.vy -= 52 * dt;
+      }
+      if (anim.t >= anim.duration) {
+        anim.done = true;
+        for (let i = 0; i < 42; i++) {
+          this._spawnVictoryParticle();
+          this.victoryParticles[this.victoryParticles.length - 1].y = Math.random() * window.innerHeight;
+        }
+        this._syncStoryBeat();
+        this._updateEndOverlay();
+      }
+    }
+
+    // Gentle celebratory rising soul particles behind the Victory panel
+    const run = this.state?.run;
+    if (this.localScreen === "RUN" && run?.status === "VICTORY" && (!anim || anim.done)) {
+      if (this.victoryParticles.length < 72 && Math.random() < 0.65) {
+        this._spawnVictoryParticle();
+      }
+      const next = [];
+      for (const pt of this.victoryParticles) {
+        pt.y -= pt.vy * dt;
+        pt.x += (pt.vx + Math.sin(this.timeS * 2.2 + pt.phase) * 20) * dt;
+        if (pt.y > -24) next.push(pt);
+      }
+      this.victoryParticles = next;
+    }
+  }
+
   _updateEndOverlay() {
     const el = document.getElementById("ui-end");
     const run = this.state?.run;
-    if (this.localScreen !== "RUN" || !run || (run.status !== "VICTORY" && run.status !== "DEFEAT")) {
+    const animBlocking = Boolean(this.bossDeathAnim && !this.bossDeathAnim.done);
+    if (
+      this.localScreen !== "RUN" ||
+      !run ||
+      (run.status !== "VICTORY" && run.status !== "DEFEAT") ||
+      animBlocking ||
+      Boolean(this.storyBeatId)
+    ) {
       el.classList.add("hidden");
       return;
     }
+    const wasHidden = el.classList.contains("hidden");
     el.classList.remove("hidden");
     if (this.pauseModalOpen) this._setPauseModal(false);
     const victory = run.status === "VICTORY";
     const cityName = this._worldDisplayName(run.world_id);
     const panel = document.getElementById("end-panel");
+    panel.classList.toggle("victory", victory);
     panel.classList.toggle("defeat", !victory);
+    if (wasHidden) {
+      // Restart victoryPop keyframe cleanly each time panel appears
+      panel.style.animation = "none";
+      void panel.offsetWidth;
+      panel.style.animation = "";
+    }
     document.getElementById("end-title").textContent = victory
       ? `VICTOIRE — ${cityName.toUpperCase()} PURIFIÉ`
       : "ÉQUIPE TOMBÉE";
@@ -1219,6 +1364,7 @@ class SoulTourClient {
     this.audio.update(dt);
     this.transition.update(dt);
     this._updateStory(dt);
+    this._updateBossEffects(dt);
     this._sendInput(dt);
 
     const w = window.innerWidth;
@@ -1509,8 +1655,14 @@ class SoulTourClient {
   }
 
   _drawRun(ctx, w, h, run) {
+    const deathAnim = this.bossDeathAnim && !this.bossDeathAnim.done ? this.bossDeathAnim : null;
     const baseZoom = Math.max(1.4, h / 340);
-    const zoom = Math.max(0.7, baseZoom * (this.userZoomFactor || 1.0));
+    let zoom = Math.max(0.7, baseZoom * (this.userZoomFactor || 1.0));
+    if (deathAnim) {
+      const pZoom = Math.min(1, deathAnim.t / 1.85);
+      const ease = 1 - Math.pow(1 - pZoom, 3);
+      zoom *= 1 + 0.34 * ease;
+    }
     this.zoom = zoom;
     const viewW = w / zoom;
     const viewH = h / zoom;
@@ -1526,16 +1678,33 @@ class SoulTourClient {
     const totalW = totalMaxX - totalMinX;
     const totalH = totalMaxY - totalMinY;
 
+    let focusX = focus.x;
+    let focusY = focus.y;
+    if (deathAnim) {
+      const blend = Math.min(1, deathAnim.t / 0.75);
+      focusX = focus.x + (deathAnim.x - focus.x) * blend;
+      focusY = focus.y + (deathAnim.y - focus.y) * blend;
+    }
+
     const camX = viewW >= totalW
       ? totalMinX + (totalW - viewW) / 2
-      : Math.max(totalMinX, Math.min(totalMaxX - viewW, focus.x - viewW / 2));
+      : Math.max(totalMinX, Math.min(totalMaxX - viewW, focusX - viewW / 2));
     const camY = viewH >= totalH
       ? totalMinY + (totalH - viewH) / 2
-      : Math.max(totalMinY, Math.min(totalMaxY - viewH, focus.y - viewH / 2));
+      : Math.max(totalMinY, Math.min(totalMaxY - viewH, focusY - viewH / 2));
     this.camX = camX;
     this.camY = camY;
 
     const toS = (wx, wy) => [(wx - camX) * zoom, (wy - camY) * zoom];
+
+    let shakeX = 0, shakeY = 0;
+    if (this.screenShake > 0) {
+      const amp = Math.min(18, this.screenShake * 16);
+      shakeX = (Math.random() - 0.5) * 2 * amp;
+      shakeY = (Math.random() - 0.5) * 2 * amp;
+    }
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
 
     // Arena background (uses per-world palette fallback when PNG absent)
     const pal = run.palette || ["#224434", "#5ad49a", "#3a4250", "#fde68a"];
@@ -1808,13 +1977,22 @@ class SoulTourClient {
       ctx.drawImage(soulSpr, ox - osz / 2, oy - osz / 2, osz, osz);
     }
 
-    // Enemies (visually magnified above their forgiving hitbox)
+    // Enemies (visually magnified above their forgiving hitbox; ~2x bigger in compact Ossuary boss room)
+    const isOssuary = run.world_id === "mirror_ossuary";
     for (const e of run.enemies) {
       const [ex, ey] = toS(e.x, e.y);
-      if (ex < -200 || ex > w + 200 || ey < -200 || ey > h + 200) continue;
-      const dim = e.is_boss ? 68 * zoom : Math.max(24, e.radius * 3.6) * zoom;
+      if (ex < -280 || ex > w + 280 || ey < -280 || ey > h + 280) continue;
+      const bossPhase = e.phase || 1;
+      const bossScale = isOssuary ? (128 + (bossPhase - 1) * 14) : 68;
+      const mobMult = isOssuary ? 5.2 : 3.6;
+      const dim = e.is_boss ? bossScale * zoom : Math.max(24, e.radius * mobMult) * zoom;
       const frameIdx = Math.floor((e.anim_time || 0) * 6) % 2;
-      const name = e.is_boss ? `boss_${run.world_id}` : e.type;
+      let name = e.is_boss ? `boss_${run.world_id}` : e.type;
+      if (e.is_boss && run.world_id === "mirror_ossuary") {
+        if (bossPhase === 1) name = "death";
+        else if (bossPhase === 2) name = "boss_mirror_ossuary_p2";
+        else name = "boss_mirror_ossuary_p3";
+      }
       const spr = this.assets.sprite(name, e.is_boss ? 160 : 96, e.is_boss ? 160 : 96, e.is_boss ? "#ff5d73" : "#a78bfa", frameIdx);
       const [ew, eh] = this._spriteDims(spr, dim);
       ctx.save();
@@ -1844,7 +2022,8 @@ class SoulTourClient {
       const [px, py] = toS(p.x, p.y);
       const liftY = (p.knockup_arc || 0) * 28 * zoom;
       const drawY = py - liftY;
-      const [pw, ph] = this._spriteDims(pSpr, 42 * zoom);
+      const playerTargetH = (isOssuary ? 78 : 42) * zoom;
+      const [pw, ph] = this._spriteDims(pSpr, playerTargetH);
       ctx.save();
       if (!p.alive) ctx.globalAlpha = 0.3;
       else if (p.hurt_flash) ctx.globalAlpha = 0.55;
@@ -1909,10 +2088,11 @@ class SoulTourClient {
     // Projectiles (prefers assets/spells/<weapon_id>.png, then <kind>.png, rotated along velocity)
     for (const pr of run.projectiles) {
       const [qx, qy] = toS(pr.x, pr.y);
+      const isOssuaryOrb = isOssuary && pr.kind === "enemy_orb";
       const pImg = (pr.weapon_id && this.assets.spell(pr.weapon_id)) || this.assets.spell(pr.kind);
       if (pImg) {
         const ang = Math.atan2(pr.vy, pr.vx);
-        const targetH = Math.max(16, pr.radius * 3.8) * zoom;
+        const targetH = (isOssuaryOrb ? Math.max(40, pr.radius * 5.2) : Math.max(16, pr.radius * 3.8)) * zoom;
         const [pw, ph] = this._spriteDims(pImg, targetH);
         ctx.save();
         ctx.translate(qx, qy);
@@ -1944,12 +2124,98 @@ class SoulTourClient {
         ctx.restore();
       } else {
         ctx.fillStyle = pr.color;
-        ctx.beginPath(); ctx.arc(qx, qy, Math.max(4, pr.radius * zoom), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(qx, qy, Math.max(4, pr.radius * (isOssuaryOrb ? 1.5 : 1.0) * zoom), 0, Math.PI * 2); ctx.fill();
       }
     }
 
     // Solid obstacles rendered above ground
     for (const o of run.obstacles) if (o.blocks_projectiles) drawObs(o);
+
+    // Epic boss death cinematic (2.6s): vibrating boss sprite, 10 rotating god rays, shockwaves, burst particles
+    if (deathAnim) {
+      const [bx, by] = toS(deathAnim.x, deathAnim.y);
+      const t = deathAnim.t;
+      const isOss = deathAnim.worldId === "mirror_ossuary";
+
+      // 10 rotating god-ray beams piercing outward
+      const rayAlpha = t < 2.05
+        ? Math.min(0.85, (t / 1.4) * 0.85)
+        : Math.max(0, 0.85 * (1 - (t - 2.05) / 0.55));
+      if (rayAlpha > 0.01) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(t * 0.9);
+        const rayLen = Math.max(w, h) * 0.9;
+        for (let i = 0; i < 10; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 10);
+          const halfAng = 0.045 + 0.025 * Math.sin(t * 6 + i);
+          ctx.fillStyle = i % 2 === 0
+            ? `rgba(254, 240, 138, ${rayAlpha * 0.65})`
+            : `rgba(125, 211, 252, ${rayAlpha * 0.48})`;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(-halfAng) * rayLen, Math.sin(-halfAng) * rayLen);
+          ctx.lineTo(Math.cos(halfAng) * rayLen, Math.sin(halfAng) * rayLen);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // Expanding shockwave rings
+      for (let i = 0; i < 4; i++) {
+        const ringT = t - i * 0.42;
+        if (ringT > 0 && ringT < 1.15) {
+          const rp = ringT / 1.15;
+          const rr = (22 + rp * 260) * zoom;
+          ctx.save();
+          ctx.strokeStyle = i % 2 === 0 ? "#fde047" : "#7dd3fc";
+          ctx.globalAlpha = Math.max(0, 1 - rp);
+          ctx.lineWidth = Math.max(2, 9 * (1 - rp));
+          ctx.beginPath();
+          ctx.arc(bx, by, rr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Vibrating fading dying boss sprite (t < 2.05s)
+      if (t < 2.05) {
+        const vib = (2 + 12 * (t / 2.05)) * zoom * 0.35;
+        const jx = (Math.random() - 0.5) * 2 * vib;
+        const jy = (Math.random() - 0.5) * 2 * vib;
+        const bossPhase = deathAnim.phase || 1;
+        let sprName = `boss_${deathAnim.worldId}`;
+        if (isOss) {
+          if (bossPhase === 1) sprName = "death";
+          else if (bossPhase === 2) sprName = "boss_mirror_ossuary_p2";
+          else sprName = "boss_mirror_ossuary_p3";
+        }
+        const bossDim = (isOss ? (128 + (bossPhase - 1) * 14) : 68) * zoom * (1 + 0.18 * (t / 2.05));
+        const bSpr = this.assets.sprite(sprName, 160, 160, "#fde047", Math.floor(t * 14) % 2);
+        const [bw, bh] = this._spriteDims(bSpr, bossDim);
+        ctx.save();
+        ctx.globalAlpha = t > 1.3 ? Math.max(0.12, 1 - (t - 1.3) / 0.78) : (0.72 + 0.28 * Math.sin(t * 48));
+        ctx.drawImage(bSpr, bx + jx - bw / 2, by + jy - bh / 2, bw, bh);
+        ctx.restore();
+      }
+
+      // 90+ soul / ember burst particles
+      for (const pt of deathAnim.particles) {
+        if (t < pt.delay || pt.age > pt.life) continue;
+        const [px, py] = toS(pt.x, pt.y);
+        const alpha = Math.max(0, 1 - pt.age / pt.life);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.col;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(2, pt.r * zoom * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     // Optional hitbox debug overlay (toggle with [H])
     if (this.showHitboxes) {
@@ -1988,7 +2254,38 @@ class SoulTourClient {
       ctx.restore();
     }
 
-    // Optional LoL ornamental screen frame
+    // Optional LoL ornamental screen frame (end world shake/translate first)
+    ctx.restore();
+
+    // White-gold climax flash peaking at t = 2.05s during boss death
+    if (deathAnim) {
+      let flashAlpha = 0;
+      if (deathAnim.t >= 1.75 && deathAnim.t < 2.05) {
+        flashAlpha = ((deathAnim.t - 1.75) / 0.30) * 0.92;
+      } else if (deathAnim.t >= 2.05 && deathAnim.t < 2.6) {
+        flashAlpha = 0.92 * (1 - (deathAnim.t - 2.05) / 0.55);
+      }
+      if (flashAlpha > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 248, 214, ${flashAlpha})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+    }
+
+    // Celebratory rising soul particles behind the Victory panel
+    if (run.status === "VICTORY" && !deathAnim && this.victoryParticles.length > 0) {
+      ctx.save();
+      for (const pt of this.victoryParticles) {
+        ctx.globalAlpha = Math.min(0.85, Math.max(0.15, pt.y / Math.max(1, h) + 0.15));
+        ctx.fillStyle = pt.col;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     const hudFrame = this.assets.frame("hud_frame");
     if (hudFrame) {
       ctx.drawImage(hudFrame, 0, 0, w, h);
@@ -2001,7 +2298,7 @@ class SoulTourClient {
     this._drawRunHud(ctx, w, h, run, me, camX, camY, zoom);
 
     // Spectral reticle during active play
-    const showCrosshair = run.status === "PLAYING" && !this.pauseModalOpen && !(run.you_cards?.length > 0 && !run.is_multi);
+    const showCrosshair = run.status === "PLAYING" && !this.pauseModalOpen && !deathAnim && !this.storyBeatId && !(run.you_cards?.length > 0 && !run.is_multi);
     document.body.style.cursor = showCrosshair ? "none" : "default";
     if (showCrosshair) {
       ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 2;

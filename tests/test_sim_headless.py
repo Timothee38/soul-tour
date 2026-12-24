@@ -565,10 +565,12 @@ def test_mirror_ossuary_boss_room_phases_and_mob_steering() -> None:
     sim.player.stun_timer = 0.0
 
     # Deplete Phase 1 full bar -> transitions to Phase 2 with full HP (boss NOT dead)
+    sim.consume_events()
     sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
     assert boss.boss_phase == 2
     assert boss.hp == boss.max_hp
     assert sim.status == RunStatus.PLAYING
+    assert "boss_phase_2" in sim.consume_events()
 
     # Phase 2 unlocks 3.0 s spinning spiral barrage
     boss.spin_cooldown = 0.0
@@ -576,15 +578,24 @@ def test_mirror_ossuary_boss_room_phases_and_mob_steering() -> None:
     assert boss.spin_timer > 2.5
 
     # Deplete Phase 2 full bar -> transitions to Phase 3 with full HP (boss NOT dead)
+    sim.consume_events()
     sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
     assert boss.boss_phase == 3
     assert boss.hp == boss.max_hp
     assert sim.status == RunStatus.PLAYING
+    assert "boss_phase_3" in sim.consume_events()
 
-    # Deplete Phase 3 full bar -> boss defeated & VICTORY
+    # Deplete Phase 3 full bar -> boss defeated, boss_death_info set, & VICTORY
+    sim.consume_events()
     sim._on_hit_enemy(boss, boss.hp + 10.0, 1.0, 0.0, 0.0)
     assert sim.boss_defeated is True
     assert sim.status == RunStatus.VICTORY
+    assert sim.boss_death_info is not None
+    assert sim.boss_death_info["name"] == boss.name
+    assert sim.boss_death_info["phase"] == 3
+    death_events = sim.consume_events()
+    assert "boss_death" in death_events
+    assert "victory" in death_events
 
     # Steering test: enemy facing a solid building steers around instead of staying stuck
     sim_lyon = _make_sim(seed=3)
@@ -829,9 +840,20 @@ def test_story_beats_loading_thresholds_and_persistence() -> None:
 
     story = load_story_data()
     beats = story.get("beats", {})
-    for bid in ("intro", "act_third", "act_two_thirds", "ossuary_reveal", "ossuary_confrontation", "epilogue_paradise"):
+    for bid in (
+        "intro",
+        "act_third",
+        "act_two_thirds",
+        "ossuary_reveal",
+        "ossuary_confrontation",
+        "ossuary_phase_2",
+        "ossuary_phase_3",
+        "epilogue_paradise",
+    ):
         assert bid in beats, f"Missing story beat {bid}"
         assert len(beats[bid].get("lines", [])) >= 1
+    assert beats["ossuary_phase_2"]["death_sprite"] == "boss_mirror_ossuary_p2"
+    assert beats["ossuary_phase_3"]["death_sprite"] == "boss_mirror_ossuary_p3"
 
     # 5-city campaign thresholds: 1/3 -> 2, 2/3 -> 4, all -> 5
     cities5 = ["lyon", "nyc", "london", "venice", "barcelona"]

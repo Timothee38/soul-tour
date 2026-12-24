@@ -258,6 +258,7 @@ class SoulTourServer:
                 "boss_level": sim.boss_level,
                 "boss_spawned": sim.boss_spawned,
                 "boss_defeated": sim.boss_defeated,
+                "boss_death": sim.boss_death_info,
                 "victory_souls_reward": sim.victory_souls_reward,
                 "world_tier": sim.world_tier,
                 "difficulty": sim.difficulty,
@@ -337,6 +338,7 @@ class SoulTourServer:
                         "hp": round(e.hp, 1),
                         "max_hp": round(e.max_hp, 1),
                         "is_boss": e.is_boss,
+                        "phase": e.boss_phase,
                         "hit_flash": e.hit_flash > 0.0,
                         "anim_time": round(e.anim_time, 2),
                     }
@@ -466,7 +468,7 @@ class SoulTourServer:
                 bcast_acc += dt
 
                 if self.state == "RUN" and self.sim is not None:
-                    if self.paused and len(self.clients) <= 1:
+                    if (self.paused and len(self.clients) <= 1) or self.active_story_beat is not None:
                         acc = 0.0
                     else:
                         inputs = {pid: c.inp for pid, c in self.clients.items()}
@@ -475,7 +477,13 @@ class SoulTourServer:
                             for c in self.clients.values():
                                 c.inp.dash = False
                             acc -= FIXED_DT
-                        pending_events.extend(self.sim.consume_events())
+                        ev = self.sim.consume_events()
+                        pending_events.extend(ev)
+                        if self.sim.world_id == "mirror_ossuary":
+                            if "boss_phase_2" in ev:
+                                self.active_story_beat = "ossuary_phase_2"
+                            elif "boss_phase_3" in ev:
+                                self.active_story_beat = "ossuary_phase_3"
                         self._persist_run_outcome()
                 else:
                     acc = 0.0
@@ -550,7 +558,7 @@ class SoulTourServer:
                 self.active_story_beat = "intro"
             elif action == "complete_story_beat":
                 beat_id = str(msg.get("beat_id") or self.active_story_beat or "")
-                if beat_id:
+                if beat_id and beat_id not in ("ossuary_phase_2", "ossuary_phase_3"):
                     self.save.mark_story_seen(beat_id)
                     self._save_if_enabled()
                 self.active_story_beat = None
@@ -561,7 +569,7 @@ class SoulTourServer:
                     self._start_run("mirror_ossuary")
                 elif beat_id == "epilogue_paradise":
                     self.state = "HUB"
-                else:
+                elif beat_id not in ("ossuary_phase_2", "ossuary_phase_3"):
                     self._check_auto_story_beats()
             elif action == "set_pause":
                 if self.state == "RUN":
