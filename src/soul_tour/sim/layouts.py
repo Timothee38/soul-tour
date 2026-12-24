@@ -47,7 +47,7 @@ def _boxes_overlap(
 
 def _archetype_slots(style: str) -> list[dict[str, Any]]:
     """Return structured, open-corridor obstacle slots for a 1600x1200 arena."""
-    if style == "boss_room":
+    if style in ("boss_room", "custom"):
         return []
 
     if style == "city_grid":

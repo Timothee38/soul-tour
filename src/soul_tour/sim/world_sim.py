@@ -462,7 +462,8 @@ class WorldSim:
             fw = max(0.30, min(1.0, float(b.get("fw", ow))))
 
             if obs.shape == "rect" and obs.blocks_projectiles:
-                if obs.vis_w > 260.0:
+                box_ratio = obs.vis_w / max(1.0, obs.vis_h)
+                if obs.vis_w > 260.0 and box_ratio > aspect * 1.55:
                     cols = max(2, int(round(obs.vis_w / max(190.0, obs.vis_h * aspect))))
                     tile_w = obs.vis_w / cols
                     for i in range(cols):

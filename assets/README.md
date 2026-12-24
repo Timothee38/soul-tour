@@ -76,7 +76,7 @@ Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 
 Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre. Format recommandé : **PNG transparent RGBA**.
 
-- **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `subway_vent`, `street_lamp`, `clock_tower`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
+- **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `skyscraper_2`, `skyscraper_3`, `subway_vent`, `street_lamp`, `taxi`, `clock_tower`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
 - **Acte 2** : `neon_tower`, `torii`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
 - **Acte 3** : `pyramid`, `candle_altar`, `colonial_arch`, `sea_cliff`, `boulder`, `inca_wall`, `sun_altar`, `great_pyramid`, `nile_canal`, `obelisk`, `riad_wall`, `courtyard_basin`, `market_stall`
 - **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `basalt_pillar`, `hot_spring`, `ice_spire`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`

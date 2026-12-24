@@ -364,7 +364,11 @@
     },
     {
       "id": "nyc",
-      "layout_style": "city_grid",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        600
+      ],
       "name": "New York — Brume de Néon",
       "short_name": "New York",
       "country": "États-Unis",
@@ -391,53 +395,34 @@
         "#fbbf24",
         "#e2e8f0"
       ],
-      "biome_hint": "Gratte-ciels art déco, avenues quadrillées, vapeurs de métro et parc central nocturne",
+      "biome_hint": "Gratte-ciels art déco, avenues quadrillées et vapeurs de métro",
       "boss_id": "nyc_clockwork_sentinel",
       "lantern_distortion": 0.04,
       "obstacles": [
-        {
-          "id": "nyc_sky_1",
-          "shape": "rect",
-          "sprite": "skyscraper",
-          "x": 160,
-          "y": 170,
-          "w": 220,
-          "h": 110,
-          "blocks_projectiles": true,
-          "color": "#60a5fa"
-        },
-        {
-          "id": "nyc_sky_2",
-          "shape": "rect",
-          "sprite": "skyscraper",
-          "x": 1190,
-          "y": 800,
-          "w": 230,
-          "h": 110,
-          "blocks_projectiles": true,
-          "color": "#60a5fa"
-        },
-        {
-          "id": "nyc_vent_1",
-          "shape": "circle",
-          "sprite": "subway_vent",
-          "x": 860,
-          "y": 290,
-          "r": 32,
-          "blocks_projectiles": false,
-          "color": "#94a3b8"
-        },
-        {
-          "id": "nyc_fountain",
-          "shape": "ellipse",
-          "sprite": "fountain",
-          "x": 1030,
-          "y": 540,
-          "rx": 90,
-          "ry": 64,
-          "blocks_projectiles": false,
-          "color": "#38bdf8"
-        }
+        { "id": "nyc_nw_sky_1", "shape": "rect", "sprite": "skyscraper", "x": 155, "y": 145, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#60a5fa" },
+        { "id": "nyc_nw_sky_2", "shape": "rect", "sprite": "skyscraper_2", "x": 425, "y": 145, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "nyc_nw_subway", "shape": "rect", "sprite": "subway_vent", "x": 215, "y": 405, "w": 122, "h": 92, "blocks_projectiles": true, "color": "#38bdf8" },
+        { "id": "nyc_nw_lamp", "shape": "circle", "sprite": "street_lamp", "x": 655, "y": 462, "r": 22, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "nyc_ne_sky_1", "shape": "rect", "sprite": "skyscraper_3", "x": 885, "y": 145, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#cbd5e1" },
+        { "id": "nyc_ne_sky_2", "shape": "rect", "sprite": "skyscraper", "x": 1155, "y": 145, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#60a5fa" },
+        { "id": "nyc_ne_subway", "shape": "rect", "sprite": "subway_vent", "x": 1265, "y": 405, "w": 122, "h": 92, "blocks_projectiles": true, "color": "#38bdf8" },
+        { "id": "nyc_ne_lamp", "shape": "circle", "sprite": "street_lamp", "x": 942, "y": 462, "r": 22, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "nyc_sw_sky_1", "shape": "rect", "sprite": "skyscraper_2", "x": 155, "y": 725, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "nyc_sw_sky_2", "shape": "rect", "sprite": "skyscraper_3", "x": 425, "y": 725, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#cbd5e1" },
+        { "id": "nyc_sw_subway", "shape": "rect", "sprite": "subway_vent", "x": 525, "y": 982, "w": 122, "h": 92, "blocks_projectiles": true, "color": "#38bdf8" },
+        { "id": "nyc_sw_lamp", "shape": "circle", "sprite": "street_lamp", "x": 655, "y": 738, "r": 22, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "nyc_se_sky_1", "shape": "rect", "sprite": "skyscraper", "x": 885, "y": 725, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#60a5fa" },
+        { "id": "nyc_se_sky_2", "shape": "rect", "sprite": "skyscraper_2", "x": 1155, "y": 725, "w": 290, "h": 250, "blocks_projectiles": true, "color": "#94a3b8" },
+        { "id": "nyc_se_subway", "shape": "rect", "sprite": "subway_vent", "x": 955, "y": 982, "w": 122, "h": 92, "blocks_projectiles": true, "color": "#38bdf8" },
+        { "id": "nyc_se_lamp", "shape": "circle", "sprite": "street_lamp", "x": 942, "y": 738, "r": 22, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "nyc_taxi_w", "shape": "rect", "sprite": "taxi", "x": 360, "y": 565, "w": 120, "h": 64, "blocks_projectiles": true, "color": "#facc15" },
+        { "id": "nyc_taxi_e", "shape": "rect", "sprite": "taxi", "x": 1120, "y": 565, "w": 120, "h": 64, "blocks_projectiles": true, "color": "#facc15" },
+        { "id": "nyc_taxi_n", "shape": "rect", "sprite": "taxi", "x": 740, "y": 265, "w": 120, "h": 64, "blocks_projectiles": true, "color": "#facc15" },
+        { "id": "nyc_taxi_s", "shape": "rect", "sprite": "taxi", "x": 740, "y": 895, "w": 120, "h": 64, "blocks_projectiles": true, "color": "#facc15" }
       ]
     },
     {
