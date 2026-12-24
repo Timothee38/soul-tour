@@ -1,0 +1,191 @@
+{
+  "id": "mirror_ossuary",
+  "layout_style": "boss_room",
+  "boss_room": true,
+  "arena_size": [
+    960,
+    720
+  ],
+  "spawn_pos": [
+    220,
+    360
+  ],
+  "name": "L'Ossuaire des Miroirs",
+  "short_name": "Ossuaire",
+  "country": "Hors du monde",
+  "region": "Au-delà",
+  "act": 5,
+  "act_name": "L'Écho des Âmes",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "hidden": true,
+  "off_map": true,
+  "unlock_condition": "unlock_all_cities",
+  "unlock_cost": 0,
+  "lantern_souls": 500,
+  "map_coords": [
+    0.415,
+    0.55
+  ],
+  "map_pos": [
+    199,
+    148
+  ],
+  "theme_color": "#e2e8f0",
+  "palette": [
+    "#07070c",
+    "#1e1b2e",
+    "#e2e8f0",
+    "#ff3b5c"
+  ],
+  "biome_hint": "Une ville faite de verre noir et de lanternes où chaque reflet te montre ce que tu as tué à Lyon, Tokyo, NYC…",
+  "boss_id": "master_mirror_devil",
+  "lantern_distortion": 1.0,
+  "coming_soon_note": "Se débloque quand toutes les villes sont débloquées",
+  "obstacles": [
+    {
+      "id": "mirror_nw",
+      "shape": "rect",
+      "sprite": "mirror_pillar",
+      "x": 225,
+      "y": 30,
+      "w": 320,
+      "h": 215,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "mirror_ne",
+      "shape": "rect",
+      "sprite": "mirror_pillar",
+      "x": 615,
+      "y": 20,
+      "w": 320,
+      "h": 215,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "mirror_sw",
+      "shape": "rect",
+      "sprite": "mirror_pillar",
+      "x": 115,
+      "y": 470,
+      "w": 320,
+      "h": 215,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "mirror_se",
+      "shape": "rect",
+      "sprite": "mirror_pillar",
+      "x": 455,
+      "y": 475,
+      "w": 320,
+      "h": 215,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ossuary_pit_nw",
+      "shape": "ellipse",
+      "sprite": "water_blocker",
+      "x": 113,
+      "y": 102,
+      "rx": 140,
+      "ry": 115,
+      "blocks_projectiles": false,
+      "color": "#07070c"
+    },
+    {
+      "id": "ossuary_pit_se",
+      "shape": "ellipse",
+      "sprite": "water_blocker",
+      "x": 833,
+      "y": 642,
+      "rx": 145,
+      "ry": 115,
+      "blocks_projectiles": false,
+      "color": "#07070c"
+    },
+    {
+      "id": "ossuary_pit_mid",
+      "shape": "ellipse",
+      "sprite": "water_blocker",
+      "x": 624,
+      "y": 252,
+      "rx": 65,
+      "ry": 55,
+      "blocks_projectiles": false,
+      "color": "#07070c"
+    },
+    {
+      "id": "ossuary_pit_sw",
+      "shape": "ellipse",
+      "sprite": "water_blocker",
+      "x": 77,
+      "y": 624,
+      "rx": 65,
+      "ry": 60,
+      "blocks_projectiles": false,
+      "color": "#07070c"
+    },
+    {
+      "id": "ossuary_pit_ne",
+      "shape": "ellipse",
+      "sprite": "water_blocker",
+      "x": 919,
+      "y": 102,
+      "rx": 52,
+      "ry": 46,
+      "blocks_projectiles": false,
+      "color": "#07070c"
+    }
+  ],
+  "enemies": {
+    "mirror_elite": {
+      "name": "Reflet d'Élite",
+      "hp": 180,
+      "speed": 62,
+      "damage": 16,
+      "radius": 13,
+      "xp": 45,
+      "color": "#e2e8f0"
+    }
+  },
+  "boss": {
+    "id": "master_mirror_devil",
+    "name": "Le Maître des Reflets",
+    "multi_phase": true,
+    "phases": 3,
+    "hp": 850,
+    "speed": 80,
+    "damage": 24,
+    "radius": 22,
+    "xp": 300,
+    "color": "#ff3b5c",
+    "dash_cooldown": 8.5,
+    "dash_duration": 0.45,
+    "dash_speed": 215,
+    "volley_cooldown": 2.6,
+    "volley_count": 10,
+    "projectile_speed": 150,
+    "projectile_damage": 15,
+    "pillar_cooldown": 4.8,
+    "pillar_delay": 2.0,
+    "pillar_radius": 42,
+    "pillar_damage": 24,
+    "shockwave_cooldown": 8.0,
+    "shockwave_delay": 1.75,
+    "shockwave_radius": 52,
+    "shockwave_damage": 18,
+    "stun_duration": 0.85,
+    "knockup_duration": 0.55,
+    "spin_cooldown": 7.0,
+    "spin_duration": 3.0,
+    "summon_cooldown": 11.0,
+    "summon_count": 2
+  }
+}

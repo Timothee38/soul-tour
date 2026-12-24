@@ -24,7 +24,7 @@ def scan_obstacle_alpha_bounds(
         return {}
 
     bounds: dict[str, dict[str, float]] = {}
-    for png in sorted(obstacles_dir.glob("*.png")):
+    for png in sorted(obstacles_dir.rglob("*.png")):
         try:
             surf = pygame.image.load(str(png))
             w, h = surf.get_size()

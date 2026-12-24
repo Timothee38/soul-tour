@@ -64,7 +64,21 @@ export class AssetBank {
     this.cache = new Map();
     this.pending = new Set();
     this.pairState = new Map();
+    this.manifest = {};
     this.version = Date.now();
+  }
+
+  setManifest(manifest) {
+    this.manifest = manifest && typeof manifest === "object" ? manifest : {};
+  }
+
+  resolveUrl(category, name) {
+    const mapped = this.manifest?.[category]?.[name];
+    return mapped || `/assets/${category}/${name}.png`;
+  }
+
+  backgroundUrl(name) {
+    return this._withVersion(this.resolveUrl("backgrounds", name));
   }
 
   reloadAll() {
@@ -112,15 +126,15 @@ export class AssetBank {
 
     // Prefer animated pair <name>_0.png / <name>_1.png, then single <name>.png
     Promise.all([
-      tryImg(`/assets/sprites/${name}_0.png`),
-      tryImg(`/assets/sprites/${name}_1.png`),
+      tryImg(this.resolveUrl("sprites", `${name}_0`)),
+      tryImg(this.resolveUrl("sprites", `${name}_1`)),
     ]).then(async ([f0, f1]) => {
       if (f0 && f1) {
         entry.frames = [f0, f1];
         entry.loadedPair = true;
         return;
       }
-      const single = f0 || f1 || (await tryImg(`/assets/sprites/${name}.png`));
+      const single = f0 || f1 || (await tryImg(this.resolveUrl("sprites", name)));
       if (single) {
         entry.frames = [single, single];
         entry.loadedSingle = true;
@@ -135,24 +149,24 @@ export class AssetBank {
   }
 
   obstacle(name, shape = "rect", w = 96, h = 96, accent = "#94a3b8") {
-    const key = `/assets/obstacles/${name}.png`;
+    const key = this.resolveUrl("obstacles", name);
     return this._loadImage(key, () => makePlaceholder(name, w, h, accent, shape));
   }
 
   background(name) {
-    return this._loadImage(`/assets/backgrounds/${name}.png`, null);
+    return this._loadImage(this.resolveUrl("backgrounds", name), null);
   }
 
   frame(name) {
-    return this._loadImage(`/assets/frames/${name}.png`, null);
+    return this._loadImage(this.resolveUrl("frames", name), null);
   }
 
   spell(name) {
-    return this._loadImage(`/assets/spells/${name}.png`, null);
+    return this._loadImage(this.resolveUrl("spells", name), null);
   }
 
   iconUrl(itemId) {
-    return this._withVersion(`/assets/icons/${itemId}.png`);
+    return this._withVersion(this.resolveUrl("icons", itemId));
   }
 
   iconSrcWithFallback(itemId, accent = "#5eead4") {
@@ -164,7 +178,7 @@ export class AssetBank {
   }
 
   iconCanvas(itemId, accent = "#5eead4") {
-    return this._loadImage(`/assets/icons/${itemId}.png`, () =>
+    return this._loadImage(this.resolveUrl("icons", itemId), () =>
       makePlaceholder(itemId, 64, 64, accent, "rect")
     );
   }
@@ -172,8 +186,8 @@ export class AssetBank {
   spriteSrcWithFallback(name, w = 96, h = 112, accent = "#7dd3fc") {
     const ph = makePlaceholder(name, w, h, accent, "rect");
     return {
-      primaryUrl: this._withVersion(`/assets/sprites/${name}_0.png`),
-      singleUrl: this._withVersion(`/assets/sprites/${name}.png`),
+      primaryUrl: this._withVersion(this.resolveUrl("sprites", `${name}_0`)),
+      singleUrl: this._withVersion(this.resolveUrl("sprites", name)),
       fallbackDataUrl: ph.toDataURL(),
     };
   }

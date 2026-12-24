@@ -1,0 +1,243 @@
+{
+  "id": "tokyo",
+  "layout_style": "custom",
+  "spawn_pos": [
+    380,
+    600
+  ],
+  "name": "Tokyo — Sanctuaire Électrique",
+  "short_name": "Tokyo",
+  "country": "Japon",
+  "region": "Asie",
+  "act": 2,
+  "act_name": "Le dépaysement",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 100,
+  "lantern_souls": 70,
+  "map_coords": [
+    0.861,
+    0.425
+  ],
+  "map_pos": [
+    413,
+    115
+  ],
+  "theme_color": "#ff6b9d",
+  "palette": [
+    "#1e1b4b",
+    "#ff6b9d",
+    "#22d3ee",
+    "#fde047"
+  ],
+  "biome_hint": "Grand sanctuaire central, barres d'immeubles néon, cerisiers en fleurs et ruelles humides",
+  "boss_id": "tokyo_cyber_tengu",
+  "lantern_distortion": 0.24,
+  "obstacles": [
+    {
+      "id": "tky_temple",
+      "shape": "rect",
+      "sprite": "tokyo_temple",
+      "x": 605,
+      "y": 420,
+      "w": 390,
+      "h": 350,
+      "blocks_projectiles": true,
+      "color": "#ff5d73"
+    },
+    {
+      "id": "tky_row_h_nw",
+      "shape": "rect",
+      "sprite": "tokyo_rowhouses",
+      "x": 185,
+      "y": 80,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "tky_row_h_ne",
+      "shape": "rect",
+      "sprite": "tokyo_rowhouses",
+      "x": 925,
+      "y": 80,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "tky_row_h_sw",
+      "shape": "rect",
+      "sprite": "tokyo_rowhouses",
+      "x": 185,
+      "y": 875,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "tky_row_h_se",
+      "shape": "rect",
+      "sprite": "tokyo_rowhouses",
+      "x": 925,
+      "y": 875,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "tky_koi",
+      "shape": "ellipse",
+      "sprite": "koi_pond",
+      "x": 1160,
+      "y": 420,
+      "rx": 98,
+      "ry": 65,
+      "blocks_projectiles": false,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "tky_cherry_nw",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 315,
+      "y": 420,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_cherry_nc",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 505,
+      "y": 410,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_cherry_sw",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 315,
+      "y": 785,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_cherry_sc",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 505,
+      "y": 795,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_cherry_se1",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 1095,
+      "y": 795,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_cherry_se2",
+      "shape": "circle",
+      "sprite": "cherry_blossom",
+      "x": 1285,
+      "y": 785,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#f472b6"
+    },
+    {
+      "id": "tky_lantern_nw",
+      "shape": "circle",
+      "sprite": "lantern_stone",
+      "x": 560,
+      "y": 470,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "tky_lantern_ne",
+      "shape": "circle",
+      "sprite": "lantern_stone",
+      "x": 1040,
+      "y": 470,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "tky_lantern_sw",
+      "shape": "circle",
+      "sprite": "lantern_stone",
+      "x": 560,
+      "y": 730,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "tky_lantern_se",
+      "shape": "circle",
+      "sprite": "lantern_stone",
+      "x": 1040,
+      "y": 730,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    }
+  ],
+  "decorations": [
+    {
+      "sprite": "tokyo_rowhouses_vertical",
+      "shape": "rect",
+      "x": -235,
+      "y": 100,
+      "w": 240,
+      "h": 480,
+      "color": "#22d3ee"
+    },
+    {
+      "sprite": "tokyo_rowhouses_vertical",
+      "shape": "rect",
+      "x": -235,
+      "y": 620,
+      "w": 240,
+      "h": 480,
+      "color": "#22d3ee"
+    },
+    {
+      "sprite": "tokyo_rowhouses_vertical",
+      "shape": "rect",
+      "x": 1595,
+      "y": 100,
+      "w": 240,
+      "h": 480,
+      "color": "#22d3ee"
+    },
+    {
+      "sprite": "tokyo_rowhouses_vertical",
+      "shape": "rect",
+      "x": 1595,
+      "y": 620,
+      "w": 240,
+      "h": 480,
+      "color": "#22d3ee"
+    }
+  ]
+}

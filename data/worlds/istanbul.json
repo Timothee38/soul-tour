@@ -1,0 +1,245 @@
+{
+  "id": "istanbul",
+  "layout_style": "custom",
+  "spawn_pos": [
+    330,
+    600
+  ],
+  "name": "Istanbul — Détroit des Coupoles",
+  "short_name": "Istanbul",
+  "country": "Turquie",
+  "region": "Eurasie",
+  "act": 4,
+  "act_name": "Aux confins du monde",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 560,
+  "lantern_souls": 240,
+  "map_coords": [
+    0.556,
+    0.396
+  ],
+  "map_pos": [
+    267,
+    107
+  ],
+  "theme_color": "#c084fc",
+  "palette": [
+    "#2e1065",
+    "#c084fc",
+    "#f59e0b",
+    "#ef4444"
+  ],
+  "biome_hint": "Sainte-Sophie, pavillons byzantins, trois ponts sur le Bosphore, minarets et cyprès crépusculaires",
+  "boss_id": "istanbul_bosphorus_archon",
+  "lantern_distortion": 0.94,
+  "obstacles": [
+    {
+      "id": "ist_hagia",
+      "shape": "rect",
+      "sprite": "hagia_sophia",
+      "x": 1210,
+      "y": 380,
+      "w": 580,
+      "h": 420,
+      "blocks_projectiles": true,
+      "color": "#c084fc"
+    },
+    {
+      "id": "ist_cistern_nw",
+      "shape": "rect",
+      "sprite": "dome_cistern",
+      "x": 15,
+      "y": -155,
+      "w": 520,
+      "h": 260,
+      "blocks_projectiles": true,
+      "color": "#ef4444"
+    },
+    {
+      "id": "ist_cistern_ne",
+      "shape": "rect",
+      "sprite": "dome_cistern",
+      "x": 1065,
+      "y": -155,
+      "w": 520,
+      "h": 260,
+      "blocks_projectiles": true,
+      "color": "#ef4444"
+    },
+    {
+      "id": "ist_cistern_sw",
+      "shape": "rect",
+      "sprite": "dome_cistern",
+      "x": 15,
+      "y": 1095,
+      "w": 520,
+      "h": 260,
+      "blocks_projectiles": true,
+      "color": "#ef4444"
+    },
+    {
+      "id": "ist_cistern_se",
+      "shape": "rect",
+      "sprite": "dome_cistern",
+      "x": 1065,
+      "y": 1095,
+      "w": 520,
+      "h": 260,
+      "blocks_projectiles": true,
+      "color": "#ef4444"
+    },
+    {
+      "id": "ist_minaret_nw",
+      "shape": "circle",
+      "sprite": "minaret_base",
+      "x": 435,
+      "y": 360,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "ist_minaret_sw",
+      "shape": "circle",
+      "sprite": "minaret_base",
+      "x": 435,
+      "y": 840,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "ist_minaret_ne",
+      "shape": "circle",
+      "sprite": "minaret_base",
+      "x": 1165,
+      "y": 360,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "ist_minaret_se",
+      "shape": "circle",
+      "sprite": "minaret_base",
+      "x": 1165,
+      "y": 840,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "ist_cypress_w1",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 120,
+      "y": 445,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_cypress_w2",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 120,
+      "y": 755,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_cypress_w3",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 260,
+      "y": 320,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_cypress_w4",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 260,
+      "y": 880,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_cypress_e1",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 1465,
+      "y": 295,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_cypress_e2",
+      "shape": "circle",
+      "sprite": "cypress",
+      "x": 1465,
+      "y": 910,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#10b981"
+    },
+    {
+      "id": "ist_water_n",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 565,
+      "y": 190,
+      "w": 470,
+      "h": 320,
+      "blocks_projectiles": false,
+      "color": "#1e1b4b"
+    },
+    {
+      "id": "ist_water_s",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 565,
+      "y": 690,
+      "w": 470,
+      "h": 320,
+      "blocks_projectiles": false,
+      "color": "#1e1b4b"
+    }
+  ],
+  "decorations": [
+    {
+      "sprite": "bosphorus_bridge",
+      "shape": "rect",
+      "x": 510,
+      "y": -45,
+      "w": 580,
+      "h": 290,
+      "color": "#f59e0b"
+    },
+    {
+      "sprite": "bosphorus_bridge",
+      "shape": "rect",
+      "x": 510,
+      "y": 455,
+      "w": 580,
+      "h": 290,
+      "color": "#f59e0b"
+    },
+    {
+      "sprite": "bosphorus_bridge",
+      "shape": "rect",
+      "x": 510,
+      "y": 955,
+      "w": 580,
+      "h": 290,
+      "color": "#f59e0b"
+    }
+  ]
+}

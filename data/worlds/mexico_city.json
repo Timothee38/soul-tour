@@ -1,0 +1,196 @@
+{
+  "id": "mexico_city",
+  "layout_style": "custom",
+  "spawn_pos": [
+    420,
+    600
+  ],
+  "name": "Mexico — Place des Bougies",
+  "short_name": "Mexico",
+  "country": "Mexique",
+  "region": "Amérique Latine",
+  "act": 3,
+  "act_name": "Les terres de légende",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 220,
+  "lantern_souls": 110,
+  "map_coords": [
+    0.222,
+    0.515
+  ],
+  "map_pos": [
+    107,
+    139
+  ],
+  "theme_color": "#f59e0b",
+  "palette": [
+    "#3b0764",
+    "#f59e0b",
+    "#ec4899",
+    "#fef3c7"
+  ],
+  "biome_hint": "Grand temple aztèque, galeries coloniales, fontaine octogonale, autel d'ofrenda et piliers de soucis",
+  "boss_id": "mexico_obsidian_catrina",
+  "lantern_distortion": 0.52,
+  "obstacles": [
+    {
+      "id": "mex_temple",
+      "shape": "rect",
+      "sprite": "aztec_shrine",
+      "x": 525,
+      "y": -45,
+      "w": 550,
+      "h": 470,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "mex_arch_nw",
+      "shape": "rect",
+      "sprite": "colonial_arch",
+      "x": 10,
+      "y": 50,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#ec4899"
+    },
+    {
+      "id": "mex_arch_ne",
+      "shape": "rect",
+      "sprite": "colonial_arch",
+      "x": 1100,
+      "y": 50,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#ec4899"
+    },
+    {
+      "id": "mex_arch_sw",
+      "shape": "rect",
+      "sprite": "colonial_arch",
+      "x": 10,
+      "y": 910,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#ec4899"
+    },
+    {
+      "id": "mex_arch_se",
+      "shape": "rect",
+      "sprite": "colonial_arch",
+      "x": 1100,
+      "y": 910,
+      "w": 490,
+      "h": 245,
+      "blocks_projectiles": true,
+      "color": "#ec4899"
+    },
+    {
+      "id": "mex_fountain",
+      "shape": "ellipse",
+      "sprite": "mexico_fountain",
+      "x": 800,
+      "y": 600,
+      "rx": 155,
+      "ry": 155,
+      "blocks_projectiles": false,
+      "color": "#fef3c7"
+    },
+    {
+      "id": "mex_altar",
+      "shape": "rect",
+      "sprite": "candle_altar",
+      "x": 660,
+      "y": 920,
+      "w": 280,
+      "h": 140,
+      "blocks_projectiles": true,
+      "color": "#f59e0b"
+    },
+    {
+      "id": "mex_shrine_nw",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 510,
+      "y": 400,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_ne",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 1090,
+      "y": 400,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_w1",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 310,
+      "y": 470,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_w2",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 310,
+      "y": 730,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_e1",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 1290,
+      "y": 470,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_e2",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 1290,
+      "y": 730,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_sw",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 555,
+      "y": 875,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "mex_shrine_se",
+      "shape": "circle",
+      "sprite": "marigold_shrine",
+      "x": 1045,
+      "y": 875,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "id": "athens",
+  "layout_style": "custom",
+  "spawn_pos": [
+    800,
+    600
+  ],
+  "name": "Athènes — Acropole Fendue",
+  "short_name": "Athènes",
+  "country": "Grèce",
+  "region": "Europe",
+  "act": 4,
+  "act_name": "Aux confins du monde",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 520,
+  "lantern_souls": 220,
+  "map_coords": [
+    0.543,
+    0.415
+  ],
+  "map_pos": [
+    261,
+    112
+  ],
+  "theme_color": "#e2e8f0",
+  "palette": [
+    "#1e293b",
+    "#e2e8f0",
+    "#38bdf8",
+    "#f43f5e"
+  ],
+  "biome_hint": "Parthénon fissuré, murs de marbre brisés, colonnes doriques et oliviers cendrés sur l'Acropole",
+  "boss_id": "athens_marble_oracle",
+  "lantern_distortion": 0.9,
+  "obstacles": [
+    {
+      "id": "ath_parthenon",
+      "shape": "rect",
+      "sprite": "parthenon",
+      "x": 490,
+      "y": 15,
+      "w": 620,
+      "h": 310,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_wall_nw",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 65,
+      "y": 85,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_wall_ne",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 1275,
+      "y": 85,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_wall_w",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 55,
+      "y": 535,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_wall_e",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 1285,
+      "y": 535,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_wall_sw",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 115,
+      "y": 975,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_wall_se",
+      "shape": "rect",
+      "sprite": "broken_wall",
+      "x": 1225,
+      "y": 975,
+      "w": 260,
+      "h": 130,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "ath_col_nw",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 525,
+      "y": 425,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_col_ne",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 1075,
+      "y": 425,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_col_w",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 465,
+      "y": 600,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_col_e",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 1135,
+      "y": 600,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_col_sw",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 525,
+      "y": 775,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_col_se",
+      "shape": "circle",
+      "sprite": "marble_column",
+      "x": 1075,
+      "y": 775,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "ath_olive_nw",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 235,
+      "y": 345,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "ath_olive_ne",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 1365,
+      "y": 345,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "ath_olive_sw",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 235,
+      "y": 845,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "ath_olive_se",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 1365,
+      "y": 845,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "ath_olive_s1",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 635,
+      "y": 1020,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "ath_olive_s2",
+      "shape": "circle",
+      "sprite": "olive_tree",
+      "x": 965,
+      "y": 1020,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    }
+  ]
+}

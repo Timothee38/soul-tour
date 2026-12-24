@@ -1,0 +1,216 @@
+{
+  "id": "seoul",
+  "layout_style": "custom",
+  "spawn_pos": [
+    800,
+    600
+  ],
+  "name": "Séoul — Palais des Lanternes",
+  "short_name": "Séoul",
+  "country": "Corée du Sud",
+  "region": "Asie",
+  "act": 2,
+  "act_name": "Le dépaysement",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 120,
+  "lantern_souls": 75,
+  "map_coords": [
+    0.822,
+    0.414
+  ],
+  "map_pos": [
+    395,
+    112
+  ],
+  "theme_color": "#38bdf8",
+  "palette": [
+    "#0f172a",
+    "#0d9488",
+    "#f43f5e",
+    "#fde68a"
+  ],
+  "biome_hint": "Grande porte royale Gwanghwamun, murailles hanok, bassins aux lotus et statues gardiennes Haetae",
+  "boss_id": "seoul_haetae_warden",
+  "lantern_distortion": 0.29,
+  "obstacles": [
+    {
+      "id": "seo_gate",
+      "shape": "rect",
+      "sprite": "lantern_gate",
+      "x": 470,
+      "y": 15,
+      "w": 660,
+      "h": 310,
+      "blocks_projectiles": true,
+      "color": "#f43f5e"
+    },
+    {
+      "id": "seo_wall_nw",
+      "shape": "rect",
+      "sprite": "hanok_wall",
+      "x": 20,
+      "y": 65,
+      "w": 440,
+      "h": 175,
+      "blocks_projectiles": true,
+      "color": "#0d9488"
+    },
+    {
+      "id": "seo_wall_ne",
+      "shape": "rect",
+      "sprite": "hanok_wall",
+      "x": 1140,
+      "y": 65,
+      "w": 440,
+      "h": 175,
+      "blocks_projectiles": true,
+      "color": "#0d9488"
+    },
+    {
+      "id": "seo_wall_sw",
+      "shape": "rect",
+      "sprite": "hanok_wall",
+      "x": 75,
+      "y": 1035,
+      "w": 440,
+      "h": 155,
+      "blocks_projectiles": true,
+      "color": "#0d9488"
+    },
+    {
+      "id": "seo_wall_se",
+      "shape": "rect",
+      "sprite": "hanok_wall",
+      "x": 1085,
+      "y": 1035,
+      "w": 440,
+      "h": 155,
+      "blocks_projectiles": true,
+      "color": "#0d9488"
+    },
+    {
+      "id": "seo_lotus_sw",
+      "shape": "ellipse",
+      "sprite": "lotus_pond",
+      "x": 315,
+      "y": 890,
+      "rx": 155,
+      "ry": 102,
+      "blocks_projectiles": false,
+      "color": "#5eead4"
+    },
+    {
+      "id": "seo_lotus_se",
+      "shape": "ellipse",
+      "sprite": "lotus_pond",
+      "x": 1285,
+      "y": 890,
+      "rx": 155,
+      "ry": 102,
+      "blocks_projectiles": false,
+      "color": "#5eead4"
+    },
+    {
+      "id": "seo_haetae_nw",
+      "shape": "circle",
+      "sprite": "haetae_statue",
+      "x": 555,
+      "y": 405,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    },
+    {
+      "id": "seo_haetae_ne",
+      "shape": "circle",
+      "sprite": "haetae_statue",
+      "x": 1045,
+      "y": 405,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    },
+    {
+      "id": "seo_haetae_sw",
+      "shape": "circle",
+      "sprite": "haetae_statue",
+      "x": 555,
+      "y": 795,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    },
+    {
+      "id": "seo_haetae_se",
+      "shape": "circle",
+      "sprite": "haetae_statue",
+      "x": 1045,
+      "y": 795,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    },
+    {
+      "id": "seo_tree_nw1",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 135,
+      "y": 345,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "seo_tree_nw2",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 365,
+      "y": 345,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "seo_tree_ne1",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 1235,
+      "y": 345,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "seo_tree_ne2",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 1465,
+      "y": 345,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "seo_tree_sw",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 80,
+      "y": 895,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "seo_tree_se",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 1520,
+      "y": 895,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    }
+  ]
+}

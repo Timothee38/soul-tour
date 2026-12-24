@@ -1,0 +1,253 @@
+{
+  "id": "venice",
+  "layout_style": "custom",
+  "spawn_pos": [
+    580,
+    420
+  ],
+  "name": "Venise — Lagune des Masques",
+  "short_name": "Venise",
+  "country": "Italie",
+  "region": "Europe",
+  "act": 1,
+  "act_name": "L'illusion",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 60,
+  "lantern_souls": 55,
+  "map_coords": [
+    0.511,
+    0.371
+  ],
+  "map_pos": [
+    245,
+    100
+  ],
+  "theme_color": "#f472b6",
+  "palette": [
+    "#164e63",
+    "#be185d",
+    "#fbbf24",
+    "#f8fafc"
+  ],
+  "biome_hint": "Place Saint-Marc, canaux de la lagune, palais gothiques et ponts en pierre blanche",
+  "boss_id": "venice_masked_doge",
+  "lantern_distortion": 0.12,
+  "decorations": [
+    {
+      "sprite": "venice_bridge",
+      "shape": "rect",
+      "x": 265,
+      "y": 758,
+      "w": 175,
+      "h": 184,
+      "color": "#f8fafc"
+    },
+    {
+      "sprite": "venice_bridge",
+      "shape": "rect",
+      "x": 795,
+      "y": 758,
+      "w": 175,
+      "h": 184,
+      "color": "#f8fafc"
+    },
+    {
+      "sprite": "venice_bridge",
+      "shape": "rect",
+      "x": 1142,
+      "y": 330,
+      "w": 227,
+      "h": 170,
+      "rotate": 90,
+      "color": "#f8fafc"
+    },
+    {
+      "sprite": "venice_bridge",
+      "shape": "rect",
+      "x": 1142,
+      "y": 990,
+      "w": 227,
+      "h": 165,
+      "rotate": 90,
+      "color": "#f8fafc"
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "ven_water_h1",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 0,
+      "y": 778,
+      "w": 280,
+      "h": 144,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_water_h2",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 425,
+      "y": 778,
+      "w": 385,
+      "h": 144,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_water_h3",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 955,
+      "y": 778,
+      "w": 645,
+      "h": 144,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_water_v1",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 1162,
+      "y": 0,
+      "w": 187,
+      "h": 345,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_water_v2",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 1162,
+      "y": 485,
+      "w": 187,
+      "h": 520,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_water_v3",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 1162,
+      "y": 1140,
+      "w": 187,
+      "h": 60,
+      "blocks_projectiles": false,
+      "color": "#22d3ee"
+    },
+    {
+      "id": "ven_st_mark",
+      "shape": "rect",
+      "sprite": "st_mark_campanile",
+      "x": 45,
+      "y": 55,
+      "w": 420,
+      "h": 360,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "ven_palazzo_n",
+      "shape": "rect",
+      "sprite": "palazzo",
+      "x": 485,
+      "y": 45,
+      "w": 480,
+      "h": 230,
+      "blocks_projectiles": true,
+      "color": "#be185d"
+    },
+    {
+      "id": "ven_palazzo_v1",
+      "shape": "rect",
+      "sprite": "palazzo_vertical",
+      "x": 925,
+      "y": 295,
+      "w": 215,
+      "h": 455,
+      "blocks_projectiles": true,
+      "color": "#be185d"
+    },
+    {
+      "id": "ven_palazzo_v2",
+      "shape": "rect",
+      "sprite": "palazzo_vertical",
+      "x": 1375,
+      "y": 40,
+      "w": 210,
+      "h": 350,
+      "blocks_projectiles": true,
+      "color": "#be185d"
+    },
+    {
+      "id": "ven_palazzo_v3",
+      "shape": "rect",
+      "sprite": "palazzo_vertical",
+      "x": 1375,
+      "y": 410,
+      "w": 210,
+      "h": 345,
+      "blocks_projectiles": true,
+      "color": "#be185d"
+    },
+    {
+      "id": "ven_palazzo_s",
+      "shape": "rect",
+      "sprite": "palazzo",
+      "x": 465,
+      "y": 955,
+      "w": 460,
+      "h": 225,
+      "blocks_projectiles": true,
+      "color": "#be185d"
+    },
+    {
+      "id": "ven_gondola_1",
+      "shape": "rect",
+      "sprite": "gondola_pier",
+      "x": 585,
+      "y": 798,
+      "w": 95,
+      "h": 90,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "ven_gondola_2",
+      "shape": "rect",
+      "sprite": "gondola_pier",
+      "x": 1208,
+      "y": 585,
+      "w": 95,
+      "h": 90,
+      "blocks_projectiles": true,
+      "color": "#fbbf24"
+    },
+    {
+      "id": "ven_lamp_1",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 220,
+      "y": 735,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    },
+    {
+      "id": "ven_lamp_2",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1465,
+      "y": 960,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fde68a"
+    }
+  ]
+}

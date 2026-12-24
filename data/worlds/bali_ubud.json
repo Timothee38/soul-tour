@@ -1,0 +1,196 @@
+{
+  "id": "bali_ubud",
+  "layout_style": "custom",
+  "spawn_pos": [
+    780,
+    575
+  ],
+  "name": "Bali (Ubud) — Rizières d'Émeraude",
+  "short_name": "Bali",
+  "country": "Indonésie",
+  "region": "Asie du Sud-Est",
+  "act": 2,
+  "act_name": "Le dépaysement",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 140,
+  "lantern_souls": 80,
+  "map_coords": [
+    0.788,
+    0.654
+  ],
+  "map_pos": [
+    378,
+    177
+  ],
+  "theme_color": "#34d399",
+  "palette": [
+    "#14532d",
+    "#34d399",
+    "#a16207",
+    "#fef08a"
+  ],
+  "biome_hint": "Terrasses inondées empilées, grand temple meru, bassin aux carpes koï et bambous géants",
+  "boss_id": "bali_barong_spirit",
+  "lantern_distortion": 0.34,
+  "obstacles": [
+    {
+      "id": "bal_temple",
+      "shape": "rect",
+      "sprite": "stone_temple",
+      "x": 1060,
+      "y": 345,
+      "w": 390,
+      "h": 350,
+      "blocks_projectiles": true,
+      "color": "#a16207"
+    },
+    {
+      "id": "bal_rice_h_nw",
+      "shape": "rect",
+      "sprite": "rice_terrace",
+      "x": 165,
+      "y": 15,
+      "w": 440,
+      "h": 220,
+      "blocks_projectiles": false,
+      "color": "#34d399"
+    },
+    {
+      "id": "bal_rice_h_ne",
+      "shape": "rect",
+      "sprite": "rice_terrace",
+      "x": 995,
+      "y": 15,
+      "w": 440,
+      "h": 220,
+      "blocks_projectiles": false,
+      "color": "#34d399"
+    },
+    {
+      "id": "bal_rice_h_sw",
+      "shape": "rect",
+      "sprite": "rice_terrace",
+      "x": 165,
+      "y": 965,
+      "w": 440,
+      "h": 220,
+      "blocks_projectiles": false,
+      "color": "#34d399"
+    },
+    {
+      "id": "bal_rice_h_se",
+      "shape": "rect",
+      "sprite": "rice_terrace",
+      "x": 1005,
+      "y": 965,
+      "w": 440,
+      "h": 220,
+      "blocks_projectiles": false,
+      "color": "#34d399"
+    },
+    {
+      "id": "bal_rice_v_w",
+      "shape": "rect",
+      "sprite": "rice_terrace_vertical",
+      "x": 205,
+      "y": 365,
+      "w": 220,
+      "h": 440,
+      "blocks_projectiles": false,
+      "color": "#34d399"
+    },
+    {
+      "id": "bal_koi",
+      "shape": "ellipse",
+      "sprite": "koi_pond",
+      "x": 785,
+      "y": 265,
+      "rx": 120,
+      "ry": 80,
+      "blocks_projectiles": false,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "bal_bamboo_nw",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 90,
+      "y": 235,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "bal_bamboo_sw",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 90,
+      "y": 920,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "bal_bamboo_ne",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 1510,
+      "y": 235,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "bal_bamboo_se",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 1510,
+      "y": 910,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "bal_bamboo_sc",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 785,
+      "y": 960,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "bal_bamboo_swi",
+      "shape": "circle",
+      "sprite": "bamboo_grove",
+      "x": 520,
+      "y": 820,
+      "r": 32,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    }
+  ],
+  "decorations": [
+    {
+      "sprite": "rice_terrace_vertical",
+      "shape": "rect",
+      "x": -225,
+      "y": 380,
+      "w": 220,
+      "h": 440,
+      "color": "#34d399"
+    },
+    {
+      "sprite": "rice_terrace_vertical",
+      "shape": "rect",
+      "x": 1605,
+      "y": 380,
+      "w": 220,
+      "h": 440,
+      "color": "#34d399"
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "id": "marrakech",
+  "layout_style": "custom",
+  "spawn_pos": [
+    565,
+    600
+  ],
+  "name": "Marrakech — Souk d'Ocre",
+  "short_name": "Marrakech",
+  "country": "Maroc",
+  "region": "Afrique du Nord",
+  "act": 3,
+  "act_name": "Les terres de légende",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 340,
+  "lantern_souls": 150,
+  "map_coords": [
+    0.46,
+    0.458
+  ],
+  "map_pos": [
+    221,
+    124
+  ],
+  "theme_color": "#ef4444",
+  "palette": [
+    "#7f1d1d",
+    "#ea580c",
+    "#fbbf24",
+    "#0f766e"
+  ],
+  "biome_hint": "Place Jemaa el-Fnaa : bassin zellige central, cercle d'étals du souk, riads d'ocre et minarets Koutoubia",
+  "boss_id": "marrakech_djinni_smith",
+  "lantern_distortion": 0.72,
+  "obstacles": [
+    {
+      "id": "mar_basin",
+      "shape": "rect",
+      "sprite": "courtyard_basin",
+      "x": 680,
+      "y": 520,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": false,
+      "color": "#0f766e"
+    },
+    {
+      "id": "mar_souk_nw",
+      "shape": "rect",
+      "sprite": "souk_stall",
+      "x": 435,
+      "y": 345,
+      "w": 290,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#ea580c"
+    },
+    {
+      "id": "mar_souk_ne",
+      "shape": "rect",
+      "sprite": "souk_stall",
+      "x": 875,
+      "y": 345,
+      "w": 290,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#ea580c"
+    },
+    {
+      "id": "mar_souk_sw",
+      "shape": "rect",
+      "sprite": "souk_stall",
+      "x": 435,
+      "y": 710,
+      "w": 290,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#ea580c"
+    },
+    {
+      "id": "mar_souk_se",
+      "shape": "rect",
+      "sprite": "souk_stall",
+      "x": 875,
+      "y": 710,
+      "w": 290,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#ea580c"
+    },
+    {
+      "id": "mar_koutoubia_w",
+      "shape": "rect",
+      "sprite": "koutoubia_minaret",
+      "x": -35,
+      "y": 440,
+      "w": 440,
+      "h": 315,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "mar_koutoubia_e",
+      "shape": "rect",
+      "sprite": "koutoubia_minaret",
+      "x": 1195,
+      "y": 440,
+      "w": 440,
+      "h": 315,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "mar_riad_nw",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 45,
+      "y": 35,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_riad_nc",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 595,
+      "y": 35,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_riad_ne",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 1145,
+      "y": 35,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_riad_sw",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 45,
+      "y": 960,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_riad_sc",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 595,
+      "y": 960,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_riad_se",
+      "shape": "rect",
+      "sprite": "riad_wall",
+      "x": 1145,
+      "y": 960,
+      "w": 410,
+      "h": 205,
+      "blocks_projectiles": true,
+      "color": "#c2410c"
+    },
+    {
+      "id": "mar_palm_nw",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 215,
+      "y": 330,
+      "r": 22,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "mar_palm_ne",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 1385,
+      "y": 330,
+      "r": 22,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "mar_palm_sw",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 215,
+      "y": 865,
+      "r": 22,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "mar_palm_se",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 1385,
+      "y": 865,
+      "r": 22,
+      "blocks_projectiles": true,
+      "color": "#22c55e"
+    }
+  ]
+}

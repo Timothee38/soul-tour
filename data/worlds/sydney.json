@@ -1,0 +1,214 @@
+{
+  "id": "sydney",
+  "layout_style": "custom",
+  "spawn_pos": [
+    760,
+    620
+  ],
+  "name": "Sydney — Baie des Voiles",
+  "short_name": "Sydney",
+  "country": "Australie",
+  "region": "Océanie",
+  "act": 4,
+  "act_name": "Aux confins du monde",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 440,
+  "lantern_souls": 185,
+  "map_coords": [
+    0.867,
+    0.786
+  ],
+  "map_pos": [
+    416,
+    212
+  ],
+  "theme_color": "#38bdf8",
+  "palette": [
+    "#082f49",
+    "#0284c7",
+    "#f8fafc",
+    "#fb7185"
+  ],
+  "biome_hint": "Opéra de Sydney, arche du Harbour Bridge, quais en bois, bollards à lanternes et ferries dans la baie",
+  "boss_id": "sydney_harbor_leviathan",
+  "lantern_distortion": 0.82,
+  "obstacles": [
+    {
+      "id": "syd_opera",
+      "shape": "rect",
+      "sprite": "opera_house",
+      "x": 920,
+      "y": 15,
+      "w": 840,
+      "h": 420,
+      "blocks_projectiles": true,
+      "color": "#f8fafc"
+    },
+    {
+      "id": "syd_arch",
+      "shape": "rect",
+      "sprite": "harbor_arch",
+      "x": -170,
+      "y": 815,
+      "w": 820,
+      "h": 410,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "syd_pier_1",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 165,
+      "y": 325,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_pier_2",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 455,
+      "y": 240,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_pier_3",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 725,
+      "y": 860,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_pier_4",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 965,
+      "y": 845,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_pier_5",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 1195,
+      "y": 845,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_pier_6",
+      "shape": "circle",
+      "sprite": "pier_post",
+      "x": 1445,
+      "y": 880,
+      "r": 20,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "syd_lamp_1",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 360,
+      "y": 545,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "syd_lamp_2",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 670,
+      "y": 385,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "syd_lamp_3",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1075,
+      "y": 595,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "syd_lamp_4",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1425,
+      "y": 605,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "syd_water_w",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 240,
+      "y": 990,
+      "w": 685,
+      "h": 210,
+      "blocks_projectiles": false,
+      "color": "#082f49"
+    },
+    {
+      "id": "syd_water_m",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 925,
+      "y": 950,
+      "w": 335,
+      "h": 250,
+      "blocks_projectiles": false,
+      "color": "#082f49"
+    },
+    {
+      "id": "syd_water_e",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 1260,
+      "y": 1015,
+      "w": 340,
+      "h": 185,
+      "blocks_projectiles": false,
+      "color": "#082f49"
+    }
+  ],
+  "decorations": [
+    {
+      "sprite": "sydney_ferry",
+      "shape": "rect",
+      "x": 690,
+      "y": 1025,
+      "w": 300,
+      "h": 150,
+      "color": "#0284c7"
+    },
+    {
+      "sprite": "sydney_ferry",
+      "shape": "rect",
+      "x": 1165,
+      "y": 1045,
+      "w": 300,
+      "h": 150,
+      "color": "#0284c7"
+    }
+  ]
+}

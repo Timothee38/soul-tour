@@ -1,0 +1,242 @@
+{
+  "id": "barcelona",
+  "layout_style": "custom",
+  "spawn_pos": [
+    800,
+    422
+  ],
+  "name": "Barcelone — Mosaïques du Crépuscule",
+  "short_name": "Barcelone",
+  "country": "Espagne",
+  "region": "Europe",
+  "act": 1,
+  "act_name": "L'illusion",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 75,
+  "lantern_souls": 60,
+  "map_coords": [
+    0.483,
+    0.396
+  ],
+  "map_pos": [
+    232,
+    107
+  ],
+  "theme_color": "#fb923c",
+  "palette": [
+    "#7c2d12",
+    "#fb923c",
+    "#38bdf8",
+    "#fef3c7"
+  ],
+  "biome_hint": "Îlots octogonaux de l'Eixample, Sagrada Família, promenade maritime et plage de la Barceloneta",
+  "boss_id": "barcelona_mosaic_colossus",
+  "lantern_distortion": 0.16,
+  "obstacles": [
+    {
+      "id": "bcn_sagrada",
+      "shape": "rect",
+      "sprite": "sagrada_familia",
+      "x": 826,
+      "y": 72,
+      "w": 330,
+      "h": 300,
+      "blocks_projectiles": true,
+      "color": "#fb923c"
+    },
+    {
+      "id": "bcn_row_a1_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 74,
+      "y": 82,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_a1_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 74,
+      "y": 222,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_a2_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 454,
+      "y": 82,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_a2_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 454,
+      "y": 222,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_a4_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 1216,
+      "y": 82,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_a4_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 1216,
+      "y": 222,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b1_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 74,
+      "y": 476,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b1_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 74,
+      "y": 616,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b2_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 454,
+      "y": 476,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b2_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 454,
+      "y": 616,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b4_t",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 1216,
+      "y": 476,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_row_b4_b",
+      "shape": "rect",
+      "sprite": "barcelona_rowhouses",
+      "x": 1216,
+      "y": 616,
+      "w": 310,
+      "h": 145,
+      "blocks_projectiles": true,
+      "color": "#d97706"
+    },
+    {
+      "id": "bcn_palm_plaza_1",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 910,
+      "y": 545,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "bcn_palm_plaza_2",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 1075,
+      "y": 695,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "bcn_palm_beach_1",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 210,
+      "y": 955,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "bcn_palm_beach_2",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 540,
+      "y": 955,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "bcn_palm_beach_3",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 1060,
+      "y": 955,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "bcn_palm_beach_4",
+      "shape": "circle",
+      "sprite": "palm_tree",
+      "x": 1390,
+      "y": 955,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    }
+  ]
+}

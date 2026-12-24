@@ -1,0 +1,207 @@
+{
+  "id": "bangkok",
+  "layout_style": "custom",
+  "spawn_pos": [
+    800,
+    610
+  ],
+  "name": "Bangkok — Flèche des Canaux",
+  "short_name": "Bangkok",
+  "country": "Thaïlande",
+  "region": "Asie du Sud-Est",
+  "act": 2,
+  "act_name": "Le dépaysement",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 160,
+  "lantern_souls": 85,
+  "map_coords": [
+    0.752,
+    0.546
+  ],
+  "map_pos": [
+    361,
+    147
+  ],
+  "theme_color": "#facc15",
+  "palette": [
+    "#312e81",
+    "#facc15",
+    "#fb7185",
+    "#5eead4"
+  ],
+  "biome_hint": "Grand marché nocturne en labyrinthe, stupa doré, pont sculpté et barques du marché flottant",
+  "boss_id": "bangkok_yaksha_guardian",
+  "lantern_distortion": 0.39,
+  "obstacles": [
+    {
+      "id": "bkk_stupa",
+      "shape": "rect",
+      "sprite": "golden_stupa",
+      "x": 570,
+      "y": -15,
+      "w": 460,
+      "h": 410,
+      "blocks_projectiles": true,
+      "color": "#facc15"
+    },
+    {
+      "id": "bkk_stall_w1",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 25,
+      "y": 40,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_w2",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 185,
+      "y": 255,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_w3",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 25,
+      "y": 470,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_w4",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 185,
+      "y": 675,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_e1",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 1185,
+      "y": 40,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_e2",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 1025,
+      "y": 255,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_e3",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 1185,
+      "y": 470,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_stall_e4",
+      "shape": "rect",
+      "sprite": "market_stall",
+      "x": 1025,
+      "y": 675,
+      "w": 390,
+      "h": 195,
+      "blocks_projectiles": true,
+      "color": "#fb7185"
+    },
+    {
+      "id": "bkk_water_w",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 0,
+      "y": 865,
+      "w": 688,
+      "h": 335,
+      "blocks_projectiles": false,
+      "color": "#0d4a4e"
+    },
+    {
+      "id": "bkk_water_e",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 912,
+      "y": 865,
+      "w": 688,
+      "h": 335,
+      "blocks_projectiles": false,
+      "color": "#0d4a4e"
+    }
+  ],
+  "decorations": [
+    {
+      "sprite": "bangkok_bridge",
+      "shape": "rect",
+      "x": 540,
+      "y": 785,
+      "w": 520,
+      "h": 550,
+      "color": "#a16207"
+    },
+    {
+      "sprite": "floating_boat",
+      "shape": "rect",
+      "x": 110,
+      "y": 950,
+      "w": 220,
+      "h": 110,
+      "color": "#d97706"
+    },
+    {
+      "sprite": "floating_boat",
+      "shape": "rect",
+      "x": 405,
+      "y": 1060,
+      "w": 220,
+      "h": 110,
+      "color": "#d97706"
+    },
+    {
+      "sprite": "floating_boat",
+      "shape": "rect",
+      "x": 965,
+      "y": 945,
+      "w": 220,
+      "h": 110,
+      "color": "#d97706"
+    },
+    {
+      "sprite": "floating_boat",
+      "shape": "rect",
+      "x": 1265,
+      "y": 1065,
+      "w": 220,
+      "h": 110,
+      "color": "#d97706"
+    }
+  ]
+}

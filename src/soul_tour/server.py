@@ -33,6 +33,22 @@ WEB_DIR: Path = Path(__file__).resolve().parent / "web"
 ASSETS_DIR: Path = PROJECT_ROOT / "assets"
 
 
+def scan_asset_manifest(assets_dir: Path) -> dict[str, dict[str, str]]:
+    """Build `{category: {stem: '/assets/...'}}` recursively so assets can live in subfolders."""
+    manifest: dict[str, dict[str, str]] = {}
+    if not assets_dir.exists():
+        return manifest
+    for category in ("backgrounds", "frames", "icons", "obstacles", "spells", "sprites"):
+        cat_dir = assets_dir / category
+        mapping: dict[str, str] = {}
+        if cat_dir.exists():
+            for png in sorted(cat_dir.rglob("*.png")):
+                rel = png.relative_to(assets_dir).as_posix()
+                mapping[png.stem] = f"/assets/{rel}"
+        manifest[category] = mapping
+    return manifest
+
+
 def detect_lan_ip() -> str:
     """Best-effort detection of the host machine's LAN IPv4 address."""
     try:
@@ -72,6 +88,7 @@ class SoulTourServer:
         self.classes_data = load_classes_data(data_dir or DATA_DIR)
         self.story_data = load_story_data(data_dir or DATA_DIR)
         self.assets_dir = assets_dir or ASSETS_DIR
+        self.asset_manifest = scan_asset_manifest(self.assets_dir)
         self.obstacle_bounds = scan_obstacle_alpha_bounds(self.assets_dir / "obstacles")
         self.save_path = Path(save_path)
         self.persist_save = persist_save
@@ -656,6 +673,7 @@ class SoulTourServer:
                 "upgrades": self.upgrades_data,
                 "classes": self.classes_data,
                 "story": self.story_data,
+                "asset_manifest": self.asset_manifest,
                 "save": self._save_summary(),
                 "lan_url": self.lan_url,
                 "max_players": MAX_PLAYERS,

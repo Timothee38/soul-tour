@@ -1,0 +1,198 @@
+{
+  "id": "cape_town",
+  "layout_style": "custom",
+  "spawn_pos": [
+    800,
+    210
+  ],
+  "name": "Le Cap — Falaises des Deux Océans",
+  "short_name": "Le Cap",
+  "country": "Afrique du Sud",
+  "region": "Afrique Australe",
+  "act": 4,
+  "act_name": "Aux confins du monde",
+  "unlocked": false,
+  "playable": true,
+  "unlocked_by_default": false,
+  "unlock_cost": 400,
+  "lantern_souls": 170,
+  "map_coords": [
+    0.531,
+    0.784
+  ],
+  "map_pos": [
+    255,
+    212
+  ],
+  "theme_color": "#2dd4bf",
+  "palette": [
+    "#0f172a",
+    "#0f766e",
+    "#f97316",
+    "#e2e8f0"
+  ],
+  "biome_hint": "Grand phare du Cap sur la rose des vents, rochers côtiers, lampadaires dans la brume et deux océans",
+  "boss_id": "capetown_tempest_keeper",
+  "lantern_distortion": 0.78,
+  "obstacles": [
+    {
+      "id": "cpt_lighthouse",
+      "shape": "rect",
+      "sprite": "lighthouse",
+      "x": 550,
+      "y": 425,
+      "w": 500,
+      "h": 355,
+      "blocks_projectiles": true,
+      "color": "#e2e8f0"
+    },
+    {
+      "id": "cpt_rock_nw",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 55,
+      "y": 85,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_rock_ne",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 1305,
+      "y": 85,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_rock_w",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 35,
+      "y": 455,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_rock_e",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 1325,
+      "y": 455,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_rock_sw",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 40,
+      "y": 815,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_rock_se",
+      "shape": "rect",
+      "sprite": "cliff_rock",
+      "x": 1320,
+      "y": 815,
+      "w": 240,
+      "h": 160,
+      "blocks_projectiles": true,
+      "color": "#475569"
+    },
+    {
+      "id": "cpt_lamp_nw",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 435,
+      "y": 195,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_lamp_ne",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1165,
+      "y": 195,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_lamp_w",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 390,
+      "y": 560,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_lamp_e",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1210,
+      "y": 560,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_lamp_sw",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 465,
+      "y": 895,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_lamp_se",
+      "shape": "circle",
+      "sprite": "street_lamp",
+      "x": 1135,
+      "y": 895,
+      "r": 18,
+      "blocks_projectiles": true,
+      "color": "#fde047"
+    },
+    {
+      "id": "cpt_water_sw",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 280,
+      "y": 1055,
+      "w": 300,
+      "h": 145,
+      "blocks_projectiles": false,
+      "color": "#0f172a"
+    },
+    {
+      "id": "cpt_water_se",
+      "shape": "rect",
+      "sprite": "water_blocker",
+      "x": 1020,
+      "y": 1055,
+      "w": 300,
+      "h": 145,
+      "blocks_projectiles": false,
+      "color": "#0f172a"
+    }
+  ]
+}

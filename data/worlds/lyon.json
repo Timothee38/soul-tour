@@ -1,0 +1,132 @@
+{
+  "id": "lyon",
+  "layout_style": "park_alleys",
+  "name": "Lyon — Parc de la Tête d'Or",
+  "short_name": "Lyon",
+  "country": "France",
+  "region": "Europe",
+  "act": 1,
+  "act_name": "L'illusion",
+  "unlocked": true,
+  "playable": true,
+  "unlocked_by_default": true,
+  "unlock_cost": 0,
+  "map_coords": [
+    0.491,
+    0.369
+  ],
+  "map_pos": [
+    236,
+    100
+  ],
+  "theme_color": "#5ad49a",
+  "palette": [
+    "#224e38",
+    "#5ad49a",
+    "#3a4250",
+    "#fde68a"
+  ],
+  "biome_hint": "Grand parc urbain, allées goudronnées, sentiers en terre et plan d'eau central",
+  "boss_id": "lyon_guardian",
+  "lantern_distortion": 0.0,
+  "unlocks_next": "nyc",
+  "lantern_souls": 40,
+  "lake": {
+    "x": 960,
+    "y": 560,
+    "rx": 180,
+    "ry": 120
+  },
+  "obstacles": [
+    {
+      "id": "bldg_nw",
+      "shape": "rect",
+      "sprite": "building",
+      "x": 150,
+      "y": 180,
+      "w": 220,
+      "h": 120,
+      "blocks_projectiles": true,
+      "color": "#64748b"
+    },
+    {
+      "id": "bldg_ne",
+      "shape": "rect",
+      "sprite": "greenhouse",
+      "x": 1240,
+      "y": 210,
+      "w": 220,
+      "h": 120,
+      "blocks_projectiles": true,
+      "color": "#5ad49a"
+    },
+    {
+      "id": "lake_center",
+      "shape": "ellipse",
+      "sprite": "lake",
+      "x": 940,
+      "y": 560,
+      "rx": 195,
+      "ry": 195,
+      "blocks_projectiles": false,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "tree_1",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 260,
+      "y": 420,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "tree_2",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 290,
+      "y": 860,
+      "r": 30,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "tree_3",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 760,
+      "y": 260,
+      "r": 26,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    },
+    {
+      "id": "tree_4",
+      "shape": "circle",
+      "sprite": "tree",
+      "x": 790,
+      "y": 930,
+      "r": 28,
+      "blocks_projectiles": true,
+      "color": "#4ade80"
+    }
+  ],
+  "boss": {
+    "id": "lyon_guardian",
+    "name": "Gardien de Lyon",
+    "hp": 920,
+    "speed": 72,
+    "damage": 20,
+    "radius": 18,
+    "xp": 150,
+    "color": "#ff5d73",
+    "dash_cooldown": 4.2,
+    "dash_duration": 0.48,
+    "dash_speed": 225,
+    "volley_cooldown": 3.0,
+    "volley_count": 8,
+    "projectile_speed": 135,
+    "projectile_damage": 12
+  }
+}
