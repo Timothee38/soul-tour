@@ -1095,7 +1095,11 @@
     },
     {
       "id": "cairo",
-      "layout_style": "ruins_courtyard",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        960
+      ],
       "name": "Le Caire — Pyramides de Gizeh",
       "short_name": "Le Caire",
       "country": "Égypte",
@@ -1122,64 +1126,30 @@
         "#fbbf24",
         "#1d4ed8"
       ],
-      "biome_hint": "Pyramides de Gizeh, colonnes de grès doré, canaux du Nil et obélisques sous les étoiles",
+      "biome_hint": "Grande Pyramide, Sphinx, pyramides de Gizeh, colonnades, obélisques et palmiers du Nil",
       "boss_id": "cairo_anubis_judge",
       "lantern_distortion": 0.67,
       "obstacles": [
-        {
-          "id": "cai_great_pyramid",
-          "shape": "rect",
-          "sprite": "great_pyramid",
-          "x": 1120,
-          "y": 150,
-          "w": 220,
-          "h": 200,
-          "blocks_projectiles": true,
-          "color": "#fbbf24"
-        },
-        {
-          "id": "cai_pyramid_nw",
-          "shape": "rect",
-          "sprite": "pyramid",
-          "x": 150,
-          "y": 170,
-          "w": 160,
-          "h": 150,
-          "blocks_projectiles": true,
-          "color": "#d97706"
-        },
-        {
-          "id": "cai_pyramid_sw",
-          "shape": "rect",
-          "sprite": "pyramid",
-          "x": 170,
-          "y": 830,
-          "w": 150,
-          "h": 140,
-          "blocks_projectiles": true,
-          "color": "#d97706"
-        },
-        {
-          "id": "cai_nile",
-          "shape": "rect",
-          "sprite": "nile_canal",
-          "x": 780,
-          "y": 890,
-          "w": 640,
-          "h": 76,
-          "blocks_projectiles": false,
-          "color": "#1d4ed8"
-        },
-        {
-          "id": "cai_obelisk",
-          "shape": "circle",
-          "sprite": "obelisk",
-          "x": 920,
-          "y": 310,
-          "r": 28,
-          "blocks_projectiles": true,
-          "color": "#fde68a"
-        }
+        { "id": "cai_great_pyramid", "shape": "rect", "sprite": "great_pyramid", "x": 550, "y": -65, "w": 500, "h": 400, "blocks_projectiles": true, "color": "#fbbf24" },
+        { "id": "cai_sphinx", "shape": "rect", "sprite": "sphinx", "x": 540, "y": 480, "w": 520, "h": 260, "blocks_projectiles": true, "color": "#d97706" },
+
+        { "id": "cai_pyramid_nw", "shape": "rect", "sprite": "pyramid", "x": 35, "y": 35, "w": 310, "h": 260, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "cai_pyramid_ne", "shape": "rect", "sprite": "pyramid", "x": 1255, "y": 35, "w": 310, "h": 260, "blocks_projectiles": true, "color": "#d97706" },
+
+        { "id": "cai_col_w1", "shape": "rect", "sprite": "egyptian_colonnade", "x": 60, "y": 400, "w": 340, "h": 170, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "cai_col_e1", "shape": "rect", "sprite": "egyptian_colonnade", "x": 1200, "y": 400, "w": 340, "h": 170, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "cai_col_sw", "shape": "rect", "sprite": "egyptian_colonnade", "x": 80, "y": 820, "w": 340, "h": 170, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "cai_col_se", "shape": "rect", "sprite": "egyptian_colonnade", "x": 1180, "y": 820, "w": 340, "h": 170, "blocks_projectiles": true, "color": "#f59e0b" },
+
+        { "id": "cai_obelisk_nw", "shape": "circle", "sprite": "obelisk", "x": 475, "y": 405, "r": 34, "blocks_projectiles": true, "color": "#fde68a" },
+        { "id": "cai_obelisk_ne", "shape": "circle", "sprite": "obelisk", "x": 1125, "y": 405, "r": 34, "blocks_projectiles": true, "color": "#fde68a" },
+        { "id": "cai_obelisk_sw", "shape": "circle", "sprite": "obelisk", "x": 475, "y": 815, "r": 34, "blocks_projectiles": true, "color": "#fde68a" },
+        { "id": "cai_obelisk_se", "shape": "circle", "sprite": "obelisk", "x": 1125, "y": 815, "r": 34, "blocks_projectiles": true, "color": "#fde68a" },
+
+        { "id": "cai_palm_1", "shape": "circle", "sprite": "palm_tree", "x": 260, "y": 1085, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "cai_palm_2", "shape": "circle", "sprite": "palm_tree", "x": 575, "y": 1085, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "cai_palm_3", "shape": "circle", "sprite": "palm_tree", "x": 1025, "y": 1085, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "cai_palm_4", "shape": "circle", "sprite": "palm_tree", "x": 1340, "y": 1085, "r": 26, "blocks_projectiles": true, "color": "#22c55e" }
       ]
     },
     {

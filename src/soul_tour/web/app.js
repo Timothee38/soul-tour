@@ -1814,7 +1814,9 @@ class SoulTourClient {
           ? 8.8
           : (o.sprite === "street_lamp"
             ? 9.2
-            : (o.sprite === "cherry_blossom" ? 7.4 : (o.sprite === "bamboo_grove" ? 7.2 : 4.8)));
+            : (o.sprite === "obelisk"
+              ? 9.6
+              : (o.sprite === "cherry_blossom" ? 7.4 : (o.sprite === "bamboo_grove" ? 7.2 : 4.8))));
         const targetH = o.r * mult * zoom;
         const [dw, dh] = this._spriteDims(spr, targetH);
         ctx.drawImage(spr, cx - dw / 2, cy + o.r * zoom - dh, dw, dh);
