@@ -1621,6 +1621,7 @@ class SoulTourClient {
 
     // Helper for obstacles (uses vis_* anchors so alpha-tightened hitboxes don't shrink sprites)
     const drawObs = (o) => {
+      if (o.sprite === "water_blocker") return;
       const vx = o.vis_w ? o.vis_x : o.x;
       const vy = o.vis_h ? o.vis_y : o.y;
       const vw = o.vis_w || o.w;
@@ -1638,9 +1639,9 @@ class SoulTourClient {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       if (o.shape === "circle") {
-        // Big trees towering 3x+ above the player/mobs (palm trees extra tall with slim trunk hitbox)
+        // Big trees & street lamps towering above player/mobs with slim base hitbox
         const [cx, cy] = toS(o.x, o.y);
-        const mult = o.sprite === "palm_tree" ? 8.8 : 4.8;
+        const mult = o.sprite === "palm_tree" ? 8.8 : (o.sprite === "street_lamp" ? 9.2 : 4.8);
         const targetH = o.r * mult * zoom;
         const [dw, dh] = this._spriteDims(spr, targetH);
         ctx.drawImage(spr, cx - dw / 2, cy + o.r * zoom - dh, dw, dh);
@@ -1704,7 +1705,18 @@ class SoulTourClient {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(spr, dx, dy, dw * zoom, dh * zoom);
+      const rot = Number(dec.rotate || 0);
+      if (rot) {
+        const cx = dx + (dw * zoom) / 2;
+        const cy = dy + (dh * zoom) / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate((rot * Math.PI) / 180);
+        const rw = (Math.abs(rot) % 180 === 90) ? dh * zoom : dw * zoom;
+        const rh = (Math.abs(rot) % 180 === 90) ? dw * zoom : dh * zoom;
+        ctx.drawImage(spr, -rw / 2, -rh / 2, rw, rh);
+      } else {
+        ctx.drawImage(spr, dx, dy, dw * zoom, dh * zoom);
+      }
       ctx.restore();
     }
 
