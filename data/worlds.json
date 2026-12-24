@@ -978,7 +978,11 @@
     },
     {
       "id": "rio",
-      "layout_style": "park_alleys",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        960
+      ],
       "name": "Rio de Janeiro — Sommet de Brume",
       "short_name": "Rio",
       "country": "Brésil",
@@ -1005,52 +1009,30 @@
         "#facc15",
         "#38bdf8"
       ],
-      "biome_hint": "Terrasses côtières en mosaïque, forêt tropicale dense et crêtes rocheuses baignées de nuages",
+      "biome_hint": "Christ Rédempteur, labyrinthe de façades de favelas sur Copacabana, rochers et kiosques de plage",
       "boss_id": "rio_samba_phantom",
       "lantern_distortion": 0.57,
       "obstacles": [
-        {
-          "id": "rio_cliff",
-          "shape": "ellipse",
-          "sprite": "cliff_rock",
-          "x": 1240,
-          "y": 320,
-          "rx": 115,
-          "ry": 88,
-          "blocks_projectiles": true,
-          "color": "#64748b"
-        },
-        {
-          "id": "rio_bay",
-          "shape": "ellipse",
-          "sprite": "tidal_pool",
-          "x": 1090,
-          "y": 870,
-          "rx": 150,
-          "ry": 74,
-          "blocks_projectiles": false,
-          "color": "#38bdf8"
-        },
-        {
-          "id": "rio_palm_1",
-          "shape": "circle",
-          "sprite": "palm_tree",
-          "x": 240,
-          "y": 300,
-          "r": 30,
-          "blocks_projectiles": true,
-          "color": "#22c55e"
-        },
-        {
-          "id": "rio_palm_2",
-          "shape": "circle",
-          "sprite": "palm_tree",
-          "x": 260,
-          "y": 900,
-          "r": 30,
-          "blocks_projectiles": true,
-          "color": "#22c55e"
-        }
+        { "id": "rio_christ", "shape": "rect", "sprite": "christ_redeemer", "x": 540, "y": 450, "w": 520, "h": 345, "blocks_projectiles": true, "color": "#cbd5e1" },
+
+        { "id": "rio_fav_n1", "shape": "rect", "sprite": "favela_houses", "x": 20, "y": -35, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_n2", "shape": "rect", "sprite": "favela_houses", "x": 580, "y": -35, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_n3", "shape": "rect", "sprite": "favela_houses", "x": 1140, "y": -35, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_m1", "shape": "rect", "sprite": "favela_houses", "x": 275, "y": 195, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_m2", "shape": "rect", "sprite": "favela_houses", "x": 885, "y": 195, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_sw", "shape": "rect", "sprite": "favela_houses", "x": 45, "y": 505, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "rio_fav_se", "shape": "rect", "sprite": "favela_houses", "x": 1115, "y": 505, "w": 440, "h": 220, "blocks_projectiles": true, "color": "#f59e0b" },
+
+        { "id": "rio_cliff_w", "shape": "rect", "sprite": "cliff_rock", "x": 95, "y": 925, "w": 270, "h": 180, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "rio_cliff_e", "shape": "rect", "sprite": "cliff_rock", "x": 1235, "y": 925, "w": 270, "h": 180, "blocks_projectiles": true, "color": "#64748b" },
+
+        { "id": "rio_kiosk_w", "shape": "rect", "sprite": "carnival_kiosk", "x": 455, "y": 895, "w": 210, "h": 105, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "rio_kiosk_e", "shape": "rect", "sprite": "carnival_kiosk", "x": 935, "y": 895, "w": 210, "h": 105, "blocks_projectiles": true, "color": "#22c55e" },
+
+        { "id": "rio_palm_w1", "shape": "circle", "sprite": "palm_tree", "x": 55, "y": 825, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "rio_palm_w2", "shape": "circle", "sprite": "palm_tree", "x": 395, "y": 835, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "rio_palm_e1", "shape": "circle", "sprite": "palm_tree", "x": 1205, "y": 835, "r": 26, "blocks_projectiles": true, "color": "#22c55e" },
+        { "id": "rio_palm_e2", "shape": "circle", "sprite": "palm_tree", "x": 1545, "y": 825, "r": 26, "blocks_projectiles": true, "color": "#22c55e" }
       ]
     },
     {
