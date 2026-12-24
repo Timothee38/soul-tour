@@ -1332,7 +1332,11 @@
     },
     {
       "id": "moscow",
-      "layout_style": "mirror_hall",
+      "layout_style": "custom",
+      "spawn_pos": [
+        450,
+        600
+      ],
       "name": "Moscou — Place Rouge d'Hiver",
       "short_name": "Moscou",
       "country": "Russie",
@@ -1359,53 +1363,30 @@
         "#facc15",
         "#e2e8f0"
       ],
-      "biome_hint": "Pavés enneigés, murailles rouges du Kremlin, coupoles dorées et givre spectral",
+      "biome_hint": "Cathédrale Saint-Basile, murailles rouges du Kremlin, fontaine impériale gelée et sapins enneigés",
       "boss_id": "moscow_frost_tsar",
       "lantern_distortion": 0.86,
       "obstacles": [
-        {
-          "id": "msc_kremlin_1",
-          "shape": "rect",
-          "sprite": "kremlin_wall",
-          "x": 190,
-          "y": 210,
-          "w": 150,
-          "h": 110,
-          "blocks_projectiles": true,
-          "color": "#dc2626"
-        },
-        {
-          "id": "msc_dome",
-          "shape": "rect",
-          "sprite": "onion_dome",
-          "x": 1200,
-          "y": 760,
-          "w": 160,
-          "h": 150,
-          "blocks_projectiles": true,
-          "color": "#facc15"
-        },
-        {
-          "id": "msc_fountain",
-          "shape": "ellipse",
-          "sprite": "frozen_fountain",
-          "x": 1030,
-          "y": 330,
-          "rx": 125,
-          "ry": 74,
-          "blocks_projectiles": false,
-          "color": "#7dd3fc"
-        },
-        {
-          "id": "msc_pine",
-          "shape": "circle",
-          "sprite": "snow_pine",
-          "x": 270,
-          "y": 870,
-          "r": 32,
-          "blocks_projectiles": true,
-          "color": "#e2e8f0"
-        }
+        { "id": "msc_dome", "shape": "rect", "sprite": "onion_dome", "x": 550, "y": -35, "w": 500, "h": 350, "blocks_projectiles": true, "color": "#facc15" },
+
+        { "id": "msc_kremlin_nw", "shape": "rect", "sprite": "kremlin_wall", "x": 35, "y": 65, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#dc2626" },
+        { "id": "msc_kremlin_ne", "shape": "rect", "sprite": "kremlin_wall", "x": 1145, "y": 65, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#dc2626" },
+        { "id": "msc_kremlin_sw", "shape": "rect", "sprite": "kremlin_wall", "x": 35, "y": 935, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#dc2626" },
+        { "id": "msc_kremlin_sc", "shape": "rect", "sprite": "kremlin_wall", "x": 590, "y": 955, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#dc2626" },
+        { "id": "msc_kremlin_se", "shape": "rect", "sprite": "kremlin_wall", "x": 1145, "y": 935, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#dc2626" },
+
+        { "id": "msc_fountain", "shape": "ellipse", "sprite": "frozen_fountain", "x": 800, "y": 600, "rx": 145, "ry": 96, "blocks_projectiles": false, "color": "#7dd3fc" },
+
+        { "id": "msc_pine_cnw", "shape": "circle", "sprite": "snow_pine", "x": 545, "y": 415, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_cne", "shape": "circle", "sprite": "snow_pine", "x": 1055, "y": 415, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_csw", "shape": "circle", "sprite": "snow_pine", "x": 545, "y": 785, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_cse", "shape": "circle", "sprite": "snow_pine", "x": 1055, "y": 785, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_w1", "shape": "circle", "sprite": "snow_pine", "x": 185, "y": 445, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_w2", "shape": "circle", "sprite": "snow_pine", "x": 185, "y": 755, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_e1", "shape": "circle", "sprite": "snow_pine", "x": 1415, "y": 445, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_e2", "shape": "circle", "sprite": "snow_pine", "x": 1415, "y": 755, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_nw", "shape": "circle", "sprite": "snow_pine", "x": 495, "y": 215, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "msc_pine_ne", "shape": "circle", "sprite": "snow_pine", "x": 1105, "y": 215, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" }
       ]
     },
     {
