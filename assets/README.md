@@ -78,7 +78,7 @@ Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre. Format recommandé : **PNG transparent RGBA**.
 
 - **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `skyscraper_2`, `skyscraper_3`, `subway_vent`, `street_lamp`, `taxi`, `westminster_palace`, `london_rowhouses`, `london_eye`, `westminster_bridge`, `thames_canal`, `palazzo`, `palazzo_vertical`, `st_mark_campanile`, `venice_bridge`, `gondola_pier`, `sagrada_familia`, `barcelona_rowhouses`, `palm_tree`
-- **Acte 2** : `neon_tower`, `torii`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
+- **Acte 2** : `tokyo_temple`, `tokyo_rowhouses`, `tokyo_rowhouses_vertical`, `koi_pond`, `cherry_blossom`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
 - **Acte 3** : `pyramid`, `candle_altar`, `colonial_arch`, `sea_cliff`, `boulder`, `inca_wall`, `sun_altar`, `great_pyramid`, `nile_canal`, `obelisk`, `riad_wall`, `courtyard_basin`, `market_stall`
 - **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `kremlin_wall`, `onion_dome`, `frozen_fountain`, `snow_pine`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`
 - **Ossuaire des Miroirs** : `mirror_pillar`
