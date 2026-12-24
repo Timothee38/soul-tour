@@ -859,7 +859,11 @@
     },
     {
       "id": "varanasi",
-      "layout_style": "canals_bridges",
+      "layout_style": "custom",
+      "spawn_pos": [
+        550,
+        620
+      ],
       "name": "Varanasi — Ghats de Cendres",
       "short_name": "Varanasi",
       "country": "Inde",
@@ -886,52 +890,32 @@
         "#fde047",
         "#38bdf8"
       ],
-      "biome_hint": "Escaliers de pierre au bord du fleuve, offrandes flottantes et braises rituelles",
+      "biome_hint": "Grand temple shikhara, pavillons en grès, braseros rituels et marches descendant vers le Gange",
       "boss_id": "varanasi_ghat_ascetic",
       "lantern_distortion": 0.44,
       "obstacles": [
-        {
-          "id": "var_river",
-          "shape": "rect",
-          "sprite": "ghat_river",
-          "x": 1180,
-          "y": 120,
-          "w": 180,
-          "h": 920,
-          "blocks_projectiles": false,
-          "color": "#38bdf8"
-        },
-        {
-          "id": "var_shrine",
-          "shape": "rect",
-          "sprite": "stone_shrine",
-          "x": 180,
-          "y": 210,
-          "w": 160,
-          "h": 110,
-          "blocks_projectiles": true,
-          "color": "#f97316"
-        },
-        {
-          "id": "var_brazier_1",
-          "shape": "circle",
-          "sprite": "brazier",
-          "x": 850,
-          "y": 330,
-          "r": 26,
-          "blocks_projectiles": true,
-          "color": "#fde047"
-        },
-        {
-          "id": "var_brazier_2",
-          "shape": "circle",
-          "sprite": "brazier",
-          "x": 850,
-          "y": 870,
-          "r": 26,
-          "blocks_projectiles": true,
-          "color": "#fde047"
-        }
+        { "id": "var_shrine", "shape": "rect", "sprite": "stone_shrine", "x": 185, "y": 15, "w": 440, "h": 380, "blocks_projectiles": true, "color": "#f97316" },
+
+        { "id": "var_pav_w", "shape": "rect", "sprite": "ghat_pavilion", "x": 35, "y": 465, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "var_pav_sw", "shape": "rect", "sprite": "ghat_pavilion", "x": 180, "y": 935, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "var_pav_ne", "shape": "rect", "sprite": "ghat_pavilion", "x": 810, "y": 45, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "var_pav_se", "shape": "rect", "sprite": "ghat_pavilion", "x": 810, "y": 935, "w": 420, "h": 210, "blocks_projectiles": true, "color": "#d97706" },
+
+        { "id": "var_brazier_nw", "shape": "circle", "sprite": "brazier", "x": 215, "y": 365, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_ne", "shape": "circle", "sprite": "brazier", "x": 595, "y": 365, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_mid", "shape": "circle", "sprite": "brazier", "x": 635, "y": 585, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_rn", "shape": "circle", "sprite": "brazier", "x": 955, "y": 340, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_rm", "shape": "circle", "sprite": "brazier", "x": 955, "y": 610, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+        { "id": "var_brazier_rs", "shape": "circle", "sprite": "brazier", "x": 955, "y": 865, "r": 20, "blocks_projectiles": true, "color": "#fde047" },
+
+        { "id": "var_water_n", "shape": "rect", "sprite": "water_blocker", "x": 1255, "y": 0, "w": 345, "h": 310, "blocks_projectiles": false, "color": "#1e3a5f" },
+        { "id": "var_water_mid", "shape": "rect", "sprite": "water_blocker", "x": 1065, "y": 310, "w": 535, "h": 660, "blocks_projectiles": false, "color": "#1e3a5f" },
+        { "id": "var_water_s", "shape": "rect", "sprite": "water_blocker", "x": 1255, "y": 970, "w": 345, "h": 230, "blocks_projectiles": false, "color": "#1e3a5f" }
+      ],
+      "decorations": [
+        { "sprite": "river_boat", "shape": "rect", "x": 1345, "y": 85, "w": 95, "h": 190, "color": "#a16207" },
+        { "sprite": "river_boat", "shape": "rect", "x": 1215, "y": 495, "w": 95, "h": 190, "color": "#a16207" },
+        { "sprite": "river_boat", "shape": "rect", "x": 1370, "y": 915, "w": 95, "h": 190, "color": "#a16207" }
       ]
     },
     {
