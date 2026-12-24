@@ -1037,7 +1037,11 @@
     },
     {
       "id": "cusco",
-      "layout_style": "ruins_courtyard",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        960
+      ],
       "name": "Cusco — Citadelle des Nuages",
       "short_name": "Cusco",
       "country": "Pérou",
@@ -1064,52 +1068,29 @@
         "#eab308",
         "#34d399"
       ],
-      "biome_hint": "Murs cyclopéens andins, terrasses d'altitude, autels solaires et vent glacé des crêtes",
+      "biome_hint": "Grand Temple du Soleil, autel solaire Intihuatana, murailles cyclopéennes et rochers andins",
       "boss_id": "cusco_condor_sovereign",
       "lantern_distortion": 0.62,
       "obstacles": [
-        {
-          "id": "cus_wall_1",
-          "shape": "rect",
-          "sprite": "inca_wall",
-          "x": 140,
-          "y": 190,
-          "w": 300,
-          "h": 72,
-          "blocks_projectiles": true,
-          "color": "#78716c"
-        },
-        {
-          "id": "cus_wall_2",
-          "shape": "rect",
-          "sprite": "inca_wall",
-          "x": 1120,
-          "y": 870,
-          "w": 300,
-          "h": 72,
-          "blocks_projectiles": true,
-          "color": "#78716c"
-        },
-        {
-          "id": "cus_altar",
-          "shape": "circle",
-          "sprite": "sun_altar",
-          "x": 1060,
-          "y": 420,
-          "r": 46,
-          "blocks_projectiles": true,
-          "color": "#eab308"
-        },
-        {
-          "id": "cus_boulder",
-          "shape": "circle",
-          "sprite": "boulder",
-          "x": 270,
-          "y": 860,
-          "r": 34,
-          "blocks_projectiles": true,
-          "color": "#a8a29e"
-        }
+        { "id": "cus_temple", "shape": "rect", "sprite": "inca_temple", "x": 620, "y": -15, "w": 360, "h": 260, "blocks_projectiles": true, "color": "#eab308" },
+        { "id": "cus_altar", "shape": "rect", "sprite": "sun_altar", "x": 565, "y": 420, "w": 470, "h": 360, "blocks_projectiles": true, "color": "#eab308" },
+
+        { "id": "cus_wall_nw", "shape": "rect", "sprite": "inca_wall", "x": 110, "y": 125, "w": 240, "h": 120, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_wall_ne", "shape": "rect", "sprite": "inca_wall", "x": 1250, "y": 125, "w": 240, "h": 120, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_wall_sw", "shape": "rect", "sprite": "inca_wall", "x": 110, "y": 965, "w": 240, "h": 120, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_wall_se", "shape": "rect", "sprite": "inca_wall", "x": 1250, "y": 965, "w": 240, "h": 120, "blocks_projectiles": true, "color": "#78716c" },
+
+        { "id": "cus_vwall_nw", "shape": "rect", "sprite": "inca_wall_vertical", "x": 310, "y": 285, "w": 115, "h": 230, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_vwall_sw", "shape": "rect", "sprite": "inca_wall_vertical", "x": 310, "y": 695, "w": 115, "h": 230, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_vwall_ne", "shape": "rect", "sprite": "inca_wall_vertical", "x": 1175, "y": 285, "w": 115, "h": 230, "blocks_projectiles": true, "color": "#78716c" },
+        { "id": "cus_vwall_se", "shape": "rect", "sprite": "inca_wall_vertical", "x": 1175, "y": 695, "w": 115, "h": 230, "blocks_projectiles": true, "color": "#78716c" },
+
+        { "id": "cus_boulder_w", "shape": "rect", "sprite": "boulder", "x": 95, "y": 530, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" },
+        { "id": "cus_boulder_e", "shape": "rect", "sprite": "boulder", "x": 1360, "y": 530, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" },
+        { "id": "cus_boulder_swi", "shape": "rect", "sprite": "boulder", "x": 480, "y": 795, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" },
+        { "id": "cus_boulder_sei", "shape": "rect", "sprite": "boulder", "x": 975, "y": 795, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" },
+        { "id": "cus_boulder_s1", "shape": "rect", "sprite": "boulder", "x": 540, "y": 1020, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" },
+        { "id": "cus_boulder_s2", "shape": "rect", "sprite": "boulder", "x": 915, "y": 1020, "w": 145, "h": 145, "blocks_projectiles": true, "color": "#a8a29e" }
       ]
     },
     {
