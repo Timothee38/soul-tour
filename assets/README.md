@@ -76,10 +76,10 @@ Utilisées dans le HUD (armes équipées) et dans le prompt à 3 cartes.
 
 Chaque entrée dans `"obstacles"` de `data/worlds.json` indique un nom de `"sprite"` libre. Format recommandé : **PNG transparent RGBA**.
 
-- **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `skyscraper_2`, `skyscraper_3`, `subway_vent`, `street_lamp`, `taxi`, `westminster_palace`, `london_rowhouses`, `london_eye`, `westminster_bridge`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `mosaic_arch`, `fountain`, `palm_tree`
+- **Acte 1** : `building`, `greenhouse`, `tree`, `lake`, `skyscraper`, `skyscraper_2`, `skyscraper_3`, `subway_vent`, `street_lamp`, `taxi`, `westminster_palace`, `london_rowhouses`, `london_eye`, `westminster_bridge`, `thames_canal`, `palazzo`, `canal`, `gondola_pier`, `sagrada_familia`, `barcelona_rowhouses`, `palm_tree`
 - **Acte 2** : `neon_tower`, `torii`, `lantern_stone`, `hanok_wall`, `lantern_gate`, `lotus_pond`, `haetae_statue`, `bamboo_grove`, `rice_terrace`, `stone_shrine`, `golden_stupa`, `floating_canal`, `ghat_river`, `brazier`
 - **Acte 3** : `pyramid`, `candle_altar`, `colonial_arch`, `sea_cliff`, `boulder`, `inca_wall`, `sun_altar`, `great_pyramid`, `nile_canal`, `obelisk`, `riad_wall`, `courtyard_basin`, `market_stall`
-- **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `basalt_pillar`, `hot_spring`, `ice_spire`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`
+- **Acte 4** : `cliff_rock`, `lighthouse`, `tidal_pool`, `opera_sail`, `harbor_water`, `pier_post`, `kremlin_wall`, `onion_dome`, `frozen_fountain`, `snow_pine`, `marble_column`, `broken_wall`, `olive_tree`, `dome_cistern`, `bosphorus_channel`, `minaret_base`, `cypress`, `bridge`, `stone_temple`
 - **Ossuaire des Miroirs** : `mirror_pillar`
 
 ---
@@ -101,7 +101,7 @@ Optionnels — si présents, ils remplacent le fond dessiné par défaut.
 
 * **Villes normales (`playable_area`)** : `1600×1200` monde (`20×15` cases de `80 px`) + **3 cases décoratives (`240 px`) tout autour** = `2080×1680` monde.
 * **Salle de boss (`mirror_ossuary`)** : `960×720` monde + bande décorative autour.
-* **IDs de mondes** : `lyon`, `nyc`, `london`, `venice`, `barcelona`, `tokyo`, `seoul`, `bali_ubud`, `bangkok`, `varanasi`, `mexico_city`, `rio`, `cusco`, `cairo`, `marrakech`, `cape_town`, `sydney`, `reykjavik`, `athens`, `istanbul`, `mirror_ossuary`.
+* **IDs de mondes** : `lyon`, `nyc`, `london`, `venice`, `barcelona`, `tokyo`, `seoul`, `bali_ubud`, `bangkok`, `varanasi`, `mexico_city`, `rio`, `cusco`, `cairo`, `marrakech`, `cape_town`, `sydney`, `moscow`, `athens`, `istanbul`, `mirror_ossuary`.
 
 ### Arènes & menus
 | Fichier | Rôle | Taille conseillée |

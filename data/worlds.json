@@ -567,7 +567,11 @@
     },
     {
       "id": "barcelona",
-      "layout_style": "park_alleys",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        422
+      ],
       "name": "Barcelone — Mosaïques du Crépuscule",
       "short_name": "Barcelone",
       "country": "Espagne",
@@ -594,62 +598,33 @@
         "#38bdf8",
         "#fef3c7"
       ],
-      "biome_hint": "Esplanades en céramique colorée, arcades modernistes et collines méditerranéennes",
+      "biome_hint": "Îlots octogonaux de l'Eixample, Sagrada Família, promenade maritime et plage de la Barceloneta",
       "boss_id": "barcelona_mosaic_colossus",
       "lantern_distortion": 0.16,
       "obstacles": [
-        {
-          "id": "bcn_arch_1",
-          "shape": "rect",
-          "sprite": "mosaic_arch",
-          "x": 900,
-          "y": 230,
-          "w": 260,
-          "h": 80,
-          "blocks_projectiles": true,
-          "color": "#fb923c"
-        },
-        {
-          "id": "bcn_fountain",
-          "shape": "ellipse",
-          "sprite": "fountain",
-          "x": 1060,
-          "y": 720,
-          "rx": 120,
-          "ry": 76,
-          "blocks_projectiles": false,
-          "color": "#38bdf8"
-        },
-        {
-          "id": "bcn_cypress_1",
-          "shape": "circle",
-          "sprite": "cypress",
-          "x": 240,
-          "y": 300,
-          "r": 26,
-          "blocks_projectiles": true,
-          "color": "#4ade80"
-        },
-        {
-          "id": "bcn_cypress_2",
-          "shape": "circle",
-          "sprite": "cypress",
-          "x": 250,
-          "y": 900,
-          "r": 28,
-          "blocks_projectiles": true,
-          "color": "#4ade80"
-        },
-        {
-          "id": "bcn_cypress_3",
-          "shape": "circle",
-          "sprite": "cypress",
-          "x": 1360,
-          "y": 460,
-          "r": 26,
-          "blocks_projectiles": true,
-          "color": "#4ade80"
-        }
+        { "id": "bcn_sagrada", "shape": "rect", "sprite": "sagrada_familia", "x": 826, "y": 72, "w": 330, "h": 300, "blocks_projectiles": true, "color": "#fb923c" },
+
+        { "id": "bcn_row_a1_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 74, "y": 82, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_a1_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 74, "y": 222, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_a2_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 454, "y": 82, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_a2_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 454, "y": 222, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_a4_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 1216, "y": 82, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_a4_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 1216, "y": 222, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+
+        { "id": "bcn_row_b1_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 74, "y": 476, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_b1_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 74, "y": 616, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_b2_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 454, "y": 476, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_b2_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 454, "y": 616, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_b4_t", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 1216, "y": 476, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+        { "id": "bcn_row_b4_b", "shape": "rect", "sprite": "barcelona_rowhouses", "x": 1216, "y": 616, "w": 310, "h": 145, "blocks_projectiles": true, "color": "#d97706" },
+
+        { "id": "bcn_palm_plaza_1", "shape": "circle", "sprite": "palm_tree", "x": 910, "y": 545, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_palm_plaza_2", "shape": "circle", "sprite": "palm_tree", "x": 1075, "y": 695, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+
+        { "id": "bcn_palm_beach_1", "shape": "circle", "sprite": "palm_tree", "x": 210, "y": 955, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_palm_beach_2", "shape": "circle", "sprite": "palm_tree", "x": 540, "y": 955, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_palm_beach_3", "shape": "circle", "sprite": "palm_tree", "x": 1060, "y": 955, "r": 26, "blocks_projectiles": true, "color": "#4ade80" },
+        { "id": "bcn_palm_beach_4", "shape": "circle", "sprite": "palm_tree", "x": 1390, "y": 955, "r": 26, "blocks_projectiles": true, "color": "#4ade80" }
       ]
     },
     {
@@ -1592,12 +1567,12 @@
       ]
     },
     {
-      "id": "reykjavik",
+      "id": "moscow",
       "layout_style": "mirror_hall",
-      "name": "Reykjavik — Fjord des Aurores",
-      "short_name": "Reykjavik",
-      "country": "Islande",
-      "region": "Europe du Nord",
+      "name": "Moscou — Place Rouge d'Hiver",
+      "short_name": "Moscou",
+      "country": "Russie",
+      "region": "Europe de l'Est",
       "act": 4,
       "act_name": "Aux confins du monde",
       "unlocked": false,
@@ -1606,66 +1581,66 @@
       "unlock_cost": 480,
       "lantern_souls": 200,
       "map_coords": [
-        0.435,
-        0.253
+        0.576,
+        0.304
       ],
       "map_pos": [
-        209,
-        68
+        276,
+        82
       ],
-      "theme_color": "#67e8f9",
+      "theme_color": "#f87171",
       "palette": [
-        "#0c4a6e",
-        "#67e8f9",
-        "#a855f7",
-        "#f1f5f9"
+        "#1e1b2e",
+        "#dc2626",
+        "#facc15",
+        "#e2e8f0"
       ],
-      "biome_hint": "Basalte noir volcanique, sources fumantes, givre bleuté et aurores fracturées",
-      "boss_id": "reykjavik_aurora_wraith",
+      "biome_hint": "Pavés enneigés, murailles rouges du Kremlin, coupoles dorées et givre spectral",
+      "boss_id": "moscow_frost_tsar",
       "lantern_distortion": 0.86,
       "obstacles": [
         {
-          "id": "rek_basalt_1",
+          "id": "msc_kremlin_1",
           "shape": "rect",
-          "sprite": "basalt_pillar",
+          "sprite": "kremlin_wall",
           "x": 190,
           "y": 210,
-          "w": 110,
+          "w": 150,
           "h": 110,
           "blocks_projectiles": true,
-          "color": "#334155"
+          "color": "#dc2626"
         },
         {
-          "id": "rek_ice",
+          "id": "msc_dome",
           "shape": "rect",
-          "sprite": "ice_spire",
-          "x": 1220,
-          "y": 780,
-          "w": 130,
-          "h": 120,
+          "sprite": "onion_dome",
+          "x": 1200,
+          "y": 760,
+          "w": 160,
+          "h": 150,
           "blocks_projectiles": true,
-          "color": "#67e8f9"
+          "color": "#facc15"
         },
         {
-          "id": "rek_spring",
+          "id": "msc_fountain",
           "shape": "ellipse",
-          "sprite": "hot_spring",
+          "sprite": "frozen_fountain",
           "x": 1030,
           "y": 330,
           "rx": 125,
           "ry": 74,
           "blocks_projectiles": false,
-          "color": "#a855f7"
+          "color": "#7dd3fc"
         },
         {
-          "id": "rek_basalt_2",
+          "id": "msc_pine",
           "shape": "circle",
-          "sprite": "basalt_pillar",
+          "sprite": "snow_pine",
           "x": 270,
           "y": 870,
           "r": 32,
           "blocks_projectiles": true,
-          "color": "#f1f5f9"
+          "color": "#e2e8f0"
         }
       ]
     },

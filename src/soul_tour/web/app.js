@@ -1638,9 +1638,10 @@ class SoulTourClient {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       if (o.shape === "circle") {
-        // Big trees towering 3x+ above the player/mobs, anchored at trunk base
+        // Big trees towering 3x+ above the player/mobs (palm trees extra tall with slim trunk hitbox)
         const [cx, cy] = toS(o.x, o.y);
-        const targetH = o.r * 4.8 * zoom;
+        const mult = o.sprite === "palm_tree" ? 8.8 : 4.8;
+        const targetH = o.r * mult * zoom;
         const [dw, dh] = this._spriteDims(spr, targetH);
         ctx.drawImage(spr, cx - dw / 2, cy + o.r * zoom - dh, dw, dh);
       } else if (o.shape === "ellipse") {
