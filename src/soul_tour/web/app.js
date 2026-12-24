@@ -1808,15 +1808,20 @@ class SoulTourClient {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       if (o.shape === "circle") {
-        // Big trees & street lamps towering above player/mobs with slim base hitbox
+        // Tall trees, columns, lamps, obelisks & minarets towering above slim base hitboxes
         const [cx, cy] = toS(o.x, o.y);
-        const mult = o.sprite === "palm_tree"
-          ? 8.8
-          : (o.sprite === "street_lamp"
-            ? 9.2
-            : (o.sprite === "obelisk"
-              ? 9.6
-              : (o.sprite === "cherry_blossom" ? 7.4 : (o.sprite === "bamboo_grove" ? 7.2 : 4.8))));
+        const circleMults = {
+          palm_tree: 8.8,
+          street_lamp: 9.2,
+          obelisk: 9.6,
+          cherry_blossom: 7.4,
+          bamboo_grove: 7.2,
+          olive_tree: 7.2,
+          marble_column: 7.6,
+          cypress: 7.8,
+          minaret_base: 16.5,
+        };
+        const mult = circleMults[o.sprite] || 4.8;
         const targetH = o.r * mult * zoom;
         const [dw, dh] = this._spriteDims(spr, targetH);
         ctx.drawImage(spr, cx - dw / 2, cy + o.r * zoom - dh, dw, dh);

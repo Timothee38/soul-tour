@@ -1391,7 +1391,11 @@
     },
     {
       "id": "athens",
-      "layout_style": "ruins_courtyard",
+      "layout_style": "custom",
+      "spawn_pos": [
+        800,
+        600
+      ],
       "name": "Athènes — Acropole Fendue",
       "short_name": "Athènes",
       "country": "Grèce",
@@ -1418,56 +1422,41 @@
         "#38bdf8",
         "#f43f5e"
       ],
-      "biome_hint": "Colonnes doriques brisées, marbre fissuré par des lueurs pourpres et oliviers cendrés",
+      "biome_hint": "Parthénon fissuré, murs de marbre brisés, colonnes doriques et oliviers cendrés sur l'Acropole",
       "boss_id": "athens_marble_oracle",
       "lantern_distortion": 0.9,
       "obstacles": [
-        {
-          "id": "ath_col_1",
-          "shape": "circle",
-          "sprite": "marble_column",
-          "x": 240,
-          "y": 260,
-          "r": 30,
-          "blocks_projectiles": true,
-          "color": "#e2e8f0"
-        },
-        {
-          "id": "ath_col_2",
-          "shape": "circle",
-          "sprite": "marble_column",
-          "x": 1240,
-          "y": 260,
-          "r": 30,
-          "blocks_projectiles": true,
-          "color": "#e2e8f0"
-        },
-        {
-          "id": "ath_wall",
-          "shape": "rect",
-          "sprite": "broken_wall",
-          "x": 960,
-          "y": 840,
-          "w": 320,
-          "h": 68,
-          "blocks_projectiles": true,
-          "color": "#f43f5e"
-        },
-        {
-          "id": "ath_olive",
-          "shape": "circle",
-          "sprite": "olive_tree",
-          "x": 270,
-          "y": 870,
-          "r": 32,
-          "blocks_projectiles": true,
-          "color": "#64748b"
-        }
+        { "id": "ath_parthenon", "shape": "rect", "sprite": "parthenon", "x": 490, "y": 15, "w": 620, "h": 310, "blocks_projectiles": true, "color": "#e2e8f0" },
+
+        { "id": "ath_wall_nw", "shape": "rect", "sprite": "broken_wall", "x": 65, "y": 85, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_wall_ne", "shape": "rect", "sprite": "broken_wall", "x": 1275, "y": 85, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_wall_w", "shape": "rect", "sprite": "broken_wall", "x": 55, "y": 535, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_wall_e", "shape": "rect", "sprite": "broken_wall", "x": 1285, "y": 535, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_wall_sw", "shape": "rect", "sprite": "broken_wall", "x": 115, "y": 975, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+        { "id": "ath_wall_se", "shape": "rect", "sprite": "broken_wall", "x": 1225, "y": 975, "w": 260, "h": 130, "blocks_projectiles": true, "color": "#f43f5e" },
+
+        { "id": "ath_col_nw", "shape": "circle", "sprite": "marble_column", "x": 525, "y": 425, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_ne", "shape": "circle", "sprite": "marble_column", "x": 1075, "y": 425, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_w", "shape": "circle", "sprite": "marble_column", "x": 465, "y": 600, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_e", "shape": "circle", "sprite": "marble_column", "x": 1135, "y": 600, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_sw", "shape": "circle", "sprite": "marble_column", "x": 525, "y": 775, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+        { "id": "ath_col_se", "shape": "circle", "sprite": "marble_column", "x": 1075, "y": 775, "r": 28, "blocks_projectiles": true, "color": "#e2e8f0" },
+
+        { "id": "ath_olive_nw", "shape": "circle", "sprite": "olive_tree", "x": 235, "y": 345, "r": 28, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "ath_olive_ne", "shape": "circle", "sprite": "olive_tree", "x": 1365, "y": 345, "r": 28, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "ath_olive_sw", "shape": "circle", "sprite": "olive_tree", "x": 235, "y": 845, "r": 28, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "ath_olive_se", "shape": "circle", "sprite": "olive_tree", "x": 1365, "y": 845, "r": 28, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "ath_olive_s1", "shape": "circle", "sprite": "olive_tree", "x": 635, "y": 1020, "r": 28, "blocks_projectiles": true, "color": "#64748b" },
+        { "id": "ath_olive_s2", "shape": "circle", "sprite": "olive_tree", "x": 965, "y": 1020, "r": 28, "blocks_projectiles": true, "color": "#64748b" }
       ]
     },
     {
       "id": "istanbul",
-      "layout_style": "canals_bridges",
+      "layout_style": "custom",
+      "spawn_pos": [
+        330,
+        600
+      ],
       "name": "Istanbul — Détroit des Coupoles",
       "short_name": "Istanbul",
       "country": "Turquie",
@@ -1494,52 +1483,36 @@
         "#f59e0b",
         "#ef4444"
       ],
-      "biome_hint": "Citernes souterraines, grandes coupoles crépusculaires et pont reliant deux rives d'ombre",
+      "biome_hint": "Sainte-Sophie, pavillons byzantins, trois ponts sur le Bosphore, minarets et cyprès crépusculaires",
       "boss_id": "istanbul_bosphorus_archon",
       "lantern_distortion": 0.94,
       "obstacles": [
-        {
-          "id": "ist_bosphorus",
-          "shape": "rect",
-          "sprite": "bosphorus_channel",
-          "x": 1000,
-          "y": 140,
-          "w": 140,
-          "h": 920,
-          "blocks_projectiles": false,
-          "color": "#38bdf8"
-        },
-        {
-          "id": "ist_dome",
-          "shape": "circle",
-          "sprite": "dome_cistern",
-          "x": 250,
-          "y": 290,
-          "r": 46,
-          "blocks_projectiles": true,
-          "color": "#c084fc"
-        },
-        {
-          "id": "ist_minaret",
-          "shape": "circle",
-          "sprite": "minaret_base",
-          "x": 270,
-          "y": 870,
-          "r": 30,
-          "blocks_projectiles": true,
-          "color": "#f59e0b"
-        },
-        {
-          "id": "ist_wall",
-          "shape": "rect",
-          "sprite": "dome_cistern",
-          "x": 1240,
-          "y": 540,
-          "w": 180,
-          "h": 110,
-          "blocks_projectiles": true,
-          "color": "#ef4444"
-        }
+        { "id": "ist_hagia", "shape": "rect", "sprite": "hagia_sophia", "x": 1210, "y": 380, "w": 580, "h": 420, "blocks_projectiles": true, "color": "#c084fc" },
+
+        { "id": "ist_cistern_nw", "shape": "rect", "sprite": "dome_cistern", "x": 15, "y": -155, "w": 520, "h": 260, "blocks_projectiles": true, "color": "#ef4444" },
+        { "id": "ist_cistern_ne", "shape": "rect", "sprite": "dome_cistern", "x": 1065, "y": -155, "w": 520, "h": 260, "blocks_projectiles": true, "color": "#ef4444" },
+        { "id": "ist_cistern_sw", "shape": "rect", "sprite": "dome_cistern", "x": 15, "y": 1095, "w": 520, "h": 260, "blocks_projectiles": true, "color": "#ef4444" },
+        { "id": "ist_cistern_se", "shape": "rect", "sprite": "dome_cistern", "x": 1065, "y": 1095, "w": 520, "h": 260, "blocks_projectiles": true, "color": "#ef4444" },
+
+        { "id": "ist_minaret_nw", "shape": "circle", "sprite": "minaret_base", "x": 435, "y": 360, "r": 32, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ist_minaret_sw", "shape": "circle", "sprite": "minaret_base", "x": 435, "y": 840, "r": 32, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ist_minaret_ne", "shape": "circle", "sprite": "minaret_base", "x": 1165, "y": 360, "r": 32, "blocks_projectiles": true, "color": "#f59e0b" },
+        { "id": "ist_minaret_se", "shape": "circle", "sprite": "minaret_base", "x": 1165, "y": 840, "r": 32, "blocks_projectiles": true, "color": "#f59e0b" },
+
+        { "id": "ist_cypress_w1", "shape": "circle", "sprite": "cypress", "x": 120, "y": 445, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+        { "id": "ist_cypress_w2", "shape": "circle", "sprite": "cypress", "x": 120, "y": 755, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+        { "id": "ist_cypress_w3", "shape": "circle", "sprite": "cypress", "x": 260, "y": 320, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+        { "id": "ist_cypress_w4", "shape": "circle", "sprite": "cypress", "x": 260, "y": 880, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+        { "id": "ist_cypress_e1", "shape": "circle", "sprite": "cypress", "x": 1465, "y": 295, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+        { "id": "ist_cypress_e2", "shape": "circle", "sprite": "cypress", "x": 1465, "y": 910, "r": 28, "blocks_projectiles": true, "color": "#10b981" },
+
+        { "id": "ist_water_n", "shape": "rect", "sprite": "water_blocker", "x": 565, "y": 190, "w": 470, "h": 320, "blocks_projectiles": false, "color": "#1e1b4b" },
+        { "id": "ist_water_s", "shape": "rect", "sprite": "water_blocker", "x": 565, "y": 690, "w": 470, "h": 320, "blocks_projectiles": false, "color": "#1e1b4b" }
+      ],
+      "decorations": [
+        { "sprite": "bosphorus_bridge", "shape": "rect", "x": 510, "y": -45, "w": 580, "h": 290, "color": "#f59e0b" },
+        { "sprite": "bosphorus_bridge", "shape": "rect", "x": 510, "y": 455, "w": 580, "h": 290, "color": "#f59e0b" },
+        { "sprite": "bosphorus_bridge", "shape": "rect", "x": 510, "y": 955, "w": 580, "h": 290, "color": "#f59e0b" }
       ]
     },
     {
